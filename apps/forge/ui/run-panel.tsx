@@ -15,22 +15,33 @@ function SchemaFields({
   schema,
   texts,
   errors,
+  examples,
   onChange,
 }: {
   schema: ObjectSchema;
   texts: FieldTexts;
   errors: Record<string, string>;
+  /** Set for inputs. Holds recorded values by field name, if there are any. */
+  examples?: Record<string, string>;
   onChange: (name: string, text: string) => void;
 }) {
   return Object.entries(schema.properties).map(([name, field]) => {
     const choices = field.type === 'boolean' ? ['true', 'false'] : field.enum;
+    const example = examples?.[name];
+    const hint = [
+      field.description,
+      examples && !choices && 'Write it exactly as on the website.',
+      example && `Your recording used “${example}”.`,
+    ]
+      .filter(Boolean)
+      .join(' ');
     return (
       <Field
         key={name}
         label={field.title ?? name}
         required={schema.required.includes(name)}
         error={errors[name]}
-        {...(field.description ? { hint: field.description } : {})}
+        {...(hint ? { hint } : {})}
       >
         {(control) =>
           choices ? (
@@ -150,10 +161,13 @@ function AddToWorkItem({ report }: { report: SkillRunReport }) {
 /** Tests a draft against a known answer, or runs a published skill. */
 export function RunPanel({
   skill,
+  examples,
   onPublish,
   onClose,
 }: {
   skill: RegisteredSkill;
+  /** Recorded input values by field name, right after a skill was made from a recording. */
+  examples: Record<string, string>;
   /** Publishes the tested draft. Rejects with a reason to show. */
   onPublish: () => Promise<void>;
   onClose: () => void;
@@ -263,6 +277,7 @@ export function RunPanel({
             schema={input_schema}
             texts={inputs}
             errors={errors.inputs ?? {}}
+            examples={examples}
             onChange={(name, text) => setInputs((current) => ({ ...current, [name]: text }))}
           />
           {isTest && (

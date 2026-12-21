@@ -121,6 +121,17 @@ describe('running', () => {
     expect(started).toEqual([]);
   });
 
+  it('gives an agent the reason a run failed, with its code', async () => {
+    publishSkill();
+    const { runs } = setup(failed('SELECTOR_CHANGED'));
+    await expect(runs.runForAgent(ada, skillId(), '{"order_id":"1001"}')).rejects.toMatchObject({
+      detail: {
+        code: 'SELECTOR_CHANGED',
+        message: expect.stringMatching(/did not return a verified result\. Failed with/),
+      },
+    });
+  });
+
   it('shows a run only to the person who started it', async () => {
     publishSkill();
     const { runs } = setup(verified({ status: 'Delivered' }));

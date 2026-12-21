@@ -147,3 +147,18 @@ it('explains why a recording has no draft', () => {
     'No result was marked',
   ]);
 });
+
+it('keeps the typed value as an example outside the saved skill', () => {
+  const example = (text: string) => {
+    const { draft, samples } = open([
+      opened,
+      { ...typed, value: { state: 'text', text } },
+      clicked,
+      marked(7, 'Status', 'Delivered'),
+    ]);
+    expect(JSON.stringify(toContract(draft))).not.toContain(text);
+    return Object.values(samples);
+  };
+  expect(example('A-1042')).toEqual(['A-1042']);
+  expect(example('[email]')).toEqual([]);
+});
