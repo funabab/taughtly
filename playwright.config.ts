@@ -4,7 +4,15 @@ const baseURL = 'http://localhost:3000';
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  use: { baseURL, trace: 'retain-on-failure' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'web',
+      testMatch: '*.spec.ts',
+      testIgnore: 'extension/**',
+      use: { ...devices['Desktop Chrome'], baseURL, trace: 'retain-on-failure' },
+    },
+    // Starts its own browser, sample shop and local capture API.
+    { name: 'extension', testMatch: 'extension/*.spec.ts', timeout: 45_000 },
+  ],
   webServer: { command: 'pnpm dev', url: baseURL, reuseExistingServer: !process.env.CI },
 });

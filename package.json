@@ -24,7 +24,10 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
     "@playwright/test": "^1.66.1",
+    "@taughtly/contracts": "workspace:*",
     "@types/node": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

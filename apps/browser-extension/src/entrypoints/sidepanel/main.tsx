@@ -1,11 +1,14 @@
+import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { App } from './App';
 import './styles.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 
 createRoot(root).render(
-  <main className="w-72 p-4">
-    <h1 className="text-lg font-semibold">Taughtly Recorder</h1>
-  </main>,
+  <StrictMode>
+    <App />
+  </StrictMode>,
 );
