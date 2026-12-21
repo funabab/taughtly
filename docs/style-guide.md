@@ -125,6 +125,8 @@ Build each one inside `Drawing`, from these parts only:
 - Draw Chrome, Jira and websites as plain frames, without their logos or layouts.
 - In a row of steps, every step gets a drawing of the same height, or none does.
 - One drawing beside a piece of text. Never put one behind text, in a button or in a notice.
+- Never put one beside or near the logo, or in a header.
+- The recorder has none. It shows the real page, outlines the value being marked and says why a click was refused, which is clearer than a drawing.
 
 ## Landing page
 
