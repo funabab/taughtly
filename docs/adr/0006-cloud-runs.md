@@ -51,11 +51,41 @@ Review of the contract before publication therefore still matters, above all for
 
 ## Evidence
 
-EVIDENCE
+All results are from 21 December 2026 (UTC). The target is our own fixture site in `examples/supplier-portal` with invented orders. Commands are in [infrastructure](../../infrastructure/README.md).
+
+**Real Cloudflare: deployed Worker, D1, Queue, Durable Objects and Browser Run on Workers Free**
+
+| Suite | Result |
+|---|---|
+| `core`: two orders give two different verified results; five simultaneous identical requests make one run; a late duplicate returns the finished run; a changed request with the same key is a conflict; another tenant cannot read the run | pass |
+| `denied`: garbage and altered tokens, wrong hash, internal address, wrong input type, caller-supplied tenant | pass |
+| `pages`: verified "not found", redesigned page, stale page, sign-in page, redirect to another site | pass |
+| `controls`: list, checkbox and switch inside the second of two equal sections; missing option; wrong type; ambiguous button | pass |
+| `writes`: reviewed POST search allowed, unreviewed POST search blocked, hidden write behind a lookup blocked | pass |
+
+All five suites ran on the build in the pull request (Worker version `a46c16ae`).
+
+| Measurement | Value |
+|---|---|
+| Browser sessions that day, all closed by our code | 34 |
+| Browser time in total, from our usage table | 168.1 s (2.8 minutes) |
+| Browser time per finished run (16 runs) | 3.0 to 9.6 s, median 4.8 s |
+| Request to result, two runs sent together | 10.7 s and 29.3 s |
+| Request to result for the same two runs with four others waiting | 29.1 s and 116.4 s |
+| CPU of a start request, median and maximum | 2 ms and 6 ms (14 ms and 22 ms before validation moved into a Durable Object) |
+| CPU of a status request, median and maximum | 1 ms and 17 ms |
+| Queue deliveries for 14 runs, up to eight sent at a time | 282 |
+
+All 795 recorded calls succeeded. A few status requests went over the 10 ms CPU limit and were not stopped, but Cloudflare may stop them if that happens often.
+
+**Local simulator with local Chrome.** The same five suites pass. `allowance` also passes: with the daily cap used up, the run fails with `BROWSER_ALLOWANCE_USED` and no browser opens. This was not repeated on Cloudflare.
+
+**Not proven.** No call with a real Forge token has been made. The checks above used development tokens, and unit tests cover the Forge token rules with a generated key. Crash recovery is covered by unit tests only so far; the V04 failure tests follow in the next record.
 
 ## Consequences
 
-- The Free plan starts one browser every 20 seconds, so runs that arrive together queue. The second of two runs took about 31 seconds.
+- The Free plan starts one browser every 20 seconds, so runs that arrive together wait: about 20 seconds for each run ahead.
+- A waiting run retries through the Queue, about 20 deliveries per run in the busiest test. At three operations per delivery, the free 10,000 operations a day would run out after roughly 160 such runs. The retry delay should follow the browser start limit before we allow more traffic.
 - The whole account shares 10 browser minutes a day. The owner decides about Workers Paid later ([#17](https://github.com/funabab/taughtly/issues/17)).
 - `actor_account_id` is what our Forge app says. For calls from a Forge function, the token itself does not name the user. Forge must check the user's grant before calling.
 - A token can be replayed until it expires. A replayed start returns the same run because of the idempotency key.

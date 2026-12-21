@@ -5,10 +5,6 @@ vi.mock('cloudflare:workers', () => ({ DurableObject: class {} }));
 vi.mock('@cloudflare/playwright', () => ({}));
 const { default: app } = await import('./index.js');
 
-  waitUntil() {},
-  passThroughOnException() {},
-  props: {},
-} as unknown as ExecutionContext;
 const get = async (path: string, env = {}) =>
   app.fetch(new Request(`http://localhost${path}`), env as Env);
 
