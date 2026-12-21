@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { messageOf, registry } from './api.js';
 import { Button, ConfirmDialog, Message } from './components.js';
 import { AgentCallTable, EmptyLibrary, LibrarySkeleton, SkillTable } from './library.js';
+import { Recorder } from './recorder.js';
 import { SkillForm } from './skill-form.js';
 
 interface Library {
@@ -14,7 +15,7 @@ interface Library {
 }
 
 export function App() {
-  const [view, setView] = useState<'library' | 'create'>('library');
+  const [view, setView] = useState<'library' | 'create' | 'recorder'>('library');
   const [library, setLibrary] = useState<Library>();
   const [calls, setCalls] = useState<AgentCall[]>([]);
   const [error, setError] = useState<{ title: string; message: string }>();
@@ -79,6 +80,8 @@ export function App() {
     );
   }
 
+  if (view === 'recorder') return <Recorder onBack={() => setView('library')} />;
+
   const isEmpty = library?.skills.length === 0;
   return (
     <main className="mx-auto max-w-6xl p-6">
@@ -87,12 +90,15 @@ export function App() {
           <h1 className="text-2xl leading-7">Skill library</h1>
           <p className="mt-2 text-subtle">Your drafts and the skills published on this site.</p>
         </div>
-        {library && !isEmpty && (
-          <Button appearance="primary" onClick={openForm}>
-            <Plus aria-hidden="true" size={16} />
-            Create skill
-          </Button>
-        )}
+        <div className="flex gap-2">
+          <Button onClick={() => setView('recorder')}>Connect recorder</Button>
+          {library && !isEmpty && (
+            <Button appearance="primary" onClick={openForm}>
+              <Plus aria-hidden="true" size={16} />
+              Create skill
+            </Button>
+          )}
+        </div>
       </header>
 
       <p role="status" className="mt-4 min-h-5 text-success-ink">

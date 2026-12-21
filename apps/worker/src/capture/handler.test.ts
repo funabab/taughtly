@@ -265,6 +265,10 @@ test('answers cross-origin preflight only for the extension and the Forge UI', a
   const forgeUi = 'https://abc123.cdn.prod.atlassian-dev.net';
   expect(await preflight('recorder/submit', EXTENSION)).toBe(EXTENSION);
   expect(await preflight('recorder/submit', 'https://evil.example')).toBeNull();
+  const jira = 'https://acme.atlassian.net';
   expect(await preflight('forge/capture/list', forgeUi)).toBe(forgeUi);
-  expect(await preflight('forge/capture/list', 'https://evil.example')).toBeNull();
+  expect(await preflight('forge/capture/list', jira)).toBe(jira);
+  for (const origin of ['https://evil.example', 'https://acme.atlassian.net.evil.example']) {
+    expect(await preflight('forge/capture/list', origin)).toBeNull();
+  }
 });

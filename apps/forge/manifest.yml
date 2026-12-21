@@ -108,6 +108,15 @@ modules:
 resources:
   - key: ui
     path: ui/dist
+# Pairs the browser recorder and stores its recordings. Holds end-user data for up to 7 days.
+remotes:
+  - key: capture
+    baseUrl: https://taughtly-capture-dev.cskwasu2019.workers.dev
+    operations:
+      - storage
+      - compute
+    storage:
+      inScopeEUD: true
 permissions:
   scopes:
     - storage:app
