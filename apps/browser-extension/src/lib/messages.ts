@@ -1,12 +1,20 @@
 import type { CaptureSummary } from '@taughtly/contracts';
-import type { PageEvent } from './recording';
+import type { MarkProblem, PageEvent } from './recording';
 
 /** Page script to background. */
 export type PageMessage =
   | { kind: 'page:hello' }
   | { kind: 'page:event'; event: PageEvent; url: string }
   | { kind: 'page:sign-in'; visible: boolean }
-  | { kind: 'page:picked' };
+  /** Marking was cancelled. */
+  | { kind: 'page:picked' }
+  | { kind: 'page:mark'; event: ResultEvent; url: string }
+  | { kind: 'page:mark-failed'; problem: MarkProblem };
+
+export type ResultEvent = Extract<PageEvent, { type: 'result' }>;
+
+/** Background to page script, once a mark was saved or refused. */
+export type MarkAnswer = { saved: true } | { saved: false; problem: MarkProblem };
 
 /** Side panel to background. */
 export type PanelMessage =
@@ -15,6 +23,8 @@ export type PanelMessage =
   | { kind: 'panel:pause' }
   | { kind: 'panel:resume' }
   | { kind: 'panel:stop' }
+  /** Goes back from review to the page, to mark a result in the same recording. */
+  | { kind: 'panel:reopen' }
   | { kind: 'panel:discard' }
   | { kind: 'panel:pick'; on: boolean }
   | { kind: 'panel:delete-event'; id: string }

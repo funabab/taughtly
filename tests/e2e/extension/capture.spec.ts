@@ -347,3 +347,33 @@ test('explains a wrong pairing code', async () => {
   await panel.click('Connect');
   await panel.waitForText('That code is wrong, already used or older than 5 minutes');
 });
+
+test('sending without a result takes a second, deliberate press', async () => {
+  const forge = await forgeClient();
+  const { code } = await forge.pairing.create();
+  const panel = await browser.openPanel(page);
+  await panel.click('Agree and continue');
+  await panel.click('Connect to Jira');
+  await panel.fill('Code from Jira', code);
+  await panel.click('Connect');
+  await panel.click('Start recording');
+  await panel.waitForText('Pause');
+  await page.getByLabel('Order number').pressSequentially('A-1042');
+  await page.getByRole('button', { name: 'Find order' }).click();
+  await page.waitForURL('**/order?**');
+  await panel.waitForText('Is the answer on the page?');
+  await panel.click('Stop');
+  await panel.waitForText('No result marked');
+  await panel.fill('Task name', 'No answer here');
+
+  await panel.click('Send to Taughtly');
+  await panel.waitForText('Send without a result?');
+  expect(received).toHaveLength(1); // Only the pairing request.
+  await panel.click('Don’t send');
+  await panel.click('Send to Taughtly');
+  await panel.click('Send anyway');
+  await panel.waitForText('Sent to Taughtly');
+  const sent = (await forge.capture.list()).find(({ title }) => title === 'No answer here');
+  if (!sent) throw new Error('Nothing was stored');
+  await forge.capture.delete({ captureId: sent.captureId });
+});

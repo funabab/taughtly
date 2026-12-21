@@ -36,8 +36,8 @@ export async function saveConnection(connection: StoredConnection | null): Promi
 }
 
 /** Must be called straight from a click: Chrome shows its prompt only then. */
-export function askForSite(origin: string): Promise<boolean> {
-  return browser.permissions.request({ origins: [`${origin}/*`] });
+export function askForSite(...origins: string[]): Promise<boolean> {
+  return browser.permissions.request({ origins: origins.map((origin) => `${origin}/*`) });
 }
 
 export function hostOf(origin: string): string {

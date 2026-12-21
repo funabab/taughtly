@@ -8,11 +8,15 @@ import {
   changePage,
   describeEvent,
   finishRecording,
+  hasResult,
   hideValue,
+  markResult,
+  mayShowResult,
   modeFor,
   type PageEvent,
   pauseRecording,
   type Recording,
+  reopenRecording,
   resumeRecording,
   setSignIn,
   startRecording,
@@ -138,4 +142,61 @@ test('review edits remove data, and the result matches the contract', () => {
       '   Note: Ask [email]',
     ].join('\n'),
   );
+});
+
+describe('marking a result', () => {
+  const result = (value: Extract<PageEvent, { type: 'result' }>['value']) =>
+    ({ type: 'result', target: { tag: 'dd', name: 'Status' }, value }) as const;
+  const delivered = result({ state: 'text', text: 'Delivered' });
+  const picking = () => ({ ...start(), picking: true });
+
+  test('saves it once, however often it is marked', () => {
+    const once = markResult(picking(), delivered, source, 1500);
+    expect(once).toMatchObject({ picking: false, mark: { saved: true, id: once.events[1]?.id } });
+    const twice = markResult({ ...once, picking: true }, delivered, source, 1600);
+    expect(twice.events).toEqual(once.events);
+    expect(twice.mark).toEqual(once.mark);
+  });
+
+  test('always says why nothing was saved', () => {
+    const hidden = result({ state: 'hidden', reason: 'payment' });
+    const empty = result({ state: 'text', text: ' ' });
+    const elsewhere = { ...source, url: 'https://other.example/' };
+    const broken = { ...delivered, extra: 1 } as typeof delivered;
+    for (const [event, from, problem, stays] of [
+      [hidden, source, 'private', true],
+      [empty, source, 'no-text', true],
+      [delivered, elsewhere, 'not-recording', false],
+      [broken, source, 'not-recording', false],
+    ] as const) {
+      const next = markResult(picking(), event, from, 1500);
+      expect(next).toMatchObject({ picking: stays, mark: { saved: false, problem } });
+      expect(hasResult(next)).toBe(false);
+    }
+  });
+
+  test('stays on while an approved page loads, and only then', () => {
+    expect(changePage(picking(), 'https://shop.example/found', 1500).picking).toBe(true);
+    expect(changePage(picking(), 'https://other.example/', 1500).picking).toBe(false);
+    expect(changePage(picking(), 'https://shop.example/login', 1500).picking).toBe(false);
+  });
+
+  test('goes on from review with the steps kept', () => {
+    const stopped = finishRecording(addPageEvent(start(), typed, source, 1500), 1600);
+    const open = reopenRecording(stopped, SHOP, 9000);
+    expect(open).toMatchObject({ status: 'recording', picking: true, endedAt: null });
+    expect(open.events).toEqual(stopped.events);
+    expect(hasResult(markResult(open, delivered, source, 9100))).toBe(true);
+  });
+
+  test('a result hidden in review no longer counts', () => {
+    const saved = markResult(picking(), delivered, source, 1500);
+    expect(hasResult(hideValue(saved, saved.events[1]?.id ?? ''))).toBe(false);
+  });
+
+  test('is suggested only after something was done', () => {
+    const recording = addPageEvent(start(), typed, source, 1500);
+    expect(mayShowResult(recording)).toBe(false);
+    expect(mayShowResult(changePage(recording, 'https://shop.example/found', 1600))).toBe(true);
+  });
 });

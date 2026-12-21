@@ -3,9 +3,9 @@ import { cn } from '@taughtly/shared-ui';
 import { Check, Copy, Crosshair, Pause, Play, Square, Trash2 } from 'lucide-react';
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { apiErrorCode, recorderApi, type StoredConnection } from '../../lib/api';
-import { toPlainText } from '../../lib/describe';
+import { MARK_PROBLEMS, stepText, toPlainText } from '../../lib/describe';
 import type { Candidate } from '../../lib/messages';
-import { type Recording, toCaptureRecording } from '../../lib/recording';
+import { hasResult, mayShowResult, type Recording, toCaptureRecording } from '../../lib/recording';
 import { Connect } from './Connect';
 import { Button, Field, inputClass, Mark, Problem } from './parts';
 import { Steps } from './Steps';
@@ -182,7 +182,7 @@ function liveStatus(recording: Recording): { title: string; help: string } {
   if (recording.picking) {
     return {
       title: 'Mark the result',
-      help: 'Click the value on the page that answers the task. Press Esc there to cancel.',
+      help: 'Click the value on the page that answers the task, or drag over it. Press Esc there to cancel.',
     };
   }
   return { title: 'Recording', help: hostOf(recording.page.origin) };
@@ -191,11 +191,11 @@ function liveStatus(recording: Recording): { title: string; help: string } {
 /** Scrolls to the newest step, with room below it so the top step is never cut in half. */
 function showNewest(list: HTMLElement, end: HTMLElement) {
   end.style.height = '0';
-  const hidden = list.scrollHeight - list.clientHeight;
+  // Offsets ignore the slide-in of new steps, which would count as extra height.
+  const hidden = end.offsetTop - list.clientHeight;
   if (hidden <= 0) return;
-  const start = list.getBoundingClientRect().top - list.scrollTop;
   for (const step of list.querySelectorAll('li')) {
-    const room = step.getBoundingClientRect().top - start - hidden;
+    const room = step.offsetTop - hidden;
     if (room < 0) continue;
     // A very long step would leave a big hole, so it may be cut.
     if (room < 80) end.style.height = `${room}px`;
@@ -214,7 +214,11 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
   // The heading grows and shrinks with its text, which changes how many steps fit.
   useLayoutEffect(() => {
     if (list.current && end.current) showNewest(list.current, end.current);
-  }, [count, title, help]);
+  }, [count, title, help, recording.mark]);
+
+  const marked = hasResult(recording);
+  // The next step is marking once an answer may be on the page, and stopping once one is marked.
+  const askForMark = capturing && !marked && !recording.picking && mayShowResult(recording);
 
   const newSite =
     recording.hold === 'other-site' &&
@@ -264,7 +268,7 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
           </div>
         )}
       </header>
-      <main ref={list} className="grow overflow-y-auto px-3 pt-3">
+      <main ref={list} className="relative grow overflow-y-auto px-3 pt-3">
         {count === 0 ? (
           <p className="px-2 pt-2 text-ink-soft">Your steps will appear here.</p>
         ) : (
@@ -273,14 +277,25 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
         <div ref={end} />
       </main>
       <Footer>
+        <MarkNews recording={recording} />
+        {askForMark && !recording.mark && (
+          <p className="mb-2.5">
+            Is the answer on the page? Mark it, so a skill knows what to look up.
+          </p>
+        )}
         <Button
-          className="mb-2 w-full"
+          tone={askForMark ? 'ink' : 'plain'}
+          className={cn('mb-2 w-full', askForMark && 'min-h-12 text-lg')}
           disabled={!capturing}
           aria-pressed={recording.picking}
           onClick={() => command({ kind: 'panel:pick', on: !recording.picking })}
         >
           <Crosshair size={18} aria-hidden="true" />
-          {recording.picking ? 'Cancel marking' : 'Mark the result'}
+          {recording.picking
+            ? 'Cancel marking'
+            : marked
+              ? 'Mark another result'
+              : 'Mark the result'}
         </Button>
         <div className="grid grid-cols-2 gap-2">
           {recording.status === 'paused' ? (
@@ -292,12 +307,38 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
               <Pause size={18} aria-hidden="true" /> Pause
             </Button>
           )}
-          <Button tone="ink" onClick={() => command({ kind: 'panel:stop' })}>
+          <Button
+            tone={askForMark ? 'plain' : 'ink'}
+            onClick={() => command({ kind: 'panel:stop' })}
+          >
             <Square size={15} fill="currentColor" aria-hidden="true" /> Stop
           </Button>
         </div>
       </Footer>
     </>
+  );
+}
+
+/** Says what came of the last mark. A mark never ends without one of these. */
+function MarkNews({ recording }: { recording: Recording }) {
+  const { mark } = recording;
+  if (!mark) return null;
+  if (!mark.saved) {
+    return (
+      <div className="mb-3">
+        <Problem>{MARK_PROBLEMS[mark.problem]}</Problem>
+      </div>
+    );
+  }
+  const event = recording.events.find(({ id }) => id === mark.id);
+  if (event?.type !== 'result' || event.value.state !== 'text') return null;
+  return (
+    <div role="status" className="mb-3 flex gap-2.5 bg-wash px-3 py-2.5">
+      <Check size={20} strokeWidth={2.75} aria-hidden="true" className="mt-0.5 shrink-0" />
+      <p className="wrap-anywhere line-clamp-3">
+        Result marked: {stepText(event).object} <strong>{event.value.text}</strong>
+      </p>
+    </div>
   );
 }
 
@@ -324,16 +365,23 @@ function Review({
   const [titleError, setTitleError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
+  const marked = hasResult(recording);
   const steps = recording.events.filter((event) => event.type !== 'gap').length;
 
-  const send = async () => {
+  const send = async (withoutResult = false) => {
     if (!title.trim()) {
       setTitleError('Give the task a name before you send it.');
       titleInput.current?.focus();
       return;
     }
-    if (!connection) return onConnect();
+    if (!connection) {
+      void command({ kind: 'panel:describe', title, goal });
+      return onConnect();
+    }
+    if (!marked && !withoutResult) return setConfirming(true);
+    setConfirming(false);
     setBusy(true);
     setError(null);
     try {
@@ -386,6 +434,12 @@ function Review({
         {recording.stoppedBy === 'tab-closed' && (
           <Problem>Recording stopped because the tab was closed.</Problem>
         )}
+        {!marked && (
+          <NoResult
+            recording={recording}
+            onLeave={() => command({ kind: 'panel:describe', title, goal })}
+          />
+        )}
         <Field label="Task name" error={titleError}>
           <input
             ref={titleInput}
@@ -423,6 +477,26 @@ function Review({
             <Problem>{error}</Problem>
           </div>
         )}
+        {confirming && !marked && (
+          <div
+            role="alertdialog"
+            aria-label="Send without a result"
+            className="mb-3 space-y-2.5 bg-wash p-4"
+          >
+            <p>
+              Send without a result? This recording can’t become a skill, because nothing says what
+              the answer is.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button autoFocus onClick={() => setConfirming(false)}>
+                Don’t send
+              </Button>
+              <Button tone="quiet" onClick={() => send(true)}>
+                Send anyway
+              </Button>
+            </div>
+          </div>
+        )}
         <div className="flex gap-2">
           <Button
             className="shrink-0"
@@ -439,12 +513,58 @@ function Review({
             )}
             <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
           </Button>
-          <Button tone="ink" className="grow px-3" disabled={busy} onClick={send}>
+          <Button
+            tone={marked ? 'ink' : 'plain'}
+            className="grow px-3"
+            disabled={busy || (confirming && !marked)}
+            onClick={() => send()}
+          >
             {busy ? 'Sending…' : connection ? 'Send to Taughtly' : 'Connect to send'}
           </Button>
         </div>
       </Footer>
     </>
+  );
+}
+
+/** Shown in review while no result is marked, with the way back to the page. */
+function NoResult({ recording, onLeave }: { recording: Recording; onLeave: () => void }) {
+  const [refused, setRefused] = useState(false);
+  const closed = recording.stoppedBy === 'tab-closed';
+  const problem = recording.mark && !recording.mark.saved ? recording.mark.problem : null;
+  return (
+    <section
+      aria-labelledby="no-result"
+      className="space-y-2.5 border-l-4 border-signal bg-wash p-4"
+    >
+      <h3 id="no-result" className="text-lg leading-tight font-bold">
+        No result marked
+      </h3>
+      <p>
+        These steps can’t become a skill yet, because nothing says what the answer is.{' '}
+        {closed
+          ? 'The tab is closed, so to mark it you need to record the task again. You can still copy the steps.'
+          : 'Go back to the page and mark it. Your steps are kept.'}
+      </p>
+      {!closed && (
+        <Button
+          tone="ink"
+          onClick={async () => {
+            setRefused(false);
+            onLeave();
+            if (await askForSite(...recording.origins)) await command({ kind: 'panel:reopen' });
+            else setRefused(true);
+          }}
+        >
+          <Crosshair size={18} aria-hidden="true" /> Mark the result
+        </Button>
+      )}
+      {refused ? (
+        <p role="alert">Marking needs your permission for the site again.</p>
+      ) : (
+        problem && !closed && <p role="alert">{MARK_PROBLEMS[problem]}</p>
+      )}
+    </section>
   );
 }
 

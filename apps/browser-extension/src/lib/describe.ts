@@ -1,4 +1,5 @@
 import type { CaptureEvent, CaptureTarget, GapReason, HiddenReason } from '@taughtly/contracts';
+import type { MarkProblem } from './recording';
 
 export const HIDDEN_LABEL: Record<HiddenReason, string> = {
   password: 'password',
@@ -7,6 +8,18 @@ export const HIDDEN_LABEL: Record<HiddenReason, string> = {
   'credential-field': 'secret',
   'personal-id': 'personal ID',
   user: 'hidden by you',
+};
+
+export const MARK_PROBLEMS: Record<MarkProblem, string> = {
+  'no-text': 'Nothing marked: there is no text there. Click the value itself.',
+  'too-much': 'Nothing marked: that is a whole section. Click one value in it.',
+  private: 'Nothing marked: that value looks private, so a skill can’t return it. Pick another.',
+  'not-recording': 'Nothing marked: this page isn’t being recorded.',
+  unreachable: 'Nothing marked: Taughtly can’t reach this page. Reload it and try again.',
+  'tab-closed': 'The tab you recorded is closed, so its result can’t be marked any more.',
+  'tab-moved':
+    'The tab you recorded is on another page now. Go back to the site you recorded, then try again.',
+  full: 'This recording is full. Delete a step, then mark the result.',
 };
 
 const GAP_TEXT: Record<GapReason, string> = {

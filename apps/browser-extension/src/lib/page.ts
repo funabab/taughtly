@@ -65,6 +65,10 @@ export function closest(element: Element, selector: string): Element | null {
   return root instanceof ShadowRoot ? closest(root.host, selector) : null;
 }
 
+export function isInteractive(element: Element): boolean {
+  return closest(element, INTERACTIVE) !== null;
+}
+
 export function actedOn(element: Element): Element {
   return closest(element, INTERACTIVE) ?? element;
 }
