@@ -4,3 +4,4 @@ export { cn } from './cn.js';
 export { Field, inputClass } from './field.js';
 export { Icon, type IconSvgElement } from './icon.js';
 export { Mark } from './mark.js';
+export { Busy, TrailDot } from './trail.js';

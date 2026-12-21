@@ -3,17 +3,16 @@
  * type, radius and motion values. docs/style-guide.md says how to use them, and brand.test.ts
  * checks their contrast. Import after styles.css.
  */
-@import "@fontsource-variable/onest/wght.css";
-@import "@fontsource-variable/spline-sans-mono/wght.css";
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+@import "@fontsource-variable/atkinson-hyperlegible-mono/wght.css";
 
 @theme {
-  --font-sans: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Spline Sans Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
   --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
-  --radius-chip: 0.5rem;
-  --radius-field: 0.875rem;
-  --radius-card: 1.25rem;
-  --radius-sheet: 1.75rem;
+  --radius-chip: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-card: 0.625rem;
 }
 
 @theme inline {
@@ -24,58 +23,55 @@
   --color-line-strong: var(--tl-line-strong);
   --color-ink: var(--tl-ink);
   --color-ink-soft: var(--tl-ink-soft);
+  --color-on-ink: var(--tl-on-ink);
   --color-accent: var(--tl-accent);
   --color-on-accent: var(--tl-on-accent);
-  --color-accent-text: var(--tl-accent-text);
-  --color-accent-wash: var(--tl-accent-wash);
   --color-record: var(--tl-record);
   --color-on-record: var(--tl-on-record);
-  --color-danger-text: var(--tl-danger-text);
-  --color-danger-wash: var(--tl-danger-wash);
-  --shadow-card: var(--tl-shadow-card);
-  --shadow-sheet: var(--tl-shadow-sheet);
+  --color-problem: var(--tl-problem);
+  --color-on-problem: var(--tl-on-problem);
 }
 
 :root {
   color-scheme: light dark;
-  --tl-canvas: #f4f6f5;
+  --tl-canvas: #f2f2f2;
   --tl-surface: #ffffff;
-  --tl-wash: #edf0ee;
-  --tl-line: #dfe4e1;
-  --tl-line-strong: #7b8782;
-  --tl-ink: #121715;
-  --tl-ink-soft: #55605b;
-  --tl-accent: #0a7055;
+  --tl-wash: #ebebeb;
+  --tl-line: #dadada;
+  --tl-line-strong: #808080;
+  --tl-trail: #b0b0b0;
+  --tl-ink: #111111;
+  --tl-ink-soft: #565656;
+  --tl-on-ink: #ffffff;
+  /* Neutral for now. A colour scheme changes these four roles and nothing else. */
+  --tl-accent: #111111;
   --tl-on-accent: #ffffff;
-  --tl-accent-text: #0a6a51;
-  --tl-accent-wash: #e4f3ed;
-  --tl-record: #cf2238;
+  --tl-record: #111111;
   --tl-on-record: #ffffff;
-  --tl-danger-text: #ad1a2e;
-  --tl-danger-wash: #fdeef0;
-  --tl-shadow-card: 0 1px 2px rgb(18 23 21 / 0.04);
-  --tl-shadow-sheet: 0 -8px 24px -12px rgb(18 23 21 / 0.12);
+  --tl-problem: #111111;
+  --tl-on-problem: #ffffff;
+  --tl-focus: #111111;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --tl-canvas: #0a0c0b;
-    --tl-surface: #131615;
-    --tl-wash: #1d2120;
-    --tl-line: #282d2b;
-    --tl-line-strong: #6f7a76;
-    --tl-ink: #f1f5f3;
-    --tl-ink-soft: #a3ada9;
-    --tl-accent: #4ac8a0;
-    --tl-on-accent: #04190f;
-    --tl-accent-text: #5fd6b0;
-    --tl-accent-wash: #10291f;
-    --tl-record: #cf2238;
-    --tl-on-record: #ffffff;
-    --tl-danger-text: #ff919c;
-    --tl-danger-wash: #2c1519;
-    --tl-shadow-card: none;
-    --tl-shadow-sheet: 0 -12px 28px -12px rgb(0 0 0 / 0.6);
+    --tl-canvas: #0f0f0f;
+    --tl-surface: #1a1a1a;
+    --tl-wash: #262626;
+    --tl-line: #333333;
+    --tl-line-strong: #808080;
+    --tl-trail: #5c5c5c;
+    --tl-ink: #f2f2f2;
+    --tl-ink-soft: #adadad;
+    --tl-on-ink: #0f0f0f;
+    /* Neutral for now. A colour scheme changes these four roles and nothing else. */
+    --tl-accent: #f2f2f2;
+    --tl-on-accent: #0f0f0f;
+    --tl-record: #f2f2f2;
+    --tl-on-record: #0f0f0f;
+    --tl-problem: #f2f2f2;
+    --tl-on-problem: #0f0f0f;
+    --tl-focus: #f2f2f2;
   }
 }
 
@@ -99,7 +95,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--tl-accent-text);
+    outline: 2px solid var(--tl-focus);
     outline-offset: 2px;
   }
 
@@ -124,8 +120,8 @@
 /* Large headings: calm weight, tight tracking. */
 @utility title {
   font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.12;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
   text-wrap: balance;
 }
 
@@ -135,7 +131,7 @@
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -153,17 +149,74 @@
 /* A covered value: the same bar a person would draw over a secret on paper. */
 @utility covered {
   display: inline-block;
-  border-radius: 0.3rem;
+  border-radius: 2px;
   background: var(--tl-ink);
   padding: 0.05rem 0.5rem;
-  color: var(--tl-canvas);
+  color: var(--tl-on-ink);
 }
 
-/* Dots mean "nothing is recorded here", so that state does not rest on colour alone. */
+/* Dots mean nothing is recorded here: an empty panel, or a pause. */
 @utility dotted {
   background-image: radial-gradient(
     color-mix(in srgb, var(--tl-line-strong) 45%, transparent) 1px,
     transparent 1.25px
   );
   background-size: 9px 9px;
+}
+
+/*
+ * The trail: the stem of the Taughtly mark, running down to its dot. Everything that happens in
+ * order hangs on it. Set --trail-x to where it runs, and add the dots with <TrailDot>.
+ */
+@utility trail {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--trail-x) - 1px);
+    width: 2px;
+    background: var(--tl-trail);
+  }
+}
+
+/* The trail breaks up where nothing was recorded. */
+@utility trail-broken {
+  &::before {
+    background: repeating-linear-gradient(var(--tl-trail) 0 2px, transparent 2px 7px);
+  }
+}
+
+/* The dot that says "recording now". The ring keeps moving, so the state is noticed from afar. */
+@utility record-dot {
+  border-radius: 9999px;
+  background: currentColor;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    animation: record-ring 2s var(--ease-snap) infinite;
+  }
+}
+
+@keyframes record-ring {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@utility trail-run {
+  animation: trail-run 1.1s cubic-bezier(0.77, 0, 0.175, 1) infinite;
+}
+
+@keyframes trail-run {
+  to {
+    transform: translateX(1.125rem);
+  }
 }

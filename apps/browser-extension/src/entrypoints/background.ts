@@ -356,15 +356,14 @@ function update(
 
 async function showStatus(before: Recording | null, after: Recording | null): Promise<void> {
   const live = after?.status === 'recording' || after?.status === 'paused';
-  const [text, color] =
+  // Black and white swap over for a pause. Both are readable on light and dark toolbars.
+  const [text, color, textColor] =
     after?.status === 'recording' && !after.hold
-      ? ['REC', '#d13c08']
-      : live
-        ? ['II', '#4a5670']
-        : ['', '#4a5670'];
+      ? ['REC', '#111111', '#ffffff']
+      : [live ? 'II' : '', '#ffffff', '#111111'];
   await browser.action.setBadgeText({ text });
   await browser.action.setBadgeBackgroundColor({ color });
-  await browser.action.setBadgeTextColor({ color: '#ffffff' });
+  await browser.action.setBadgeTextColor({ color: textColor });
 
   const tabId = after?.tabId ?? before?.tabId;
   if (tabId !== undefined) {

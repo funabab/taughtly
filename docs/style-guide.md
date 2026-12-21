@@ -2,60 +2,85 @@
 
 > How Taughtly Recorder and the web pages look. Part of the [Taughtly docs](README.md).
 
-Every value lives in [`packages/shared-ui/src/brand.css`](../packages/shared-ui/src/brand.css), and every shared part in the same package. Change them there, never in an app. The Jira page is the exception: it follows Atlassian's design system ([design.md](design.md)) and shares only the icons.
+Every value lives in [`packages/shared-ui/src/brand.css`](../packages/shared-ui/src/brand.css), and every shared part in the same package. Change them there, never in an app. The Jira page is the exception: it follows Atlassian's design system and colours ([design.md](design.md)) and shares only the icons.
 
-The look is calm, layered surfaces with fine borders, round shapes and one green. Light and dark follow the person's system setting and get equal care.
+## The idea: a dot and its trail
+
+The Taughtly mark is a T whose stem ends in a record dot. The product draws the same shape. In the recorder, the solid header is the crossbar, the trail runs down through the steps, and the live dot sits at its tip. On the web pages the trail drops from the logo, a dot starts each section, and a larger dot ends the page. While something loads, the dot runs along a short trail.
+
+This is the only signature. Don't add a second one.
+
+| From | What we took |
+|---|---|
+| Didit | Layered cards with fine borders, pill-shaped status, calm large headings, small mono labels, a connected list of steps, a dotted texture used rarely |
+| Vercel | High-contrast single-colour actions, hairlines instead of shadows, tight and consistent corners, a strict spacing grid, visible structure lines |
+| Ours | The dot and trail, the header that turns solid while recording, the solid bar over hidden values, the Atkinson Hyperlegible type |
+| Avoided | Either company's logo, artwork, palette or typeface (so no Geist), pill-shaped buttons, gradients and glows |
+
+The test: beside a screenshot of Didit or Vercel, nobody should mistake ours for either.
 
 ## Colour
+
+**Black, white and neutral greys are the interim choice** until the owner settles on a colour scheme. No grey has a tint. When a scheme is chosen, change `accent`, `record`, `problem` and `focus` in `brand.css`, with their `on-` partners. The icons, the store tile and the badge in the page hold copied values and need the same change.
 
 | Role | Use it for |
 |---|---|
 | `canvas`, `surface`, `wash` | The page, cards on it, and quiet fills inside a card |
-| `line` | Card and button borders |
-| `line-strong` | Field borders, which must be easy to see |
-| `ink`, `ink-soft` | Text and supporting text |
-| `accent`, `on-accent` | The one next step on a screen, and a marked result |
-| `accent-text`, `accent-wash` | Links, icons, and the fill behind good news |
+| `line`, `line-strong` | Card borders; field borders, which must be easy to see |
+| `ink`, `ink-soft`, `on-ink` | Text, supporting text, and text on a solid bar |
+| `accent`, `on-accent` | The one next step on a screen, a marked result, section dots |
 | `record`, `on-record` | "Recording now", and nothing else |
-| `danger-text`, `danger-wash` | Problems, and buttons that delete |
+| `problem`, `on-problem` | Problems, and buttons that delete |
+| `focus` | The keyboard focus ring |
 
-- The green is ours: a chalkboard green, for a product about teaching.
-- **Solid red means recording.** A deleting button gets the pale red fill instead.
-- Colour never carries a meaning alone. Recording is also a round, pulsing dot and the word. Not recording is a square and the word.
-- Text needs a contrast of 4.5 to 1 and field borders 3 to 1. `brand.test.ts` checks both themes.
+Light and dark follow the person's system setting and get equal care. Text needs a contrast of 4.5 to 1, field borders and the focus ring 3 to 1. `brand.test.ts` checks both themes.
+
+## States
+
+Each state differs in shape, weight and words, so it still reads once colour is added, and for people who can't see that colour.
+
+| State | Header or box | Trail | Toolbar | Badge in the page |
+|---|---|---|---|---|
+| Recording | Solid, inverted, with a pulsing dot | Ends in the pulsing dot | `REC`, white on black | Pulsing dot |
+| Paused, or a page we skip | Dashed outline with a square | Breaks into dots, ends in a square | `II`, black on white | Square |
+| Problem | Full border with a solid block holding a warning triangle | | | Triangle |
+| No result yet | Heavy dashed box, like an empty slot | | | |
+| Marked result | Heavy solid frame, larger value | Joined to the trail by a bar and a larger dot | | Tick |
+
+The outline round a value being marked is a black line between two white ones, so it shows on light and dark sites.
 
 ## Type
 
 | Font | Use |
 |---|---|
-| Onest | Everything people read. 400 for text, 500 for buttons and labels, 600 for headings |
-| Spline Sans Mono | Site addresses, step numbers, counts and codes |
+| Atkinson Hyperlegible Next | Everything people read. 400 for text, 600 for buttons and headings |
+| Atkinson Hyperlegible Mono | Site addresses, step numbers, counts and codes |
+
+The Braille Institute drew it so that similar letters are easy to tell apart, which suits a tool for checking recorded values. Both fonts are under the SIL Open Font License.
 
 - `title` sets large headings: weight 600, tight tracking, balanced lines.
 - `label-mono` is a small uppercase label. Use it rarely, for a list heading such as "On this page". Never put an address or typed text in capitals.
 - The panel's text is 15 px and the web pages' is 17 px.
 
-Both fonts are under the SIL Open Font License.
-
 ## Shape and space
 
 | Token | Radius | Use |
 |---|---|---|
-| `rounded-full` | full | Buttons, badges, step numbers |
-| `rounded-chip` | 8 px | Notes inside a card |
-| `rounded-field` | 14 px | Fields, notices, a marked result |
-| `rounded-card` | 20 px | Cards and the recording header |
-| `rounded-sheet` | 28 px | The panel's bottom sheet and the frame round a picture |
+| `rounded-chip` | 4 px | Small things inside a card |
+| `rounded-control` | 6 px | Buttons, fields and notices |
+| `rounded-card` | 10 px | Cards and the recording header |
+| `rounded-full` | full | Status only: badges and dots |
 
-An inner radius is always smaller than the one around it. Cards sit 12 px from the panel's edge and 12 px apart, with 16 px inside. Borders separate things. Shadows are nearly invisible, and dark mode has none on cards.
+Actions are rectangles and status is a pill, so the two are never confused. Space comes in steps of 4 px. Hairlines separate things, and nothing has a shadow except the badge the recorder draws on someone else's page.
 
 ## Components
 
-From `@taughtly/shared-ui`: `Button`, `IconButton`, `Card`, `Badge`, `Field` with `inputClass`, `Icon` and `Mark`.
+From `@taughtly/shared-ui`: `Button`, `IconButton`, `Card`, `Badge`, `Field` with `inputClass`, `Icon`, `Mark`, `TrailDot` and `Busy`.
 
 - One `accent` button per screen. The others are `plain`, `quiet` or `danger`.
+- `trail` draws the line. Set `--trail-x` to where it runs and hang things on it with `TrailDot`.
 - `covered` is the solid bar over a hidden value. It looks the same everywhere.
-- `dotted` means nothing is recorded here: an empty panel, or a gap in the steps. The home page uses it once, behind the picture.
+- `dotted` fills an empty panel before anything is recorded.
 
 ## Icons
 
@@ -64,9 +89,9 @@ From `@taughtly/shared-ui`: `Button`, `IconButton`, `Card`, `Badge`, `Field` wit
 ## Motion
 
 - Buttons shrink slightly when pressed (140 ms). New steps slide in 6 px (220 ms).
-- Only the recording dot moves on its own.
+- Only the recording dot and the loading dot move on their own.
 - Use `ease-snap`, and animate only opacity, transform and colour.
-- Reduced motion turns all of it off.
+- Reduced motion turns all of it off. The dot stays, and so does the word beside it.
 
 ## Do and don't
 
@@ -74,7 +99,8 @@ From `@taughtly/shared-ui`: `Button`, `IconButton`, `Card`, `Badge`, `Field` wit
 |---|---|
 | Write in sentence case | Add a small label above every heading |
 | Let one thing stand out | Use a second accent, a gradient or a glow |
+| Hang things on the trail only when they have an order | Use the trail as decoration |
 | Test with long names at 320 px | Cut off numbers, dates or addresses |
 | Check both themes | Copy a colour value into an app |
 
-The badge the recorder draws in a web page is the one place with copied values, because our stylesheet must not reach that page.
+The badge and outline the recorder draws in a web page have copied values, because our stylesheet must not reach that page.

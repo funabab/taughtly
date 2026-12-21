@@ -3,11 +3,11 @@ import { cn } from './cn.js';
 
 const TONES = {
   /** The one next step on a screen. */
-  accent: 'bg-accent text-on-accent hover:bg-accent/88',
+  accent: 'bg-accent text-on-accent hover:bg-accent/85',
   plain: 'border border-line bg-surface text-ink hover:bg-wash',
   quiet: 'text-ink-soft hover:bg-wash hover:text-ink',
-  /** Deletes something. Solid red is kept for "recording". */
-  danger: 'bg-danger-wash text-danger-text hover:bg-danger-wash/70',
+  /** Deletes something. Its words and icon say so, because red is not in the palette yet. */
+  danger: 'border border-problem bg-surface text-problem hover:bg-wash',
 };
 
 export type ButtonTone = keyof typeof TONES;
@@ -22,8 +22,8 @@ export function Button({
     <button
       type="button"
       className={cn(
-        'pressable inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[-0.01em] disabled:opacity-50',
-        size === 'lg' ? 'min-h-12 px-6 text-base' : 'min-h-10 px-4.5',
+        'pressable inline-flex items-center justify-center gap-2 rounded-control font-semibold disabled:opacity-50',
+        size === 'lg' ? 'min-h-12 px-5 text-base' : 'min-h-10 px-4',
         TONES[tone],
         className,
       )}
@@ -43,7 +43,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        'pressable inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-wash hover:text-ink',
+        'pressable inline-flex size-8 shrink-0 items-center justify-center rounded-control text-ink-soft hover:bg-wash hover:text-ink',
         className,
       )}
       {...props}

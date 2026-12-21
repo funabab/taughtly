@@ -1,21 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280" width="440" height="280">
   <title>Taughtly Recorder</title>
-  <defs>
-    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1.2" fill="#38403d"/></pattern>
-  </defs>
-  <rect width="440" height="280" fill="#0a0c0b"/>
-  <rect width="440" height="280" fill="url(#dots)"/>
-  <rect x="44" y="84" width="112" height="112" rx="31" fill="#0a7055"/>
-  <g transform="translate(44 84) scale(1.16667)" fill="#fff">
-    <rect x="21" y="23" width="54" height="15" rx="7.5"/><path d="M40.5 38h15v17h-15z"/><circle cx="48" cy="66" r="11"/>
+  <rect width="440" height="280" fill="#111"/>
+  <g fill="#fff">
+    <rect x="48" y="72" width="112" height="31" rx="6"/>
+    <rect x="88.500" y="103" width="31" height="52"/>
+    <circle cx="104" cy="182" r="22"/>
   </g>
-  <rect x="208" y="36" width="272" height="280" rx="24" fill="#131615" stroke="#282d2b" stroke-width="1.5"/>
-  <rect x="222" y="50" width="244" height="50" rx="16" fill="#cf2238"/>
-  <circle cx="246" cy="75" r="7" fill="#fff"/><rect x="264" y="69" width="92" height="12" rx="6" fill="#fff"/>
-  <path d="M242 126v82" stroke="#282d2b" stroke-width="2"/>
-  <g fill="#1d2120"><circle cx="242" cy="126" r="12"/><circle cx="242" cy="164" r="12"/></g>
-  <g fill="#a3ada9"><rect x="266" y="120" width="126" height="12" rx="6"/><rect x="266" y="158" width="82" height="12" rx="6"/></g>
-  <rect x="222.750" y="190.750" width="240" height="70" rx="16" fill="#10291f" stroke="#4ac8a0" stroke-width="1.5"/>
-  <circle cx="242" cy="214" r="12" fill="#4ac8a0"/>
-  <rect x="266" y="208" width="70" height="11" rx="5.500" fill="#a3ada9"/><rect x="266" y="230" width="118" height="16" rx="8" fill="#f1f5f3"/>
+  <rect x="212" y="40" width="260" height="280" rx="10" fill="#f2f2f2"/>
+  <rect x="222" y="50" width="250" height="44" rx="6" fill="#111"/>
+  <circle cx="246" cy="72" r="6" fill="#fff"/><rect x="264" y="66" width="96" height="12" rx="2" fill="#fff"/>
+  <rect x="245" y="94" width="2" height="186" fill="#b0b0b0"/>
+  <g fill="#7a7a7a"><circle cx="246" cy="122" r="4.500"/><circle cx="246" cy="154" r="4.500"/></g>
+  <g fill="#b0b0b0"><rect x="268" y="116" width="122" height="12" rx="2"/><rect x="268" y="148" width="84" height="12" rx="2"/></g>
+  <rect x="246" y="205" width="24" height="3" fill="#111"/><circle cx="246" cy="206.500" r="7" fill="#111"/>
+  <rect x="269.500" y="178.500" width="200" height="60" rx="6" fill="#fff" stroke="#111" stroke-width="3"/>
+  <rect x="284" y="192" width="70" height="11" rx="2" fill="#b0b0b0"/><rect x="284" y="212" width="112" height="15" rx="2" fill="#111"/>
 </svg>

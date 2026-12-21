@@ -18,8 +18,8 @@
   ],
   "dependencies": {
     "@hugeicons/core-free-icons": "catalog:",
-    "@fontsource-variable/onest": "catalog:",
-    "@fontsource-variable/spline-sans-mono": "catalog:",
+    "@fontsource-variable/atkinson-hyperlegible-mono": "catalog:",
+    "@fontsource-variable/atkinson-hyperlegible-next": "catalog:",
     "@hugeicons/react": "catalog:",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

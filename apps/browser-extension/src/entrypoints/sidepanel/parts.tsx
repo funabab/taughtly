@@ -2,11 +2,17 @@ import { Alert02Icon } from '@hugeicons/core-free-icons';
 import { Icon } from '@taughtly/shared-ui';
 import type { ReactNode } from 'react';
 
+/** The solid block with a warning sign sets a problem apart from every other box. */
 export function Problem({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div role="alert" className="flex gap-2.5 rounded-field bg-danger-wash px-3.5 py-3">
-      <Icon icon={Alert02Icon} className="mt-0.5 text-danger-text" />
-      <div className="min-w-0">
+    <div
+      role="alert"
+      className="flex overflow-hidden rounded-control border border-problem bg-surface"
+    >
+      <span className="flex w-10 shrink-0 justify-center bg-problem pt-2.5 text-on-problem">
+        <Icon icon={Alert02Icon} size={20} />
+      </span>
+      <div className="min-w-0 grow px-3 py-2.5">
         <p className="wrap-anywhere">{children}</p>
         {action && <div className="mt-2.5">{action}</div>}
       </div>
@@ -24,11 +30,7 @@ export function Heading({ title, children }: { title: ReactNode; children?: Reac
   );
 }
 
-/** The raised sheet at the bottom that holds the next action. */
+/** The bar at the bottom that holds the next action. */
 export function Footer({ children }: { children: ReactNode }) {
-  return (
-    <footer className="relative shrink-0 rounded-t-sheet border-t border-line bg-surface p-4 shadow-sheet">
-      {children}
-    </footer>
-  );
+  return <footer className="shrink-0 border-t border-line bg-surface p-4">{children}</footer>;
 }

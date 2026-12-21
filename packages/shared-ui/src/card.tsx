@@ -2,30 +2,15 @@ import type { ComponentProps } from 'react';
 import { cn } from './cn.js';
 
 export function Card({ className, ...props }: ComponentProps<'div'>) {
-  return (
-    <div
-      className={cn('rounded-card border border-line bg-surface shadow-card', className)}
-      {...props}
-    />
-  );
+  return <div className={cn('rounded-card border border-line bg-surface', className)} {...props} />;
 }
 
-const BADGE_TONES = {
-  neutral: 'bg-wash text-ink-soft',
-  accent: 'bg-accent-wash text-accent-text',
-  danger: 'bg-danger-wash text-danger-text',
-};
-
-export function Badge({
-  tone = 'neutral',
-  className,
-  ...props
-}: ComponentProps<'span'> & { tone?: keyof typeof BADGE_TONES }) {
+/** A short status or count. The only round shape with words in it: actions are rectangles. */
+export function Badge({ className, ...props }: ComponentProps<'span'>) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-medium whitespace-nowrap',
-        BADGE_TONES[tone],
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-xs font-medium whitespace-nowrap text-ink-soft',
         className,
       )}
       {...props}

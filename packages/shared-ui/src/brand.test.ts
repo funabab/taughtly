@@ -19,21 +19,19 @@ function contrast(theme: string, one: string, other: string): number {
   return (high + 0.05) / (low + 0.05);
 }
 
-/** Text needs 4.5 to 1, and the edge of a field needs 3 to 1 (WCAG 2.2 AA). */
+/** Text needs 4.5 to 1, and the edge of a field or the focus ring 3 to 1 (WCAG 2.2 AA). */
 const PAIRS: [text: string, on: string, atLeast: number][] = [
-  ...['canvas', 'surface', 'wash', 'accent-wash', 'danger-wash'].flatMap(
-    (on): [string, string, number][] => [
-      ['ink', on, 7],
-      ['ink-soft', on, 4.5],
-    ],
-  ),
-  ['accent-text', 'surface', 4.5],
-  ['accent-text', 'canvas', 4.5],
-  ['accent-text', 'accent-wash', 4.5],
+  ...['canvas', 'surface', 'wash'].flatMap((on): [string, string, number][] => [
+    ['ink', on, 7],
+    ['ink-soft', on, 4.5],
+    ['problem', on, 4.5],
+    ['accent', on, 3],
+    ['focus', on, 3],
+  ]),
+  ['on-ink', 'ink', 7],
   ['on-accent', 'accent', 4.5],
   ['on-record', 'record', 4.5],
-  ['danger-text', 'surface', 4.5],
-  ['danger-text', 'danger-wash', 4.5],
+  ['on-problem', 'problem', 4.5],
   ['line-strong', 'surface', 3],
 ];
 

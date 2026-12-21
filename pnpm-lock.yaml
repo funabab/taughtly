@@ -183,11 +183,11 @@ settings:
 
 catalogs:
   default:
-    '@fontsource-variable/onest':
-      specifier: ^5.3.2
-      version: 5.3.2
-    '@fontsource-variable/spline-sans-mono':
-      specifier: ^5.3.0
+    '@fontsource-variable/atkinson-hyperlegible-mono':
+      specifier: ^5.3.1
+      version: 5.3.1
+    '@fontsource-variable/atkinson-hyperlegible-next':
+      specifier: ^5.3.1
       version: 5.3.1
     '@hugeicons/core-free-icons':
       specifier: ^4.5.1
@@ -416,9 +416,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@hugeicons/core-free-icons':
-        specifier: 'catalog:'
-        version: 4.5.1
       '@orpc/client':
         specifier: 'catalog:'
         version: 1.17.4(@opentelemetry/api@1.10.0)
@@ -590,10 +587,10 @@ importers:
 
   packages/shared-ui:
     dependencies:
-      '@fontsource-variable/onest':
+      '@fontsource-variable/atkinson-hyperlegible-mono':
         specifier: 'catalog:'
-        version: 5.3.2
-      '@fontsource-variable/spline-sans-mono':
+        version: 5.3.1
+      '@fontsource-variable/atkinson-hyperlegible-next':
         specifier: 'catalog:'
         version: 5.3.1
       '@hugeicons/core-free-icons':
@@ -1247,11 +1244,11 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@fontsource-variable/onest@5.3.2':
-    resolution: {integrity: sha512-rxvxSvCVTwzIX8tg6GCrvhlumgTmLF1ehIVlUXrw+uiX4neFgS5g8eT3zalksoXjlUzY3igg9Rr72h3hKbwc4w==}
+  '@fontsource-variable/atkinson-hyperlegible-mono@5.3.1':
+    resolution: {integrity: sha512-IH4JIbT3nCSfE59JmTNwR4WEixnvHmPDAWSO3v9hnamV4dn96418CjW1Y9YpaoqOH+TWZvbxxkaFflgfNlncCQ==}
 
-  '@fontsource-variable/spline-sans-mono@5.3.1':
-    resolution: {integrity: sha512-MvYfJVplqIhi70lM5+B5YX7iMrZ72l0273LDaNrx2m04wtK8sVQDH5GiF/HrjCNNtHzM1pwI4N005p5tVGu2KQ==}
+  '@fontsource-variable/atkinson-hyperlegible-next@5.3.1':
+    resolution: {integrity: sha512-5WrRLGrLfPmNgLWayN2e5PF7VUk6UE9D1FhQ0QVWZJ4vvCyet5+4n0egqBYTtituEr6JGl/L3DUk2Rd11sl3uA==}
 
   '@forge/api@8.6.1':
     resolution: {integrity: sha512-C4M69EFSVHjuUwjCU4Gx7ztkLawdy1C0ifmrJvtP/O9mWMAftDV9eoQd7IRV9zV50fYKgLw6C3wVaSAHLlBU0w==}
@@ -6987,9 +6984,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@fontsource-variable/onest@5.3.2': {}
+  '@fontsource-variable/atkinson-hyperlegible-mono@5.3.1': {}
 
-  '@fontsource-variable/spline-sans-mono@5.3.1': {}
+  '@fontsource-variable/atkinson-hyperlegible-next@5.3.1': {}
 
   '@forge/api@8.6.1(typescript@6.0.3)':
     dependencies:

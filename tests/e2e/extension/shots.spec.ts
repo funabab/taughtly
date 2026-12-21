@@ -91,7 +91,7 @@ test('pictures', async () => {
       (data) => `data:image/png;base64,${data.toString('base64')}`,
     );
     await tile.setContent(
-      `<body style="margin:0;display:flex;background:#c9d0dc"><img src="${left}" width="880" height="800"><img src="${right}" width="399" height="800" style="margin-left:1px">`,
+      `<body style="margin:0;display:flex;background:#c8c8c8"><img src="${left}" width="880" height="800"><img src="${right}" width="399" height="800" style="margin-left:1px">`,
     );
     writeFileSync(join(folder, `store-${name}.png`), await tile.screenshot({ scale: 'css' }));
   };

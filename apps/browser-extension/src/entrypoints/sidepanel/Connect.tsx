@@ -1,5 +1,5 @@
 import { ArrowLeft02Icon } from '@hugeicons/core-free-icons';
-import { Button, Card, Field, Icon, IconButton, inputClass } from '@taughtly/shared-ui';
+import { Busy, Button, Card, Field, Icon, IconButton, inputClass } from '@taughtly/shared-ui';
 import { useState } from 'react';
 import { apiErrorCode, deviceName, recorderApi, type StoredConnection } from '../../lib/api';
 import { Problem } from './parts';
@@ -69,10 +69,11 @@ function PairForm({ onPaired }: { onPaired: () => void }) {
           autoCapitalize="characters"
           spellCheck={false}
           placeholder="K7QM-4XRP"
-          className={`${inputClass} py-3.5 text-center font-mono text-2xl font-medium tracking-[0.1em] uppercase placeholder:font-normal`}
+          className={`${inputClass} py-3 text-center font-mono text-2xl font-medium tracking-[0.1em] uppercase placeholder:font-normal`}
         />
       </Field>
       <Button type="submit" tone="accent" size="lg" className="w-full" disabled={busy}>
+        {busy && <Busy />}
         {busy ? 'Connecting…' : 'Connect'}
       </Button>
       <p className="text-ink-soft">

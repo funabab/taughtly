@@ -10,7 +10,7 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { CAPTURE_LIMITS } from '@taughtly/contracts';
-import { Badge, Button, Card, cn, Field, Icon, inputClass, Mark } from '@taughtly/shared-ui';
+import { Badge, Busy, Button, Card, cn, Field, Icon, inputClass, Mark } from '@taughtly/shared-ui';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { apiErrorCode, recorderApi, type StoredConnection } from '../../lib/api';
 import { MARK_PROBLEMS, stepText, toPlainText } from '../../lib/describe';
@@ -45,10 +45,10 @@ export function App() {
           </h1>
           {!connecting && (
             <Button
-              className="-mr-1 min-h-8 min-w-0 max-w-44 px-3 text-[0.8125rem]"
+              className={cn('min-h-8 min-w-0 max-w-44 px-3 text-sm', active && 'rounded-full')}
               onClick={() => setConnecting(true)}
             >
-              {active && <span className="size-2 shrink-0 rounded-full bg-accent" />}
+              {active && <span className="size-2 shrink-0 rounded-full bg-ink" />}
               <span className="truncate">{active ? active.site : 'Connect to Jira'}</span>
             </Button>
           )}
@@ -95,14 +95,14 @@ function Consent() {
           <ul className="mt-3.5 space-y-3">
             {NOTED.map(({ icon, text }) => (
               <li key={text} className="flex gap-3">
-                <Icon icon={icon} className="mt-0.5 text-accent-text" />
+                <Icon icon={icon} className="mt-0.5 text-ink-soft" />
                 {text}
               </li>
             ))}
           </ul>
         </Card>
         <Card className="flex gap-3 p-4">
-          <Icon icon={SquareLock02Icon} className="mt-0.5 text-accent-text" />
+          <Icon icon={SquareLock02Icon} className="mt-0.5 text-ink-soft" />
           <div className="space-y-3">
             <p>
               <span className="covered">Passwords</span> and sign-in pages are never recorded. Card
@@ -302,29 +302,34 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
     <>
       <header
         className={cn(
-          'mx-3 mt-3 shrink-0 rounded-card p-4',
-          capturing ? 'bg-record text-on-record' : 'border border-line bg-surface shadow-card',
+          'mx-2 mt-2 shrink-0 rounded-card',
+          capturing
+            ? 'bg-record px-5 py-4 text-on-record'
+            : 'border-2 border-dashed border-line-strong bg-surface px-4.5 py-3.5',
         )}
       >
         {/* The count sits outside the status, so it is not read out after every step. */}
         {steps > 0 && (
           <Badge
-            className={cn('float-right ml-3 font-mono', capturing && 'bg-black/20 text-on-record')}
+            className={cn(
+              'float-right ml-3',
+              capturing && 'border-on-record/45 bg-transparent text-on-record',
+            )}
           >
             {steps} {steps === 1 ? 'step' : 'steps'}
           </Badge>
         )}
         <div role="status">
-          <h1 className="flex items-center gap-3 text-xl leading-tight font-semibold tracking-[-0.02em]">
+          <h1 className="flex items-center gap-2.5 text-xl leading-tight font-semibold tracking-[-0.02em]">
             <span
               className={cn(
-                'size-3 shrink-0',
-                capturing ? 'record-dot ml-0.5' : 'rounded-[3px] bg-ink-soft',
+                'relative size-3 shrink-0',
+                capturing ? 'record-dot' : 'rounded-[2px] bg-ink-soft',
               )}
             />
             {title}
           </h1>
-          <p className={cn('wrap-anywhere mt-1.5', !capturing && 'text-ink-soft')}>{help}</p>
+          <p className={cn('wrap-anywhere mt-1 pl-5.5', !capturing && 'text-ink-soft')}>{help}</p>
         </div>
         {recording.hold === 'other-site' && (
           <div className="mt-3">
@@ -346,18 +351,9 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
           </div>
         )}
       </header>
-      <main
-        ref={list}
-        className={cn(
-          'relative mt-1 grow overflow-y-auto px-3 pt-1',
-          !capturing && count === 0 && 'dotted',
-        )}
-      >
-        {count === 0 ? (
-          <p className="px-2 pt-2 text-ink-soft">Your steps will appear here.</p>
-        ) : (
-          <Steps events={recording.events} />
-        )}
+      <main ref={list} className="relative grow overflow-y-auto px-1.5">
+        <Steps events={recording.events} end={capturing ? 'live' : 'stopped'} />
+        {count === 0 && <p className="-mt-6 pl-11 text-ink-soft">Your steps will appear here.</p>}
         <div ref={end} />
       </main>
       <Footer>
@@ -419,7 +415,7 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
             tone={askForMark || !marked ? 'plain' : 'accent'}
             onClick={() => command({ kind: 'panel:stop' })}
           >
-            <span className="size-3 rounded-[3px] bg-current" /> Stop
+            <span className="size-3 rounded-[2px] bg-current" /> Stop
           </Button>
         </div>
       </Footer>
@@ -441,8 +437,10 @@ function MarkNews({ recording }: { recording: Recording }) {
   const event = recording.events.find(({ id }) => id === mark.id);
   if (event?.type !== 'result' || event.value.state !== 'text') return null;
   return (
-    <div role="status" className="mb-3 flex gap-2.5 rounded-field bg-accent-wash px-3.5 py-3">
-      <Icon icon={Tick02Icon} className="mt-0.5 text-accent-text" />
+    <div role="status" className="mb-3 flex gap-2.5 rounded-control bg-wash px-3 py-2.5">
+      <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
+        <Icon icon={Tick02Icon} size={14} />
+      </span>
       <p className="wrap-anywhere line-clamp-3">
         Result marked: {stepText(event).object} <strong>{event.value.text}</strong>
       </p>
@@ -582,8 +580,8 @@ function Review({
             />
           </Field>
         </Card>
-        <Card role="group" aria-label="Recorded steps" className="p-2">
-          <Steps events={recording.events} editable />
+        <Card role="group" aria-label="Recorded steps" className="px-1.5">
+          <Steps events={recording.events} end="stopped" editable />
         </Card>
         <Discard />
       </main>
@@ -597,7 +595,7 @@ function Review({
           <div
             role="alertdialog"
             aria-label="Send without a result"
-            className="mb-3 space-y-3 rounded-card bg-wash p-4"
+            className="mb-3 space-y-3 rounded-card border border-line-strong bg-surface p-4"
           >
             <p>
               Send without a result? This recording can’t become a skill, because nothing says what
@@ -631,6 +629,7 @@ function Review({
             disabled={busy || (confirming && !marked)}
             onClick={() => send()}
           >
+            {busy && <Busy />}
             {busy ? 'Sending…' : connection ? 'Send to Taughtly' : 'Connect to send'}
           </Button>
         </div>
@@ -647,7 +646,7 @@ function NoResult({ recording, onLeave }: { recording: Recording; onLeave: () =>
   return (
     <section
       aria-labelledby="no-result"
-      className="rounded-card bg-accent-wash p-4 inset-ring inset-ring-accent"
+      className="rounded-card border-2 border-dashed border-accent bg-surface p-4"
     >
       <h3 id="no-result" className="text-lg leading-tight font-semibold tracking-[-0.02em]">
         No result marked
@@ -702,7 +701,7 @@ function Discard() {
     <div
       role="alertdialog"
       aria-label="Discard recording"
-      className="space-y-3 rounded-card bg-wash p-4"
+      className="space-y-3 rounded-card border border-line-strong bg-surface p-4"
     >
       <p>Discard all steps? They can’t be recovered.</p>
       <div className="flex gap-2">
@@ -731,8 +730,8 @@ function Sent({
   return (
     <>
       <main className="grow overflow-y-auto px-3 pt-8 pb-5">
-        <span className="mx-2 inline-flex size-12 items-center justify-center rounded-full bg-accent-wash text-accent-text">
-          <Icon icon={state === 'deleted' ? Delete02Icon : Tick02Icon} size={24} />
+        <span className="mx-2 inline-flex size-10 items-center justify-center rounded-control bg-accent text-on-accent">
+          <Icon icon={state === 'deleted' ? Delete02Icon : Tick02Icon} size={22} />
         </span>
         <h2 className="title mx-2 mt-4 text-[1.625rem]" role="status">
           {state === 'deleted' ? 'Deleted from Taughtly' : 'Sent to Taughtly'}

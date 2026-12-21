@@ -107,7 +107,9 @@ test('the panel holds long, foreign and missing text without scrolling sideways'
       mobile: false,
     });
     // Chrome gives extension pages its own font, which once hid ours.
-    expect(await panel.evaluate('getComputedStyle(document.body).fontFamily')).toContain('Onest');
+    expect(await panel.evaluate('getComputedStyle(document.body).fontFamily')).toContain(
+      'Atkinson',
+    );
     await panel.evaluate(
       `chrome.storage.local.set({ connection: ${JSON.stringify({ token: 'x', pairingId: 'x', site: 'northwind-industries-holdings-procurement.atlassian.net', expiresAt: '2099-01-01T00:00:00.000Z' })} })`,
     );

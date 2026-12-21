@@ -4,8 +4,8 @@ packages:
 
 # One version per shared dependency across the workspace.
 catalog:
-  "@fontsource-variable/onest": ^5.3.2
-  "@fontsource-variable/spline-sans-mono": ^5.3.0
+  "@fontsource-variable/atkinson-hyperlegible-mono": ^5.3.1
+  "@fontsource-variable/atkinson-hyperlegible-next": ^5.3.1
   "@hugeicons/core-free-icons": ^4.5.1
   "@hugeicons/react": ^1.1.11
   "@orpc/client": ^1.17.4
