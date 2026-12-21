@@ -24,6 +24,8 @@ Cloud runs ([ADR 0006](0006-cloud-runs.md)) and the recorder ([ADR 0008](0008-ca
 
 - Two recordings made by the extension on our sample website compile, open in the form, and save. This used the real page code with a stand-in for Jira.
 - Those recordings showed that the compiler opened the result page again after the click, without the order number. That is fixed, with tests.
+- Both drafts, exactly as the form saves them, then ran in the real cloud browser (2026-12-21 17:01 UTC). "Look up an order" was recorded with PO-1001 and returned "Delayed" for PO-3003 after 11 seconds. "Read a report" returned "Return report" after 32 seconds, including a wait for the first run.
+- The recorder's release zip sent both recordings to the deployed Worker. Its connection code was written to the database directly, because only Jira can ask for one.
 - The deployed Worker passes the `denied` checks. A recording request with the development key gets `401`.
 
 Still untested: a recorder connected with a code from real Jira, and opening that recording there.
