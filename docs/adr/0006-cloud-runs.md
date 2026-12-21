@@ -86,7 +86,7 @@ All 795 recorded calls succeeded. A few status requests went over the 10 ms CPU 
 
 **Local simulator with local Chrome.** The same five suites pass. `allowance` also passes: with the daily cap used up, the run fails with `BROWSER_ALLOWANCE_USED` and no browser opens. This was not repeated on Cloudflare.
 
-**Deletion, waiting and production, added later the same day.** None of these used a cloud browser, and none has run on Cloudflare yet.
+**Deletion, waiting and production, added later the same day.** None of these used a cloud browser.
 
 | Check | Where | Result |
 |---|---|---|
@@ -94,8 +94,13 @@ All 795 recorded calls succeeded. A few status requests went over the 10 ms CPU 
 | The hourly job deletes two old runs and keeps a recent and an unfinished one | `wrangler dev`, with local D1 and Durable Objects | pass |
 | The same development token gets past the token check with the development settings and gets `401` with the production settings | Unit test and `wrangler dev` | pass |
 | Queue deliveries for 14 runs sent together: 105 before, 49 now, with the same finish time | Model with a virtual clock and the real run state code | pass |
+| The hourly job deleted a test run that finished 31 days ago and kept one of 29 days | Development deployment | pass |
+| Health, no secrets, and `401` for a development token | Production deployment, version `b1d84ef7` | pass |
+| Both schedules run without errors | Both deployments | pass |
 
-**Not proven.** No call with a real Forge token has been made. The checks above used development tokens, and unit tests cover the Forge token rules with a generated key. Crash recovery is covered by unit tests only so far; the V04 failure tests follow in the next record.
+The production Worker has not run a skill yet, and its cleanup has found nothing to delete so far. The new waiting rule has not been measured with several real browsers.
+
+**Not proven.** The checks above used development tokens. Since then, runs started from Jira with real Forge tokens have reached the development deployment: seven by 19:20 UTC, of which six succeeded. The production Worker has not seen a real Forge token yet. Crash recovery is covered by unit tests only so far; the V04 failure tests follow in the next record.
 
 ## Consequences
 
