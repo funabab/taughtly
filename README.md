@@ -6,7 +6,7 @@
 
 Taughtly is an open-source, Atlassian-first platform that turns the way people already work into skills AI agents can run. You show or describe a task once. Taughtly turns it into a typed, tested and versioned skill. Rovo and other authorized agents can then run it with new inputs and return results that have been checked.
 
-> **Status: project setup.** The workspace, tooling and documentation are in place. No product features are implemented yet. Progress is tracked against the [roadmap](docs/roadmap.md).
+> **Status: working prototype.** On 21 December 2026 the whole chain ran with real Jira, Rovo and cloud browsers: a recording became a tested, published skill, and its answer was added to a work item. Skills only read for now, and only our practice site has been tested from start to finish. Some of what follows is still planned. Progress is tracked against the [roadmap](docs/roadmap.md).
 
 ## The problem
 

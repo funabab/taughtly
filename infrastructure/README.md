@@ -15,7 +15,7 @@ One Worker serves cloud runs under `/v1/runs` and the recorder under `/capture` 
 | D1 database for runs | `taughtly-dev-runs` |
 | D1 database for recordings | `taughtly-capture-dev` |
 | Queue and its dead-letter queue | `taughtly-dev-runs`, `taughtly-dev-runs-dlq` |
-| Test website with invented orders | `taughtly-dev-portal` |
+| Test website with invented orders | `taughtly-dev-portal`, at [supplier-demo.devfunsho.me](https://supplier-demo.devfunsho.me/orders) |
 
 To create the same set in another account, copy `apps/worker/.env.example` to `apps/worker/.env`, add the account ID, and run these from `apps/worker`:
 
@@ -79,7 +79,7 @@ Deploy only from an up-to-date `main` where `pnpm check` passes. The order matte
    ```sh
    pnpm exec wrangler secret list --env production   # must be empty
    curl https://taughtly-api.cskwasu2019.workers.dev/health   # {"service":"worker","status":"ok"}
-   pnpm verify:runs --url https://taughtly-api.cskwasu2019.workers.dev --portal https://taughtly-dev-portal.cskwasu2019.workers.dev --suite production
+   pnpm verify:runs --url https://taughtly-api.cskwasu2019.workers.dev --portal https://supplier-demo.devfunsho.me --suite production
    ```
 
    The last command sends a development token and passes only if it is refused.

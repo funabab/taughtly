@@ -41,7 +41,6 @@ const INCONCLUSIVE: ReadonlySet<RunErrorCode> = new Set([
 ]);
 
 const nextActions: Partial<Record<RunErrorCode, string>> = {
-  BROWSER_ALLOWANCE_USED: 'Try again after 00:00 UTC.',
   QUOTA: 'Wait for another run to finish, then try again.',
   TIMEOUT: 'Try again in a moment.',
   PROVIDER_UNAVAILABLE: 'Try again in a moment.',

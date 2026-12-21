@@ -251,7 +251,7 @@ export function sampleDraft(): SkillDraft {
   return {
     title: 'Check supplier order status',
     intent: 'Look up the delivery status of a supplier order by its order number.',
-    site: 'https://taughtly-dev-portal.cskwasu2019.workers.dev',
+    site: 'https://supplier-demo.devfunsho.me',
     otherSites: [],
     inputs: [{ ...newInput(1), title: 'Order number' }],
     steps: [
