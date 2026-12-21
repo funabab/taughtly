@@ -12,6 +12,6 @@ resources:
   - key: ui
     path: ui/dist
 app:
-  id: ari:cloud:ecosystem::app/d5488264-e263-479e-82de-6182638f30ba
+  id: ari:cloud:ecosystem::app/e548f39a-0f03-48a1-94ff-c57feef5a63e
   runtime:
     name: nodejs24.x

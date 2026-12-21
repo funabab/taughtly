@@ -29,4 +29,4 @@ Checked on 2026-12-21:
 ## Consequences
 
 - This was a quick screen, not legal clearance. The two existing users make a proper trademark search, including the UK register, more important. A01 stays open until that is done, before any public launch.
-- The Forge app and Developer Space names are changed in the Atlassian Developer Console, because the Forge CLI cannot rename them.
+- The Forge app was registered again as Taughtly in a new Taughtly Developer Space, so it has a new app ID. The first app and space, both named SkillForge, are no longer used.
