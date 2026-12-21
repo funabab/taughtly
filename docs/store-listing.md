@@ -6,15 +6,16 @@ Checked against the official pages for the [listing](https://developer.chrome.co
 
 ## Before submitting
 
-Only the owner can do these ([#7](https://github.com/funabab/taughtly/issues/7)).
+All but step 3 need the owner ([#7](https://github.com/funabab/taughtly/issues/7)).
 
 1. Fill in `apps/web/src/site.ts`: support address, legal name, governing law and effective date. This removes the draft notice from the pages.
 2. Have the privacy policy and terms reviewed. They make promises, such as not training AI models on recordings.
-3. Publish the pages at a public address ([#4](https://github.com/funabab/taughtly/issues/4)).
-4. Choose the final address of the recording service. It is built into the extension, so a later change needs a new version.
-5. Decide on Workers Paid before inviting the public. Large recordings go over the Free plan's CPU limit ([ADR 0008](adr/0008-capture-extension.md)).
-6. Turn on 2-step verification for the publisher account.
-7. Rebuild the zip with the final address, install it by following [the guide](install-recorder.md), then upload it.
+3. Add automatic deletion of finished cloud runs, then update the policy. It now says, truthfully, that they are not deleted. [Security](security.md) sets the limits.
+4. Publish the pages at a public address ([#4](https://github.com/funabab/taughtly/issues/4)).
+5. Choose the final address of the recording service. It is built into the extension, so a later change needs a new version.
+6. Decide on Workers Paid before inviting the public. Large recordings go over the Free plan's CPU limit ([ADR 0008](adr/0008-capture-extension.md)).
+7. Turn on 2-step verification for the publisher account.
+8. Rebuild the zip with the final address, install it by following [the guide](install-recorder.md), then upload it.
 
 ## Store listing tab
 

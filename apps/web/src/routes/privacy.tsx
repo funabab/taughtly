@@ -76,9 +76,28 @@ const sections = [
         </p>
         <p>
           When an agent such as Rovo uses Taughtly for you, the app keeps your account ID, which
-          action was used, the outcome and the names of the skills it returned. It does not keep
-          your search text or the values given to a skill. Atlassian handles the conversation itself
-          under its own terms.
+          action was used, the outcome and the names of the skills it returned. That list does not
+          include your search text or the values given to a skill. Atlassian handles the
+          conversation itself under its own terms.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'runs',
+    title: 'When a skill runs',
+    body: (
+      <>
+        <p>
+          When you or your agent tests or runs a skill, a browser in our cloud service opens the
+          websites in that skill and enters the values you gave. Those websites receive the values
+          and handle them under their own terms.
+        </p>
+        <p>
+          We store the skill, those values, the result, the address it was read from and your
+          Atlassian account ID. The Jira app keeps its own record of the run, with the values you
+          expected in a test. We don’t record video of the browser. If you ask for it, the result is
+          added to a Jira work item as a comment, and stays there until someone deletes it.
         </p>
       </>
     ),
@@ -89,8 +108,8 @@ const sections = [
     body: (
       <>
         <p>
-          We use this data to show you your steps, to turn them into skills for you, and to keep the
-          service working and secure. Nothing else.
+          We use this data to show you your steps, to turn them into skills for you, to run those
+          skills when asked, and to keep the service working and secure. Nothing else.
         </p>
         <ul>
           <li>We don’t sell it, use it for advertising or use it to judge credit.</li>
@@ -144,14 +163,22 @@ const sections = [
               <td>After 30 days</td>
             </tr>
             <tr>
+              <td>Runs, in the Jira app</td>
+              <td>After 30 days</td>
+            </tr>
+            <tr>
+              <td>Runs, in our cloud service</td>
+              <td>Not deleted automatically yet. Ask us to delete them</td>
+            </tr>
+            <tr>
               <td>Technical logs, which can include your IP address and browser version</td>
               <td>After 7 days</td>
             </tr>
           </tbody>
         </table>
         <p>
-          Our database provider keeps backups, so deleted recordings and connections can be restored
-          for up to 7 more days.
+          Our database provider keeps backups, so deleted recordings, connections and runs can be
+          restored for up to 7 more days.
         </p>
       </>
     ),
@@ -163,10 +190,12 @@ const sections = [
       <>
         <ul>
           <li>
-            <strong>Cloudflare</strong> runs our servers and stores recordings and connections.
+            <strong>Cloudflare</strong> runs our servers and the cloud browser, and stores
+            recordings, connections and runs.
           </li>
           <li>
-            <strong>Atlassian</strong> runs the Jira app and stores skills and agent activity.
+            <strong>Atlassian</strong> runs the Jira app and stores skills, agent activity and its
+            record of runs.
           </li>
         </ul>
         <p>
