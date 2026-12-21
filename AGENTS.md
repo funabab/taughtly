@@ -10,3 +10,17 @@ Atlassian-first platform that turns human demonstrations, SOPs and chat into tes
 - Use pnpm only. Put versions shared by several packages in the `pnpm-workspace.yaml` catalog.
 - Never commit secrets or real customer data, and never present mocked results as real.
 - CI is off for now, so local checks are the only gate. Run `pnpm check` before calling work done, plus `pnpm test:e2e` for web changes.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues in `funabab/skillforge`, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root and ADRs in `docs/adr/`. See `docs/agents/domain.md`.

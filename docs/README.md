@@ -22,6 +22,7 @@ These documents are PRD v2.0 split by topic. The wording and section numbers are
 | [decisions.md](decisions.md) | 19 | Confirmed owner decisions Q01-Q99. |
 | [references.md](references.md) | Appendix | Official documentation links and PRD version history. |
 | [adr/](adr/README.md) | none | Architecture decision records written as spikes and choices are resolved. |
+| [agents/](agents/issue-tracker.md) | none | How agent skills use the issue tracker, triage labels and domain docs. |
 
 ## Finding an ID
 
