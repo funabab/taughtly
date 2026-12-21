@@ -81,9 +81,9 @@ test('pictures', async () => {
     deviceScaleFactor: 1,
     mobile: false,
   });
-  const store = async (name: string) => {
+  const store = async (name: string, theme = 'light') => {
     await panel.send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-color-scheme', value: 'light' }],
+      features: [{ name: 'prefers-color-scheme', value: theme }],
     });
     await page.waitForTimeout(400);
     const pictures = [await page.screenshot({ scale: 'css' }), await panel.screenshot()];
@@ -143,6 +143,7 @@ test('pictures', async () => {
   await panel.waitForText('Cancel marking');
   await page.locator('#date').hover();
   await store('2-mark');
+  await store('2-mark-dark', 'dark');
   await shot('5-marking');
   await page.locator('#date').click();
   await panel.waitForText('Result marked');

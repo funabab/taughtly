@@ -1,6 +1,6 @@
 {
   "name": "@taughtly/browser-extension",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "Chromium recorder with local redaction.",
   "license": "Apache-2.0",
@@ -12,12 +12,11 @@
     "typecheck": "wxt prepare && tsc"
   },
   "dependencies": {
-    "@fontsource-variable/atkinson-hyperlegible-next": "catalog:",
+    "@hugeicons/core-free-icons": "catalog:",
     "@orpc/client": "catalog:",
     "@taughtly/contracts": "workspace:*",
     "@taughtly/shared-ui": "workspace:*",
     "@taughtly/shared-utils": "workspace:*",
-    "lucide-react": "^1.94.0",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

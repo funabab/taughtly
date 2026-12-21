@@ -1,6 +1,7 @@
+import { ArrowLeft02Icon } from '@hugeicons/core-free-icons';
 import type { CaptureRecording } from '@taughtly/contracts';
+import { Icon } from '@taughtly/shared-ui';
 import type { CompilerQuestion } from '@taughtly/skill-compiler';
-import { ArrowLeft } from 'lucide-react';
 import { useId } from 'react';
 import { Button } from './components.js';
 import { type CheckText, describeProblems } from './recorded-draft.js';
@@ -108,7 +109,7 @@ export function RecordingProblems({
   return (
     <div className="mx-auto max-w-3xl">
       <Button appearance="subtle" className="-ml-3" onClick={onBack}>
-        <ArrowLeft aria-hidden="true" size={16} />
+        <Icon icon={ArrowLeft02Icon} size={16} />
         Your recordings
       </Button>
       <h1 className="wrap-anywhere mt-3 text-2xl leading-7">

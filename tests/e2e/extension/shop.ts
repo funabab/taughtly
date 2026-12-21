@@ -20,7 +20,7 @@ const layout = (title: string, body: string) => `<!doctype html><html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title>
 <style>
   body { margin: 0; font: 16px/1.5 system-ui; color: #1d2733; background: #f6f8fa }
-  header { background: #0f4c4a; color: #fff; padding: 14px 32px; font-weight: 600 }
+  header { background: #2d3350; color: #fff; padding: 14px 32px; font-weight: 600 }
   header a { color: #fff; margin-left: 20px; font-weight: 400 }
   main { max-width: 640px; margin: 36px auto; background: #fff; padding: 28px 32px; border-radius: 8px }
   label { display: block; margin: 14px 0 4px } input[type=text], input[type=password], select { font: inherit; padding: 8px; width: 100%; box-sizing: border-box }

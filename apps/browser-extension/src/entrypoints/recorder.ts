@@ -491,7 +491,10 @@ export default defineUnlistedScript(() => {
   begin().catch(() => stop());
 });
 
-/** The marker in the page: what is happening right now. It never takes clicks. */
+/**
+ * The marker in the page: what is happening right now. It never takes clicks. Its colours are the
+ * dark values from brand.css, copied because no stylesheet may reach the recorded page.
+ */
 function createBadge() {
   const host = document.createElement('taughtly-recorder');
   const root = host.attachShadow({ mode: 'closed' });
@@ -499,21 +502,22 @@ function createBadge() {
     :host { all: initial; }
     .pill {
       position: fixed; z-index: 2147483647; left: 50%; bottom: 20px; transform: translateX(-50%);
-      display: flex; align-items: center; gap: 9px; box-sizing: border-box;
-      max-width: calc(100vw - 32px); padding: 9px 15px 9px 13px; border-radius: 10px;
-      background: #14213d; color: #fff; pointer-events: none;
-      font: 600 14px/1.3 system-ui, sans-serif;
-      box-shadow: 0 0 0 1px rgb(255 255 255 / .18), 0 6px 20px rgb(20 33 61 / .28);
+      display: flex; align-items: center; gap: 10px; box-sizing: border-box;
+      max-width: calc(100vw - 32px); padding: 10px 18px 10px 15px; border-radius: 21px;
+      background: #131615; color: #f1f5f3; pointer-events: none;
+      font: 500 14px/1.35 system-ui, sans-serif; letter-spacing: -.005em;
+      box-shadow: 0 0 0 1px #3a413e, 0 0 0 2px rgb(255 255 255 / .35), 0 10px 28px rgb(0 0 0 / .3);
     }
-    .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #ff6a33; }
-    [data-mode=paused] .dot { border-radius: 2px; background: #a9b4c9; }
-    [data-mode=picking] .dot { border-radius: 3px; background: #ffd23f; }
-    [data-mode=marked] .dot { background: #4cc38a; }
-    [data-mode=problem] .dot { border-radius: 2px; background: #ffd23f; }
+    .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #ff5266; box-shadow: 0 0 0 3px rgb(255 82 102 / .28); }
+    [data-mode=paused] .dot { border-radius: 2px; background: #a3ada9; box-shadow: none; }
+    [data-mode=picking] .dot { background: none; box-shadow: inset 0 0 0 2.5px #4ac8a0; }
+    [data-mode=marked] .dot { background: #4ac8a0; box-shadow: none; }
+    [data-mode=problem] .dot { border-radius: 2px; background: #ff919c; box-shadow: none; transform: rotate(45deg); }
     .text { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .box {
-      position: fixed; z-index: 2147483646; pointer-events: none; border-radius: 5px;
-      outline: 3px solid #d13c08; outline-offset: 2px; background: rgb(209 60 8 / .1);
+      position: fixed; z-index: 2147483646; pointer-events: none; border-radius: 8px;
+      outline: 3px solid #0e8c6a; outline-offset: 2px; background: rgb(14 140 106 / .12);
+      box-shadow: 0 0 0 6px rgb(255 255 255 / .55);
     }
   </style><div class="box" hidden></div><div class="pill" role="status"><span class="dot"></span><span class="text"></span></div>`;
   const pill = root.querySelector<HTMLElement>('.pill');

@@ -1,6 +1,13 @@
+import {
+  Add01Icon,
+  Delete02Icon,
+  Message01Icon,
+  PlayIcon,
+  TestTube01Icon,
+} from '@hugeicons/core-free-icons';
 import type { AgentCall, AgentTool } from '@taughtly/contracts';
+import { Icon } from '@taughtly/shared-ui';
 import type { RegisteredSkill } from '@taughtly/skill-schema';
-import { FlaskConical, MessageSquare, Play, Plus, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button, IconButton, Lozenge } from './components.js';
 
@@ -126,21 +133,21 @@ export function SkillTable({
                   onClick={() => onRun(skill)}
                 >
                   {skill.status === 'published' ? (
-                    <Play aria-hidden="true" size={16} />
+                    <Icon icon={PlayIcon} size={16} />
                   ) : (
-                    <FlaskConical aria-hidden="true" size={16} />
+                    <Icon icon={TestTube01Icon} size={16} />
                   )}
                   {skill.status === 'published' ? 'Run' : 'Test'}
                 </Button>
                 {rovoEnabled && skill.status === 'published' && (
                   <Button aria-label={`Ask Rovo about ${name}`} onClick={() => onTry(skill)}>
-                    <MessageSquare aria-hidden="true" size={16} />
+                    <Icon icon={Message01Icon} size={16} />
                     Ask Rovo
                   </Button>
                 )}
                 {skill.ownerAccountId === accountId && (
                   <IconButton label={`Delete ${name}`} onClick={() => onDelete(skill)}>
-                    <Trash2 aria-hidden="true" size={16} />
+                    <Icon icon={Delete02Icon} size={16} />
                   </IconButton>
                 )}
               </div>
@@ -207,7 +214,7 @@ export function EmptyLibrary({ onCreate }: { onCreate: () => void }) {
         find it when you ask.
       </p>
       <Button appearance="primary" className="mt-6" onClick={onCreate}>
-        <Plus aria-hidden="true" size={16} />
+        <Icon icon={Add01Icon} size={16} />
         Create skill
       </Button>
     </div>

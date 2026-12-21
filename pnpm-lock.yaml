@@ -183,9 +183,18 @@ settings:
 
 catalogs:
   default:
-    '@fontsource-variable/atkinson-hyperlegible-next':
-      specifier: ^5.3.1
+    '@fontsource-variable/onest':
+      specifier: ^5.3.2
+      version: 5.3.2
+    '@fontsource-variable/spline-sans-mono':
+      specifier: ^5.3.0
       version: 5.3.1
+    '@hugeicons/core-free-icons':
+      specifier: ^4.5.1
+      version: 4.5.1
+    '@hugeicons/react':
+      specifier: ^1.1.11
+      version: 1.1.11
     '@orpc/client':
       specifier: ^1.17.4
       version: 1.17.4
@@ -266,9 +275,9 @@ importers:
 
   apps/browser-extension:
     dependencies:
-      '@fontsource-variable/atkinson-hyperlegible-next':
+      '@hugeicons/core-free-icons':
         specifier: 'catalog:'
-        version: 5.3.1
+        version: 4.5.1
       '@orpc/client':
         specifier: 'catalog:'
         version: 1.17.4(@opentelemetry/api@1.10.0)
@@ -281,9 +290,6 @@ importers:
       '@taughtly/shared-utils':
         specifier: workspace:*
         version: link:../../packages/shared-utils
-      lucide-react:
-        specifier: ^1.94.0
-        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -333,6 +339,9 @@ importers:
       '@forge/resolver':
         specifier: ^2.0.2
         version: 2.0.2(typescript@6.0.3)
+      '@hugeicons/core-free-icons':
+        specifier: 'catalog:'
+        version: 4.5.1
       '@orpc/client':
         specifier: 'catalog:'
         version: 1.17.4(@opentelemetry/api@1.10.0)
@@ -348,9 +357,6 @@ importers:
       '@taughtly/skill-schema':
         specifier: workspace:*
         version: link:../../packages/skill-schema
-      lucide-react:
-        specifier: ^1.94.0
-        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -410,9 +416,9 @@ importers:
 
   apps/web:
     dependencies:
-      '@fontsource-variable/atkinson-hyperlegible-next':
+      '@hugeicons/core-free-icons':
         specifier: 'catalog:'
-        version: 5.3.1
+        version: 4.5.1
       '@orpc/client':
         specifier: 'catalog:'
         version: 1.17.4(@opentelemetry/api@1.10.0)
@@ -581,15 +587,24 @@ importers:
 
   packages/shared-ui:
     dependencies:
+      '@fontsource-variable/onest':
+        specifier: 'catalog:'
+        version: 5.3.2
+      '@fontsource-variable/spline-sans-mono':
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@hugeicons/core-free-icons':
+        specifier: 'catalog:'
+        version: 4.5.1
+      '@hugeicons/react':
+        specifier: 'catalog:'
+        version: 1.1.11(react@19.3.1)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
-      lucide-react:
-        specifier: ^1.94.0
-        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
       radix-ui:
         specifier: ^1.9.1
         version: 1.9.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -597,6 +612,9 @@ importers:
         specifier: ^3.7.3
         version: 3.7.3
     devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.4
@@ -1226,8 +1244,11 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@fontsource-variable/atkinson-hyperlegible-next@5.3.1':
-    resolution: {integrity: sha512-5WrRLGrLfPmNgLWayN2e5PF7VUk6UE9D1FhQ0QVWZJ4vvCyet5+4n0egqBYTtituEr6JGl/L3DUk2Rd11sl3uA==}
+  '@fontsource-variable/onest@5.3.2':
+    resolution: {integrity: sha512-rxvxSvCVTwzIX8tg6GCrvhlumgTmLF1ehIVlUXrw+uiX4neFgS5g8eT3zalksoXjlUzY3igg9Rr72h3hKbwc4w==}
+
+  '@fontsource-variable/spline-sans-mono@5.3.1':
+    resolution: {integrity: sha512-MvYfJVplqIhi70lM5+B5YX7iMrZ72l0273LDaNrx2m04wtK8sVQDH5GiF/HrjCNNtHzM1pwI4N005p5tVGu2KQ==}
 
   '@forge/api@8.6.1':
     resolution: {integrity: sha512-C4M69EFSVHjuUwjCU4Gx7ztkLawdy1C0ifmrJvtP/O9mWMAftDV9eoQd7IRV9zV50fYKgLw6C3wVaSAHLlBU0w==}
@@ -1367,6 +1388,14 @@ packages:
     resolution: {integrity: sha512-crK4T0JUWj6LdSnXeSRgjXk3oJ36YfeTkJSDDjCv/K7n6gW9Nb+hzfzMaaJLuR3rQNduQQY8LywKILaK0UmWVQ==}
     peerDependencies:
       graphql: ^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0
+
+  '@hugeicons/core-free-icons@4.5.1':
+    resolution: {integrity: sha512-tufgZAhqSRbGedE6mFWB1lCWwsYa+qnKty6k78H8wJ/fNaAlY64YqP5i8eT9Mnm1I/JJGNRg93ILRmgsgKEMYA==}
+
+  '@hugeicons/react@1.1.11':
+    resolution: {integrity: sha512-Y5Ric97LUUqLG90nGruzqRtmZqid1V2QvvCaTZ7bHRs8ahmHLBCVBPc01mhwNaGSiyuAwv33DMd9kkuKmHut3Q==}
+    peerDependencies:
+      react: '>=16.0.0'
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -4803,15 +4832,6 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-react@1.94.0:
-    resolution: {integrity: sha512-24k8ZpNKUwjFWDVjNwywaE6Do7tWZNidqAk2oRWxvRd8u6xVOnmrcqUHpnwAJey76Kv3HHGZb0F/doLvuunJSQ==}
-    peerDependencies:
-      '@types/react': '*'
-      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
 
@@ -6964,7 +6984,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@fontsource-variable/atkinson-hyperlegible-next@5.3.1': {}
+  '@fontsource-variable/onest@5.3.2': {}
+
+  '@fontsource-variable/spline-sans-mono@5.3.1': {}
 
   '@forge/api@8.6.1(typescript@6.0.3)':
     dependencies:
@@ -7314,6 +7336,12 @@ snapshots:
   '@graphql-typed-document-node/core@3.3.0(graphql@16.15.0)':
     dependencies:
       graphql: 16.15.0
+
+  '@hugeicons/core-free-icons@4.5.1': {}
+
+  '@hugeicons/react@1.1.11(react@19.3.1)':
+    dependencies:
+      react: 19.3.1
 
   '@img/colour@1.1.0': {}
 
@@ -10795,12 +10823,6 @@ snapshots:
   lru-cache@5.1.1:
     dependencies:
       yallist: 3.1.1
-
-  lucide-react@1.94.0(@types/react@19.3.4)(react@19.3.1):
-    dependencies:
-      react: 19.3.1
-    optionalDependencies:
-      '@types/react': 19.3.4
 
   magic-string@0.30.21:
     dependencies:

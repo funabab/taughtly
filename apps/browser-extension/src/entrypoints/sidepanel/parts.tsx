@@ -1,90 +1,31 @@
-import { cn } from '@taughtly/shared-ui';
-import type { ComponentProps, ReactNode } from 'react';
-
-type Tone = 'ink' | 'signal' | 'plain' | 'quiet';
-
-const TONES: Record<Tone, string> = {
-  ink: 'bg-ink text-on-ink hover:bg-ink/90',
-  signal: 'bg-signal text-white hover:bg-signal/90',
-  plain: 'border border-line-strong bg-paper text-ink hover:bg-wash',
-  quiet: 'text-ink-soft hover:bg-wash hover:text-ink',
-};
-
-export function Button({
-  tone = 'plain',
-  className,
-  ...props
-}: ComponentProps<'button'> & { tone?: Tone }) {
-  return (
-    <button
-      type="button"
-      className={cn(
-        'pressable inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 font-semibold disabled:opacity-55',
-        TONES[tone],
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function IconButton({ label, ...props }: ComponentProps<'button'> & { label: string }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      className="pressable inline-flex size-8 shrink-0 items-center justify-center rounded-md text-ink-soft hover:bg-wash hover:text-ink"
-      {...props}
-    />
-  );
-}
-
-export function Field({
-  label,
-  hint,
-  error,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  error?: string | null;
-  children: ReactNode;
-}) {
-  return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the field is passed in as children
-    <label className="block">
-      <span className="font-semibold">{label}</span>
-      {hint && <span className="ml-1.5 text-ink-soft">{hint}</span>}
-      {children}
-      {error && (
-        <span role="alert" className="mt-1.5 block font-semibold text-signal-text">
-          {error}
-        </span>
-      )}
-    </label>
-  );
-}
-
-export const inputClass =
-  'mt-1.5 block w-full rounded-lg border border-line-strong bg-paper px-3 py-2 text-ink placeholder:text-ink-soft/80';
+import { Alert02Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '@taughtly/shared-ui';
+import type { ReactNode } from 'react';
 
 export function Problem({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="border-l-4 border-signal bg-wash px-3 py-2.5">
-      {children}
-    </p>
+    <div role="alert" className="flex gap-2.5 rounded-field bg-danger-wash px-3.5 py-3">
+      <Icon icon={Alert02Icon} className="mt-0.5 text-danger-text" />
+      <p className="wrap-anywhere min-w-0">{children}</p>
+    </div>
   );
 }
 
-/** The Taughtly mark: a T whose stem is the record dot's trail. */
-export function Mark({ className }: { className?: string }) {
+/** A large heading with the text that belongs to it. */
+export function Heading({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
-    <svg viewBox="0 0 96 96" aria-hidden="true" className={className}>
-      <rect width="96" height="96" rx="21" fill="#d13c08" />
-      <rect x="21" y="23" width="54" height="15" rx="3" fill="#fff" />
-      <rect x="40.5" y="38" width="15" height="17" fill="#fff" />
-      <circle cx="48" cy="67" r="10.5" fill="#fff" />
-    </svg>
+    <div>
+      <h2 className="title text-[1.625rem]">{title}</h2>
+      {children && <div className="mt-2.5 space-y-2.5 text-ink-soft">{children}</div>}
+    </div>
+  );
+}
+
+/** The raised sheet at the bottom that holds the next action. */
+export function Footer({ children }: { children: ReactNode }) {
+  return (
+    <footer className="relative shrink-0 rounded-t-sheet border-t border-line bg-surface p-4 shadow-sheet">
+      {children}
+    </footer>
   );
 }

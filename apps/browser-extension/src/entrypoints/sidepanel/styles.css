@@ -8,38 +8,12 @@ body,
   height: 100%;
 }
 
+/* Outside any layer: Chrome gives extension pages its own font, which beats a layered rule. */
 body {
+  font-family: var(--font-sans);
   font-size: 0.9375rem;
   line-height: 1.45;
-}
-
-@utility pressable {
-  transition:
-    transform 140ms var(--ease-snap),
-    background-color 140ms ease,
-    border-color 140ms ease;
-  &:active:not(:disabled) {
-    transform: scale(0.975);
-  }
-}
-
-/* A covered value: the same bar a person would draw over a secret on paper. */
-@utility covered {
-  display: inline-block;
-  padding: 0.05rem 0.5rem;
-  border-radius: 2px;
-  background: var(--tl-ink);
-  color: var(--tl-on-ink);
-}
-
-/* Diagonal cloth for "not recording", so the state does not rest on colour alone. */
-@utility hatched {
-  background-color: var(--tl-wash);
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent 0 7px,
-    color-mix(in srgb, var(--tl-line-strong) 28%, transparent) 7px 9px
-  );
+  letter-spacing: -0.005em;
 }
 
 @utility step-in {
@@ -49,5 +23,30 @@ body {
   @starting-style {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+/* The dot that says "recording now". The ring keeps moving, so the state is noticed from afar. */
+@utility record-dot {
+  position: relative;
+  border-radius: 9999px;
+  background: currentColor;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    animation: record-ring 2s var(--ease-snap) infinite;
+  }
+}
+
+@keyframes record-ring {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
   }
 }

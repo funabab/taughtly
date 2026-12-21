@@ -1,6 +1,7 @@
+import { ArrowLeft02Icon, Delete02Icon } from '@hugeicons/core-free-icons';
 import type { CaptureRecording, CaptureSummary, Pairing } from '@taughtly/contracts';
+import { Icon } from '@taughtly/shared-ui';
 import type { CompileResult } from '@taughtly/skill-compiler';
-import { ArrowLeft, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { registry } from './api.js';
 import { capture } from './capture-api.js';
@@ -105,7 +106,7 @@ export function Recorder({
   return (
     <main className="mx-auto max-w-4xl p-6">
       <Button appearance="subtle" className="-ml-3" onClick={onBack}>
-        <ArrowLeft aria-hidden="true" size={16} />
+        <Icon icon={ArrowLeft02Icon} size={16} />
         Skill library
       </Button>
       <h1 className="mt-3 text-2xl leading-7">Connect recorder</h1>
@@ -211,7 +212,7 @@ export function Recorder({
                       {opening === item.captureId ? 'Opening…' : 'Create skill'}
                     </Button>
                     <IconButton label={`Delete ${item.title}`} onClick={() => setToDelete(item)}>
-                      <Trash2 aria-hidden="true" size={16} />
+                      <Icon icon={Delete02Icon} size={16} />
                     </IconButton>
                   </div>
                 </td>

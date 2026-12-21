@@ -1,64 +1,105 @@
 /*
- * Taughtly's own look, shared by the recorder and the public pages. Ink on clean white, with one
- * signal orange kept for "recording" and the brand mark. Import after styles.css, then the font.
+ * Taughtly's own look, shared by the recorder and the public pages. The only place for colours,
+ * type, radius and motion values. docs/style-guide.md says how to use them, and brand.test.ts
+ * checks their contrast. Import after styles.css.
  */
+@import "@fontsource-variable/onest/wght.css";
+@import "@fontsource-variable/spline-sans-mono/wght.css";
+
 @theme {
-  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
   --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+  --radius-chip: 0.5rem;
+  --radius-field: 0.875rem;
+  --radius-card: 1.25rem;
+  --radius-sheet: 1.75rem;
 }
 
 @theme inline {
-  --color-paper: var(--tl-paper);
+  --color-canvas: var(--tl-canvas);
+  --color-surface: var(--tl-surface);
   --color-wash: var(--tl-wash);
   --color-line: var(--tl-line);
   --color-line-strong: var(--tl-line-strong);
   --color-ink: var(--tl-ink);
   --color-ink-soft: var(--tl-ink-soft);
-  --color-on-ink: var(--tl-on-ink);
-  --color-signal: var(--tl-signal);
-  --color-signal-text: var(--tl-signal-text);
-  --color-focus: var(--tl-focus);
+  --color-accent: var(--tl-accent);
+  --color-on-accent: var(--tl-on-accent);
+  --color-accent-text: var(--tl-accent-text);
+  --color-accent-wash: var(--tl-accent-wash);
+  --color-record: var(--tl-record);
+  --color-on-record: var(--tl-on-record);
+  --color-danger-text: var(--tl-danger-text);
+  --color-danger-wash: var(--tl-danger-wash);
+  --shadow-card: var(--tl-shadow-card);
+  --shadow-sheet: var(--tl-shadow-sheet);
 }
 
 :root {
   color-scheme: light dark;
-  --tl-paper: #ffffff;
-  --tl-wash: #f1f4f9;
-  --tl-line: #dbe1eb;
-  --tl-line-strong: #7f8ba3;
-  --tl-ink: #14213d;
-  --tl-ink-soft: #4a5670;
-  --tl-on-ink: #ffffff;
-  --tl-signal: #d13c08;
-  --tl-signal-text: #b83204;
-  --tl-focus: #1f5fd6;
+  --tl-canvas: #f4f6f5;
+  --tl-surface: #ffffff;
+  --tl-wash: #edf0ee;
+  --tl-line: #dfe4e1;
+  --tl-line-strong: #7b8782;
+  --tl-ink: #121715;
+  --tl-ink-soft: #55605b;
+  --tl-accent: #0a7055;
+  --tl-on-accent: #ffffff;
+  --tl-accent-text: #0a6a51;
+  --tl-accent-wash: #e4f3ed;
+  --tl-record: #cf2238;
+  --tl-on-record: #ffffff;
+  --tl-danger-text: #ad1a2e;
+  --tl-danger-wash: #fdeef0;
+  --tl-shadow-card: 0 1px 2px rgb(18 23 21 / 0.04);
+  --tl-shadow-sheet: 0 -8px 24px -12px rgb(18 23 21 / 0.12);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --tl-paper: #111a2e;
-    --tl-wash: #1a2540;
-    --tl-line: #2b3856;
-    --tl-line-strong: #7485a8;
-    --tl-ink: #edf1f9;
-    --tl-ink-soft: #a9b5cd;
-    --tl-on-ink: #111a2e;
-    --tl-signal: #d13c08;
-    --tl-signal-text: #ff9166;
-    --tl-focus: #8db4ff;
+    --tl-canvas: #0a0c0b;
+    --tl-surface: #131615;
+    --tl-wash: #1d2120;
+    --tl-line: #282d2b;
+    --tl-line-strong: #6f7a76;
+    --tl-ink: #f1f5f3;
+    --tl-ink-soft: #a3ada9;
+    --tl-accent: #4ac8a0;
+    --tl-on-accent: #04190f;
+    --tl-accent-text: #5fd6b0;
+    --tl-accent-wash: #10291f;
+    --tl-record: #cf2238;
+    --tl-on-record: #ffffff;
+    --tl-danger-text: #ff919c;
+    --tl-danger-wash: #2c1519;
+    --tl-shadow-card: none;
+    --tl-shadow-sheet: 0 -12px 28px -12px rgb(0 0 0 / 0.6);
   }
 }
 
 @layer base {
   body {
-    background: var(--tl-paper);
+    background: var(--tl-canvas);
     color: var(--tl-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
 
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
   :focus-visible {
-    outline: 2px solid var(--tl-focus);
+    outline: 2px solid var(--tl-accent-text);
     outline-offset: 2px;
   }
 
@@ -78,4 +119,51 @@
     }
   }
   /* biome-ignore-end lint/complexity/noImportantStyles: end */
+}
+
+/* Large headings: calm weight, tight tracking. */
+@utility title {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+/* Small uppercase label for a fact beside it. Never for a site address or anything typed. */
+@utility label-mono {
+  color: var(--tl-ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@utility pressable {
+  transition:
+    transform 140ms var(--ease-snap),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+  &:active:not(:disabled) {
+    transform: scale(0.975);
+  }
+}
+
+/* A covered value: the same bar a person would draw over a secret on paper. */
+@utility covered {
+  display: inline-block;
+  border-radius: 0.3rem;
+  background: var(--tl-ink);
+  padding: 0.05rem 0.5rem;
+  color: var(--tl-canvas);
+}
+
+/* Dots mean "nothing is recorded here", so that state does not rest on colour alone. */
+@utility dotted {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--tl-line-strong) 45%, transparent) 1px,
+    transparent 1.25px
+  );
+  background-size: 9px 9px;
 }

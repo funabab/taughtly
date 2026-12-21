@@ -1,6 +1,7 @@
+import { ArrowLeft02Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import type { SkillRunReport } from '@taughtly/contracts';
+import { Icon } from '@taughtly/shared-ui';
 import type { ObjectSchema, RegisteredSkill } from '@taughtly/skill-schema';
-import { ArrowLeft, LoaderCircle } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { messageOf, registry } from './api.js';
 import { Button, Field, Message } from './components.js';
@@ -246,7 +247,7 @@ export function RunPanel({
   return (
     <div className="mx-auto max-w-3xl">
       <Button appearance="subtle" className="-ml-3" onClick={onClose}>
-        <ArrowLeft aria-hidden="true" size={16} />
+        <Icon icon={ArrowLeft02Icon} size={16} />
         Skill library
       </Button>
       <h1 className="mt-3 break-words text-2xl leading-7">
@@ -292,7 +293,7 @@ export function RunPanel({
           disabled={busy}
         >
           {phase === 'running' && (
-            <LoaderCircle aria-hidden="true" size={16} className="motion-safe:animate-spin" />
+            <Icon icon={Loading03Icon} size={16} className="motion-safe:animate-spin" />
           )}
           {isTest ? 'Run test' : 'Run skill'}
         </Button>
