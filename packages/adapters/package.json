@@ -6,16 +6,23 @@
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./cloudflare": "./src/cloudflare/index.ts",
+    "./forge": "./src/forge/index.ts",
+    "./sql": "./src/sql/index.ts"
   },
   "scripts": {
     "typecheck": "tsc"
   },
   "dependencies": {
     "@cloudflare/playwright": "^1.5.0",
-    "@taughtly/contracts": "workspace:*"
+    "@taughtly/contracts": "workspace:*",
+    "@taughtly/skill-schema": "workspace:*",
+    "jose": "^6.3.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "catalog:",
     "typescript": "catalog:"
   }
 }

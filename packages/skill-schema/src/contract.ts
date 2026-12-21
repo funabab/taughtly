@@ -28,7 +28,15 @@ export const objectSchema = z.strictObject({
 });
 
 export const locatorSchema = z.union([
-  z.strictObject({ role: z.string().max(40), name: z.string().max(200) }),
+  z.strictObject({
+    role: z.string().max(40),
+    name: z.string().max(200),
+    /**
+     * Tells repeated controls apart: the accessible name of the row, list item, group, region,
+     * article, form, dialog or other section around the control, or the heading inside that section.
+     */
+    within: z.string().min(1).max(200).optional(),
+  }),
   z.strictObject({ label: z.string().max(200) }),
   z.strictObject({ test_id: z.string().max(200) }),
   z.strictObject({ css: z.string().max(300) }),
@@ -45,11 +53,16 @@ export const valueSchema = z.union([
 const nodeSchema = z.discriminatedUnion('op', [
   /** Path on the first allowed origin, or an absolute URL on any allowed origin. */
   z.strictObject({ id, op: z.literal('navigate'), path: z.string().min(1).max(2000) }),
+  /**
+   * Text goes into a text field. On a list, text picks the option with that exact visible label. On a
+   * checkbox or switch, a boolean sets it. Anything else fails with UNSUPPORTED_OPERATION.
+   */
   z.strictObject({ id, op: z.literal('fill'), locator: locatorSchema, value: valueSchema }),
   z.strictObject({
     id,
     op: z.literal('click'),
     locator: locatorSchema,
+    /** What the author claims. The runtime does not rely on it to stay read-only. */
     declared_effect: z.enum(['lookup', 'navigation']),
   }),
   z.strictObject({
@@ -74,11 +87,14 @@ const assertionSchema = z.discriminatedUnion('op', [
 export const originSchema = z.string().refine((value) => {
   try {
     const url = new URL(value);
-    return url.protocol === 'https:' && url.origin === value;
+    // Public names on the default port only: no IP addresses, localhost or internal hosts.
+    const named = /^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/.test(url.hostname);
+    const internal = /\.(internal|local|localhost|home\.arpa)$/.test(url.hostname);
+    return url.protocol === 'https:' && url.origin === value && !url.port && named && !internal;
   } catch {
     return false;
   }
-}, 'Must be an exact https origin');
+}, 'Must be an exact public https origin');
 
 export const skillContractSchema = z
   .strictObject({
@@ -91,6 +107,14 @@ export const skillContractSchema = z
     output_schema: objectSchema,
     allowed_origins: z.array(originSchema).min(1).max(5),
     effect: z.literal('read_only'),
+    /**
+     * Pages may only send GET and HEAD. Some sites search with POST: list each such exact path on an
+     * allowed origin here, after review. Any other request is blocked and fails the run.
+     */
+    lookup_requests: z
+      .array(z.strictObject({ method: z.literal('POST'), path: z.string().regex(/^\/[^?#]*$/) }))
+      .max(10)
+      .optional(),
     nodes: z.array(nodeSchema).min(1).max(30),
     assertions: z.array(assertionSchema).min(1).max(30),
   })

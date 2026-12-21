@@ -1,3 +1,4 @@
+export * from './browser.js';
 export * from './capture.js';
 export type { AccessTokenStorePort, SkillRegistryPort } from './mcp.js';
 export {
@@ -29,4 +30,5 @@ export {
 export * from './pairing.js';
 export * from './registry.js';
 export * from './run-api.js';
+export * from './runs.js';
 export { type Health, healthSchema, systemContract } from './system.js';
