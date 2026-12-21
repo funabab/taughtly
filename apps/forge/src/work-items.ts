@@ -44,11 +44,16 @@ export const jiraWorkItems: WorkItemPort = {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         body: toCommentBody(comment),
-        // Keeps the result away from customers when the work item is a service request.
+        // Asks Jira Service Management for an internal comment. This property is not documented, and
+        // Jira does not always honour it, so only its answer below decides what we tell people.
         properties: [{ key: 'sd.public.comment', value: { internal: true } }],
       }),
     });
-    if (response.ok) return { added: true };
+    if (response.ok) {
+      // The comment exists now, so an unreadable answer must not look like a failed one.
+      const created = (await response.json().catch(() => null)) as { jsdPublic?: unknown } | null;
+      return { added: true, visibility: created?.jsdPublic === false ? 'internal' : 'unconfirmed' };
+    }
     if (response.status >= 500) throw new Error(`Jira answered ${response.status}`);
     return { added: false };
   },

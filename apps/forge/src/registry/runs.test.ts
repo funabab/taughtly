@@ -22,7 +22,10 @@ let addComment: ReturnType<typeof vi.fn<WorkItemPort['addComment']>>;
 
 beforeEach(async () => {
   memory = createMemoryStore();
-  addComment = vi.fn<WorkItemPort['addComment']>(async () => ({ added: true }));
+  addComment = vi.fn<WorkItemPort['addComment']>(async () => ({
+    added: true,
+    visibility: 'internal',
+  }));
   skill = await createRegistry(memory.store).create(ada, { contract: orderStatusContract });
 });
 
@@ -155,8 +158,10 @@ describe('adding a result to a work item', () => {
   it('adds it once, however often it is asked', async () => {
     const { runs, runId } = await run(verified({ status: 'Delivered' }));
     const add = () => runs.addResult(ada, { runId, issueKey: 'sup-12' });
-    expect(await add()).toEqual({ issueKey: 'SUP-12', runId });
-    expect(await add()).toEqual({ issueKey: 'SUP-12', runId });
+    const added = await add();
+    expect(added).toMatchObject({ issueKey: 'SUP-12', runId, visibility: 'internal' });
+    // Asking again must not lose or change what we said about who can see it.
+    expect(await add()).toEqual(added);
     expect(addComment).toHaveBeenCalledTimes(1);
     expect(addComment.mock.calls[0]?.[1].titles).toEqual({ status: 'Status' });
     await expect(runs.addResult(ada, { runId, issueKey: 'SUP-13' })).rejects.toEqual(
@@ -173,6 +178,19 @@ describe('adding a result to a work item', () => {
       code('RESULT_NOT_VERIFIED'),
     );
     expect(addComment).not.toHaveBeenCalled();
+  });
+
+  it('never calls a comment internal unless Jira said so', async () => {
+    const internal = await run(verified({ status: 'Delivered' }));
+    const input = (runId: string) => ({ runId, issueKey: 'SUP-12' });
+    expect((await internal.runs.addResult(ada, input(internal.runId))).message).toContain(
+      'Customers can’t see it',
+    );
+    addComment.mockResolvedValueOnce({ added: true, visibility: 'unconfirmed' });
+    const other = await run(verified({ status: 'Delivered' }));
+    const { message } = await other.runs.addResult(ada, input(other.runId));
+    expect(message).toContain('customers may be able to see it');
+    expect(message).not.toContain('internal');
   });
 
   it('allows another try when Jira refused, but not when Jira never confirmed', async () => {

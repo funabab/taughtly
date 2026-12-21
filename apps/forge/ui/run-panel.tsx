@@ -1,5 +1,5 @@
 import { ArrowLeft02Icon, Loading03Icon } from '@hugeicons/core-free-icons';
-import type { SkillRunReport } from '@taughtly/contracts';
+import type { AddedResult, SkillRunReport } from '@taughtly/contracts';
 import { Icon } from '@taughtly/shared-ui';
 import type { ObjectSchema, RegisteredSkill } from '@taughtly/skill-schema';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
@@ -107,7 +107,7 @@ function Result({ report, schema }: { report: SkillRunReport; schema: ObjectSche
 
 function AddToWorkItem({ report }: { report: SkillRunReport }) {
   const [issueKey, setIssueKey] = useState('');
-  const [state, setState] = useState<{ busy?: boolean; error?: string; addedTo?: string }>({});
+  const [state, setState] = useState<{ busy?: boolean; error?: string; added?: AddedResult }>({});
 
   async function add(event: FormEvent) {
     event.preventDefault();
@@ -117,17 +117,17 @@ function AddToWorkItem({ report }: { report: SkillRunReport }) {
     }
     setState({ busy: true });
     try {
-      setState({ addedTo: (await registry.addResult(report.runId, issueKey)).issueKey });
+      setState({ added: await registry.addResult(report.runId, issueKey) });
     } catch (error) {
       setState({ error: messageOf(error) });
     }
   }
 
-  if (state.addedTo) {
+  if (state.added) {
     return (
       <div className="mt-6">
-        <Message appearance="success" title={`Added to ${state.addedTo}`}>
-          The result is now an internal comment from you.
+        <Message appearance="success" title={`Added to ${state.added.issueKey}`}>
+          {state.added.message}
         </Message>
       </div>
     );
@@ -137,7 +137,7 @@ function AddToWorkItem({ report }: { report: SkillRunReport }) {
       <div className="min-w-0 flex-1">
         <Field
           label="Add this result to a work item"
-          hint="Adds an internal comment in your name."
+          hint="Adds a comment in your name. In a service project, customers may be able to see it."
           error={state.error}
         >
           {(control) => (
