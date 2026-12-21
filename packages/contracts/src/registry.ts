@@ -107,7 +107,13 @@ export interface SkillRun {
   expected?: FieldValues;
   startedAt: string;
   /** `claimed` without `posted` means Jira never confirmed, so the comment may or may not exist. */
-  delivery?: { status: 'claimed' | 'posted'; issueKey: string; at: string };
+  delivery?: {
+    status: 'claimed' | 'posted';
+    issueKey: string;
+    at: string;
+    /** Set once posted. Missing on comments from before this was recorded. */
+    visibility?: CommentVisibility;
+  };
   revision: number;
 }
 
@@ -149,9 +155,26 @@ export interface ResultComment {
   titles: Record<string, string>;
 }
 
+/**
+ * `internal`: Jira says customers cannot see the comment. `unconfirmed`: Jira did not say so. In a
+ * service project customers may then see it. Other projects always answer this, and have no customers.
+ */
+export type CommentVisibility = 'internal' | 'unconfirmed';
+
+export interface AddedResult {
+  issueKey: string;
+  runId: string;
+  visibility: CommentVisibility;
+  /** What the person must know about who can see the comment. */
+  message: string;
+}
+
 export interface WorkItemPort {
   /** Comments as the caller. Throws when it is unknown whether the comment was added. */
-  addComment(issueKey: string, comment: ResultComment): Promise<{ added: boolean }>;
+  addComment(
+    issueKey: string,
+    comment: ResultComment,
+  ): Promise<{ added: false } | { added: true; visibility: CommentVisibility }>;
 }
 
 export type AgentTool =

@@ -110,7 +110,7 @@ modules:
       name: Add result to work item
       function: add-result-fn
       actionVerb: CREATE
-      description: Add the verified result of a finished run to one Jira work item as an internal comment from the current user. Use it only when the user asks for it.
+      description: Add a finished run's verified result to one Jira work item as a comment from the current user. Only when the user asks. In a service project it asks for an internal comment. First say customers may see it if Jira refuses that. Then repeat the message.
       inputs:
         runId:
           title: Run ID
@@ -151,6 +151,8 @@ permissions:
     - storage:app
     - read:jira-user
     - write:jira-work
+    # Only for internal comments on customer requests in service projects (ADR 0009).
+    - write:servicedesk-request
 # The Forge CLI fills this in when it deploys. `pnpm deploy:production` sets the production address.
 environment:
   variables:

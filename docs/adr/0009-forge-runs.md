@@ -22,7 +22,23 @@ Failures that say nothing about the skill leave its test status unchanged: used-
 
 **Publishing.** The owner can publish a draft after a passed test of the exact contract hash. A published skill is visible to everyone on the site. Drafts cannot run, not even for their owner; they can only be tested.
 
-**Writing to Jira.** `add-result-to-work-item` adds one internal comment, as the user, with Jira's own permission check. It reads the run again and refuses anything without a verified result. Page text becomes plain text only.
+**Writing to Jira.** `add-result-to-work-item` adds one comment, as the user, with Jira's own permission check. It reads the run again and refuses anything without a verified result. Page text becomes plain text only.
+
+**Who sees the comment.** In a service project, a comment is either internal or visible to customers. Jira's [comment API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-comments/) makes it visible by default. The documented way to make it internal is the [service desk API](https://developer.atlassian.com/cloud/jira/service-desk/rest/api-group-request/). The owner approved its scope, `write:servicedesk-request`, on 2026-12-21. We use it for nothing else.
+
+We call the service desk API first, with `public: false`. What happens next depends on Jira's answer:
+
+| Answer | What we do |
+|---|---|
+| Added, `public: false` | Say it is internal |
+| Added, anything else | Say customers may be able to see it. Don't post again |
+| 404, not a customer request | Add a normal comment with the comment API, and say customers may be able to see it unless Jira answers `jsdPublic: false` |
+| Another refusal | Say nothing was added |
+| Timeout, server error or no answer | `UNKNOWN_OUTCOME`. Don't post again |
+
+Jira also documents 404 for a request that doesn't exist, so a request the person can't open may take the normal path. Jira then checks their permission again. The person is warned before posting, because the comment is not always internal.
+
+The service desk API takes a string, and community reports say Jira reads it as wiki markup. Website text, field names and the skill name therefore go in one `{noformat}` block, each on its own line, and can't close the block. The comment API still gets structured text.
 
 The registry claims the delivery before calling Jira, so repeated calls add one comment. If Jira never confirms, the answer is `UNKNOWN_OUTCOME` and nothing is retried. One run can be added to one work item.
 
@@ -43,7 +59,9 @@ A temporary function ran once on the demo site's Forge runtime (development 4.0.
 
 Unit tests cover used-up browser time, outages, late test results, repeated deliveries and unconfirmed Jira answers.
 
-Still untested: Rovo calling these tools, the consent prompt, a real comment in Jira, and the page inside Jira. They need a signed-in person.
+The owner has since used the page and Rovo in Jira, and added a result to a work item in a service project. That comment came from the comment API and had no internal label, which is why we now use the service desk API.
+
+Still untested: how the real service desk API answers for a customer request and for other work items, including on a site without Jira Service Management, and how it shows the `{noformat}` block. They need a signed-in person.
 
 ## Limits
 

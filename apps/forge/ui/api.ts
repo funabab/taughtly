@@ -1,5 +1,6 @@
 import { invoke } from '@forge/bridge';
 import type {
+  AddedResult,
   AgentCall,
   CaptureRecording,
   NewSkillContract,
@@ -39,7 +40,7 @@ export const registry = {
     call<SkillRunReport>('skills.run', { skillId: skill.contract.skill_id, inputs }),
   checkRun: (runId: string) => call<SkillRunReport>('runs.check', { runId }),
   addResult: (runId: string, issueKey: string) =>
-    call<{ issueKey: string }>('runs.addResult', { runId, issueKey }),
+    call<AddedResult>('runs.addResult', { runId, issueKey }),
   compile: (recording: CaptureRecording) =>
     call<CompileResult>('recordings.compile', { recording }),
   agentCalls: () => call<AgentCall[]>('agentCalls.list'),
