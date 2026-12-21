@@ -67,7 +67,12 @@ Deploy only from an up-to-date `main` where `pnpm check` passes. The order matte
    pnpm deploy:production
    ```
 
-   The deploy output must list both databases by name.
+   Check that the Worker uses the databases from step 1. The later deploys only say `(inherited)`, so compare the IDs:
+
+   ```sh
+   pnpm exec wrangler versions view <version ID from the deploy> --env production
+   pnpm exec wrangler d1 list
+   ```
 
 3. Check it. None of this opens a browser:
 
@@ -78,6 +83,8 @@ Deploy only from an up-to-date `main` where `pnpm check` passes. The order matte
    ```
 
    The last command sends a development token and passes only if it is refused.
+
+   Then watch the schedules with `pnpm exec wrangler tail taughtly-api`. On the first deploy they took about 10 minutes to start, and Cloudflare allows [up to 15](https://developers.cloudflare.com/workers/configuration/cron-triggers/). The hourly job can start almost a minute late, and logs `runs_purged`.
 
 4. Deploy Forge from `apps/forge`. The script sets the production address, so do not run `forge deploy -e production` by hand: that would use the development address.
 
