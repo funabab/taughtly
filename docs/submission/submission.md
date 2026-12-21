@@ -6,15 +6,47 @@ Deadline: 22 December 2026, 12:00 Pacific, which is **20:00 UTC**.
 
 Nobody but the owner submits. Fields marked **Owner** are empty on purpose.
 
-## Before you submit
+## On the day: 22 December
 
-| Check | State |
+Times are **UTC**, and each one is the latest finish. On a UTC+1 clock, add one hour. Finish by 18:00. The last two hours are only for trouble.
+
+"Lead" is the project setup thread. "Submission" is the thread that wrote these files.
+
+| # | By | Who | Step | Done when |
+|---|---|---|---|---|
+| 1 | 08:00 | Owner | Join the contest on Devpost and save a draft with the name and tagline. Read the rules once beside [the table below](#what-was-checked-and-how) | Lead knows every field and rule that differs |
+| 2 | 08:30 | Lead | Merge #49, the new design and recorder 0.2.2 | `pnpm check` and `pnpm test:e2e` pass on `main` |
+| 3 | 09:30 | Lead | Release from `main`: demo site, development recorder, production service and app, website | Both recorders say 0.2.2. The website's zip is the production one. The sample skill uses supplier-demo.devfunsho.me |
+| 4 | 09:30 | Submission | Rebuild the cards, thumbnail and pictures with the new design. Merge #48 | Owner or Lead has seen them |
+| 5 | 10:00 | Owner | Turn on the sharing link for the production app in Atlassian's developer console and send it to Lead | Submission has put it in place of `[INSTALL LINK]` here and in the [judge guide](judge-guide.md) |
+| 6 | 11:30 | Owner, Lead helps | Install from that link on a second Jira site. Do the whole judge guide, with both paths | Both skills gave "Delayed" for PO-3003, and the comment is on a work item |
+| 7 | 13:00 | Owner | Film shots 1 and 3 to 11 on the demo site, then record the words. See the [script](video.md) | Submission has all the files |
+| 8 | 14:30 | Submission | Cut, cover the name and picture, render. Take new stills for pictures 3 to 5 | The final file and `captions.srt` are ready |
+| 9 | 15:00 | Owner | Watch the whole video once, with sound | No name, email address, picture or other company's logo is visible |
+| 10 | 15:30 | Owner | Upload to YouTube as **Public**, with `captions.srt` | It plays in a private window, and the link is in the form |
+| 11 | 15:30 | Lead | Scan the repository and its whole history for secrets: `gitleaks git --log-opts=--all --redact .` | The only hit is the made-up key in `tests/e2e/extension/shop.ts` |
+| 12 | 16:00 | Owner | Make the repository public on GitHub | It opens in a private window |
+| 13 | 17:00 | Owner | Fill in every field from this page. Upload the thumbnail and pictures | No `[` placeholder is left. Lead has read the preview |
+| 14 | 17:30 | Owner | Submit | Devpost shows the project as submitted, not as a draft |
+| 15 | 18:00 | Lead | Open the project page, video, install link, website, recorder zip and repository in a private window | Every link works |
+
+**What depends on what.** Filming needs step 3, because the recorder's look changes. It doesn't need the install link. Steps 5 and 6 come before filming, because they can uncover a fault that takes time to fix.
+
+**Browser time.** Steps 6 and 7 share 10 minutes a day with everyone else, until 00:00 UTC. A lookup uses about 3 seconds. Don't use it for other tests on this day.
+
+**If something is late**
+
+| Trouble | Do this |
 |---|---|
-| Installation link opens and installs on a second Jira site | **Open.** Production is deployed, but nobody has installed it |
-| The whole [judge guide](judge-guide.md) done once on that site | **Open** |
-| Video is public on YouTube and under 5 minutes | **Open** |
-| Repository | **Owner.** It is private now. See "Code repository" below |
-| The form's own field names and limits | **Open.** Devpost blocks automated reading, so these fields come from Devpost's help page and from people who read the rules |
+| New design not merged by 09:30 | Release #49 without it. Film with the current look, and leave the pictures as they are |
+| Install or judge guide fails | Fix this before anything else. A judge who can't install can't test the app |
+| No voice by 14:00 | Render with captions only |
+| No final video by 16:00 | Upload the best version that shows real recordings. Never upload the draft with placeholders |
+| Secret scan finds something real | Don't make the repository public. Replace that secret, and leave the repository field out |
+
+**Before step 12, the owner should know:** Git history shows the author's name and email address on every commit, and it becomes public too. Rewriting the history would change every commit and break open pull requests, so decide this before the day, not on it. The account name of our Cloudflare addresses is also in the code.
+
+**After submitting:** leave production, the website, the practice site and the repository as they are until judging ends on 3 February 2027.
 
 ## Short fields
 
@@ -24,7 +56,9 @@ Nobody but the owner submits. Fields marked **Owner** are empty on purpose.
 
 **Tagline**
 
-> Do a web task once. Then ask Rovo to do it, and get a checked answer in Jira.
+> Do a task once. Then just ask for it. Taughtly teaches Rovo to look things up on websites, with tested skills.
+
+The first two sentences are our main line. The website, the video and the thumbnail use the same words.
 
 **Category**
 
@@ -45,7 +79,7 @@ Enter only this one. The app also declares a `rovo:mcp` module, but nobody has c
 > 1. Installation link: `[INSTALL LINK]`
 > 2. Website: https://taughtly.devfunsho.me
 > 3. Recorder for Chrome: https://taughtly.devfunsho.me/taughtly-recorder.zip
-> 4. Practice site: https://taughtly-dev-portal.cskwasu2019.workers.dev/orders
+> 4. Practice site: https://supplier-demo.devfunsho.me/orders
 
 **Video**
 
@@ -55,11 +89,11 @@ Enter only this one. The app also declares a `rovo:mcp` module, but nobody has c
 
 > e548f39a-0f03-48a1-94ff-c57feef5a63e
 
-**Code repository, if the form asks**
+**Code repository**
 
-> `[OWNER: https://github.com/funabab/taughtly, only if judges can open it]`
+> https://github.com/funabab/taughtly
 
-One listing says a public repository is not required. Making it public is the owner's decision. The README still says "No product features are implemented yet", which has to change first.
+Public under the Apache 2.0 license. The owner approved this. It is private until step 12 below, so don't send the form before that step.
 
 **Submitter type, name, country, Atlassian account**
 

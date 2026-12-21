@@ -11,8 +11,8 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { brandCss, checkNames, fonts } from '../brand.ts';
 
 interface Part {
   /** Second in the recording where this part starts and ends. The last part fills the shot. */
@@ -48,18 +48,9 @@ const problems: string[] = [];
 
 for (const folder of ['fonts', 'footage', 'voice'])
   mkdirSync(at('assets', folder), { recursive: true });
-const font = createRequire(join(here, '../../../packages/shared-ui/package.json'));
-for (const [name, file] of [
-  ['schibsted-grotesk', 'schibsted'],
-  ['atkinson-hyperlegible-next', 'atkinson'],
-  ['atkinson-hyperlegible-mono', 'mono'],
-]) {
-  const css = font.resolve(`@fontsource-variable/${name}/wght.css`);
-  copyFileSync(
-    join(css, `../files/${name}-latin-wght-normal.woff2`),
-    at('assets/fonts', `${file}.woff2`),
-  );
-}
+for (const { name, file } of fonts) copyFileSync(file, at('assets/fonts', `${name}.woff2`));
+const css = `${brandCss(({ name }) => `assets/fonts/${name}.woff2`)}\n${readFileSync(at('styles.css'), 'utf8')}`;
+checkNames(css);
 
 /** Finds a file by its name without the extension, so any format works. */
 function find(folder: string, name: string): string | undefined {
@@ -178,7 +169,7 @@ shots.forEach((shot, index) => {
   lines.forEach((text, l) => {
     const length = (speaking * text.length) / letters;
     captions.push({ start: time, end: time + length, text });
-    const dark = card && card !== 'how' ? 'on-dark' : '';
+    const dark = card && card !== 'how' ? 'dark' : '';
     html.push(
       `<p id="${id}-c${l}" ${clip(`caption ${alone} ${dark}`, time, length, 'data-track-index="6"')}>${text}</p>`,
     );
@@ -201,7 +192,7 @@ writeFileSync(
 <meta name="viewport" content="width=1920, height=1080">
 <title>Taughtly</title>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
-<style>${readFileSync(at('styles.css'), 'utf8')}</style>
+<style>${css}</style>
 </head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="${start}" data-width="1920" data-height="1080">

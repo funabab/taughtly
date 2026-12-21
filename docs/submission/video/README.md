@@ -2,7 +2,7 @@
 
 > Turns the owner's recordings and the ready-made cards into the finished video. Part of the [submission](../submission.md). The words and clicks are in the [script](../video.md).
 
-Everything about the cut is in `shots.json`: order, length, words, and which seconds of each recording to use. `build.ts` turns it into a [HyperFrames](https://hyperframes.heygen.com) page and `captions.srt`. A shot without a recording shows a labelled placeholder, so the video can be rendered at any time.
+Everything about the cut is in `shots.json`: order, length, words, and which seconds of each recording to use. `build.ts` turns it into a [HyperFrames](https://hyperframes.heygen.com) page and `captions.srt`. Colours, fonts and corners come from `packages/shared-ui/src/brand.css`; after a design change, run the build again. A shot without a recording shows a labelled placeholder, so the video can be rendered at any time.
 
 You need Node 26, FFmpeg and `pnpm install`.
 

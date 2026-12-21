@@ -22,7 +22,7 @@ import { buildExtension, launchWithExtension } from './harness.js';
 const folder = process.env.GALLERY ?? '';
 test.skip(!folder, 'Set GALLERY to a folder to take pictures');
 
-const PORTAL = 'https://taughtly-dev-portal.cskwasu2019.workers.dev';
+const PORTAL = 'https://supplier-demo.devfunsho.me';
 
 /** The same shape as the recorder pictures, at twice the pixels. */
 const SCREEN = { viewport: { width: 1280, height: 853 }, deviceScaleFactor: 2 };
@@ -41,12 +41,14 @@ test('the supplier order recording from the video script', async () => {
   await page.goto(`${PORTAL}/orders`);
   const panel = await browser.openPanel(page);
   await page.setViewportSize({ width: 880, height: 853 });
-  await panel.send('Emulation.setDeviceMetricsOverride', {
-    width: 399,
-    height: 853,
-    deviceScaleFactor: 2,
-    mobile: false,
-  });
+  const panelHeight = (height: number) =>
+    panel.send('Emulation.setDeviceMetricsOverride', {
+      width: 399,
+      height,
+      deviceScaleFactor: 2,
+      mobile: false,
+    });
+  await panelHeight(853);
   await panel.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-color-scheme', value: 'light' }],
   });
@@ -86,6 +88,10 @@ test('the supplier order recording from the video script', async () => {
   await shot('mark');
   await page.getByTestId('order-status').click();
   await panel.waitForText('Delivered');
+  // A shorter window for the thumbnail, so the panel has no empty part.
+  await panelHeight(668);
+  await shot('marked');
+  await panelHeight(853);
   await panel.click('Stop');
   await panel.waitForText('Check your steps');
   await panel.fill('Task name', 'Look up a supplier order');

@@ -1,19 +1,4 @@
-/* Colours and type from packages/shared-ui/src/brand.css, sized for a 1920 x 1080 frame. */
-@font-face {
-  font-family: "Schibsted Grotesk";
-  src: url(assets/fonts/schibsted.woff2);
-  font-weight: 400 900;
-}
-@font-face {
-  font-family: "Atkinson Next";
-  src: url(assets/fonts/atkinson.woff2);
-  font-weight: 200 800;
-}
-@font-face {
-  font-family: "Atkinson Mono";
-  src: url(assets/fonts/mono.woff2);
-  font-weight: 200 800;
-}
+/* Sized for a 1920 x 1080 frame. build.ts adds colours and fonts from the shared brand.css. */
 * {
   margin: 0;
   padding: 0;
@@ -24,24 +9,16 @@ body {
   width: 1920px;
   height: 1080px;
   overflow: hidden;
-  background: #f7f7f7;
+  background: var(--tl-canvas);
 }
 #root {
-  --canvas: #f7f7f7;
-  --surface: #fff;
-  --line: #e0e0e0;
-  --line-strong: #7a7a7a;
-  --trail: #a3a3a3;
-  --ink: #0a0a0a;
-  --soft: #5c5c5c;
-  --on-ink: #fff;
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--canvas);
-  color: var(--ink);
-  font-family: "Atkinson Next", sans-serif;
+  background: var(--tl-canvas);
+  color: var(--tl-ink);
+  font-family: var(--font-sans);
   font-size: 34px;
   line-height: 1.35;
 }
@@ -49,7 +26,7 @@ body {
   position: absolute;
 }
 .title {
-  font-family: "Schibsted Grotesk", sans-serif;
+  font-family: var(--font-display);
   font-weight: 500;
   letter-spacing: -0.035em;
   line-height: 1.06;
@@ -63,7 +40,7 @@ body {
   width: 1600px;
   height: 900px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 .screen.alone {
   left: 160px;
@@ -82,12 +59,12 @@ body {
   object-position: top;
 }
 .edge {
-  border: 2px solid var(--line);
-  border-radius: 12px;
+  border: 2px solid var(--tl-line);
+  border-radius: var(--radius-card);
   pointer-events: none;
 }
 .mask {
-  background: var(--ink);
+  background: var(--tl-ink);
   border-radius: 4px;
 }
 .cut {
@@ -95,8 +72,8 @@ body {
   bottom: 24px;
   padding: 10px 22px;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--tl-ink);
+  color: var(--tl-on-ink);
   font-size: 28px;
   font-weight: 600;
 }
@@ -107,17 +84,17 @@ body {
   justify-content: center;
   gap: 20px;
   padding: 0 110px;
-  border: 3px dashed var(--line-strong);
-  border-radius: 12px;
-  background: var(--surface);
+  border: 3px dashed var(--tl-line-strong);
+  border-radius: var(--radius-card);
+  background: var(--tl-surface);
 }
 .empty b {
   font-size: 76px;
 }
 .empty code {
-  font-family: "Atkinson Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 32px;
-  color: var(--soft);
+  color: var(--tl-ink-soft);
 }
 
 /* The trail on the left says where we are. */
@@ -134,7 +111,7 @@ body {
   top: 75px;
   bottom: 75px;
   width: 2px;
-  background: var(--trail);
+  background: var(--tl-trail);
 }
 .rail ol {
   height: 100%;
@@ -148,7 +125,7 @@ body {
   align-items: center;
   padding-left: 80px;
   position: relative;
-  color: var(--soft);
+  color: var(--tl-ink-soft);
   font-size: 32px;
 }
 .rail li::before {
@@ -158,18 +135,18 @@ body {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--trail);
-  outline: 6px solid var(--canvas);
+  background: var(--tl-trail);
+  outline: 6px solid var(--tl-canvas);
 }
 .rail li.now {
-  color: var(--ink);
+  color: var(--tl-ink);
   font-weight: 600;
 }
 .rail li.now::before {
   left: 35px;
   width: 26px;
   height: 26px;
-  background: var(--ink);
+  background: var(--tl-ink);
 }
 
 /* Captions keep below the screen, so they never cover it. */
@@ -189,8 +166,8 @@ body {
 .caption.alone {
   left: 160px;
 }
-.caption.on-dark {
-  color: #fafafa;
+.caption.dark {
+  background: none;
 }
 
 .card {
@@ -202,9 +179,8 @@ body {
   justify-content: center;
 }
 .dark {
-  background: #000;
-  color: #fafafa;
-  --soft: #a1a1a1;
+  background: var(--tl-canvas);
+  color: var(--tl-ink);
 }
 .mark {
   overflow: visible;
@@ -212,7 +188,7 @@ body {
 }
 .lead {
   font-size: 46px;
-  color: var(--soft);
+  color: var(--tl-ink-soft);
 }
 .title-card .mark {
   width: 132px;
@@ -233,12 +209,12 @@ body {
 }
 .end-card .lead {
   font-size: 60px;
-  color: #fafafa;
+  color: var(--tl-ink);
 }
 .end-card .small {
   margin-top: 64px;
   font-size: 32px;
-  color: var(--soft);
+  color: var(--tl-ink-soft);
 }
 .how-card h2 {
   font-size: 104px;
@@ -258,7 +234,7 @@ body {
   right: 344px;
   top: 16px;
   height: 2px;
-  background: var(--trail);
+  background: var(--tl-trail);
 }
 .chain li {
   position: relative;
@@ -271,8 +247,8 @@ body {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--ink);
-  outline: 8px solid var(--canvas);
+  background: var(--tl-ink);
+  outline: 8px solid var(--tl-canvas);
 }
 .chain i.live {
   top: 0;
@@ -287,7 +263,7 @@ body {
 .chain li > span {
   display: block;
   margin-top: 16px;
-  color: var(--soft);
+  color: var(--tl-ink-soft);
   font-size: 34px;
 }
 .limits {
@@ -296,7 +272,7 @@ body {
   gap: 56px;
   margin-top: 84px;
   padding-top: 36px;
-  border-top: 2px solid var(--line-strong);
+  border-top: 2px solid var(--tl-line-strong);
   font-size: 34px;
 }
 .limits b {

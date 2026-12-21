@@ -11,7 +11,7 @@ You record the screen in shots 1, 3 to 11. The title card (2), the "how it works
 **A clean Chrome, so your name and picture stay out**
 
 1. In Chrome, make a new profile called `Demo`. Don't sign in to Google. Hide the bookmarks bar.
-2. Load the **development** recorder, version 0.2.1. In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick this folder:
+2. Load the **development** recorder. Its card must show version 0.2.2. In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick this folder:
 
    `~/.t3/projects/taughtly/apps/browser-extension/.output/taughtly-recorder`
 
@@ -57,11 +57,11 @@ Move the mouse slowly. Hold still for two seconds at the start and the end of ea
 
 **Do:** Nothing. The card is made.
 
-**Say:** "This is Taughtly. Show the task once. Then Rovo can do it."
+**Say:** "This is Taughtly. Do a task once. Then just ask for it."
 
 ### 3. Record (0:15, 17 seconds)
 
-**Do:** Open <https://taughtly-dev-portal.cskwasu2019.workers.dev/orders> and click the Taughtly icon *before* you start filming. Then:
+**Do:** Open <https://supplier-demo.devfunsho.me/orders> and click the Taughtly icon *before* you start filming. Then:
 1. Choose **Start recording**. Choose **Allow** if Chrome asks.
 2. Type `PO-1001`.
 3. Click **Find order**.
@@ -151,7 +151,7 @@ If the answer says "normal comment" instead, don't use the take. `KEY` is then n
 
 **Do:** Nothing. The card is made.
 
-**Say:** "Taughtly. Show it once. Let your agent do it."
+**Say:** "Taughtly. Do a task once. Then just ask for it."
 
 ## Recording the words
 

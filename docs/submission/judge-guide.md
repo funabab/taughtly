@@ -36,7 +36,7 @@ Choose one path. Both end with a published skill.
 1. Download and unzip [taughtly-recorder.zip](https://taughtly.devfunsho.me/taughtly-recorder.zip).
 2. In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the unzipped folder that contains `manifest.json`.
 3. In Jira, on the Taughtly page, choose **Connect recorder**, then **Get code**. The code works once, for 5 minutes.
-4. Open the [practice site](https://taughtly-dev-portal.cskwasu2019.workers.dev/orders) and click the Taughtly icon. It may be behind Chrome's puzzle piece. Choose **Agree and continue**, then **Connect to Jira**, enter the code and choose **Connect**.
+4. Open the [practice site](https://supplier-demo.devfunsho.me/orders) and click the Taughtly icon. It may be behind Chrome's puzzle piece. Choose **Agree and continue**, then **Connect to Jira**, enter the code and choose **Connect**.
 
 **Record.**
 
