@@ -27,7 +27,7 @@ const { handleRuns } = await import('./runs/api.js');
 const call = async (path: string, method = 'GET') =>
   app.fetch(new Request(`http://localhost${path}`, { method }), { FORGE_APP_ID: 'app' } as Env);
 
-test('the entry file exports only what the Workers runtime accepts', () => {
+test('the entry file exports only what `wrangler dev` accepts', () => {
   for (const value of Object.values(classes)) expect(value).toBeTypeOf('function');
 });
 
@@ -72,7 +72,7 @@ test('production has its own resources and refuses development tokens', async ()
   const resources = (config: typeof dev) => [
     config.name,
     ...config.d1_databases.map((db) => db.database_name),
-    ...config.queues.producers.map((producer) => producer.queue),
+    ...(config.queues.producers ?? []).map((producer) => producer.queue),
     ...(config.queues.consumers ?? []).flatMap((c) => [c.queue, c.dead_letter_queue]),
     ...config.ratelimits.map((limit) => limit.namespace_id),
   ];
@@ -114,6 +114,7 @@ test('the Forge app and the recorder use the address of the matching worker', as
   const forge = JSON.parse(await read('forge/package.json')).scripts;
   const recorder = JSON.parse(await read('browser-extension/package.json')).scripts;
   expect(manifest).toContain(`default: ${address('dev')}\n`);
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the Forge CLI replaces this, not JavaScript.
   expect(manifest).toContain('baseUrl: ${TAUGHTLY_API_URL}\n');
   expect(forge['deploy:production']).toContain(`TAUGHTLY_API_URL=${address('production')} `);
   expect(recorder['zip:dev']).toContain(`WXT_API_URL=${address('dev')} `);

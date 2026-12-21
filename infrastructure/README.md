@@ -11,7 +11,7 @@ One Worker serves cloud runs under `/v1/runs` and the recorder under `/capture` 
 
 | Resource | Name |
 |---|---|
-| Worker, with the `BrowserSession` Durable Object, a one-minute schedule for runs and an hourly one that deletes old recordings | `taughtly-dev-runs` |
+| Worker, with the `BrowserSession` Durable Object, a one-minute schedule for runs and an hourly one that deletes old recordings and runs | `taughtly-dev-runs` |
 | D1 database for runs | `taughtly-dev-runs` |
 | D1 database for recordings | `taughtly-capture-dev` |
 | Queue and its dead-letter queue | `taughtly-dev-runs`, `taughtly-dev-runs-dlq` |
@@ -36,6 +36,65 @@ For test runs without Atlassian, let the Worker accept your local development ke
 node scripts/dev-token.ts | pnpm exec wrangler secret put DEVELOPMENT_JWKS --env dev
 ```
 
+## Production deployment
+
+This is for the Forge production app, on the same account and the Workers Free plan. It shares the account's daily browser minutes and Queue operations with development.
+
+| Resource | Name |
+|---|---|
+| Worker, with its own `BrowserSession` and `RunStarter` Durable Objects and two schedules | `taughtly-api` |
+| D1 databases | `taughtly-prod-runs`, `taughtly-prod-capture` |
+| Queue and its dead-letter queue | `taughtly-prod-runs`, `taughtly-prod-runs-dlq` |
+
+Deploy only from an up-to-date `main` where `pnpm check` passes. The order matters: the Worker must answer before Forge and the recorder point to it.
+
+1. Create the resources once, from `apps/worker` with `.env` in place:
+
+   ```sh
+   pnpm exec wrangler d1 create taughtly-prod-runs
+   pnpm exec wrangler d1 create taughtly-prod-capture
+   pnpm exec wrangler queues create taughtly-prod-runs
+   pnpm exec wrangler queues create taughtly-prod-runs-dlq
+   ```
+
+   If Wrangler offers to add the databases to the configuration, decline: they are already there by name.
+
+2. Apply the migrations, then deploy the Worker. Do both again for each later release:
+
+   ```sh
+   pnpm exec wrangler d1 migrations apply taughtly-prod-runs --remote --env production
+   pnpm exec wrangler d1 migrations apply taughtly-prod-capture --remote --env production
+   pnpm deploy:production
+   ```
+
+   The deploy output must list both databases by name.
+
+3. Check it. None of this opens a browser:
+
+   ```sh
+   pnpm exec wrangler secret list --env production   # must be empty
+   curl https://taughtly-api.cskwasu2019.workers.dev/health   # {"service":"worker","status":"ok"}
+   pnpm verify:runs --url https://taughtly-api.cskwasu2019.workers.dev --portal https://taughtly-dev-portal.cskwasu2019.workers.dev --suite production
+   ```
+
+   The last command sends a development token and passes only if it is refused.
+
+4. Deploy Forge from `apps/forge`. The script sets the production address, so do not run `forge deploy -e production` by hand: that would use the development address.
+
+   ```sh
+   pnpm build
+   pnpm deploy:production
+   pnpm forge install -e production
+   ```
+
+   Forge may ask you to approve a major version because the address is new. Follow the command it prints, with `TAUGHTLY_API_URL=https://taughtly-api.cskwasu2019.workers.dev` in front.
+
+5. Build the recorder for judges from `apps/browser-extension` with `pnpm zip:production`. `pnpm zip:dev` builds one for the development Worker. Both write the same file name, so check which one you send.
+
+To undo a bad Worker release, run `pnpm exec wrangler rollback --env production`. It does not change the databases.
+
+A deployment elsewhere has a different address. Change it in `apps/forge/package.json`, `apps/forge/manifest.yml` and `apps/browser-extension/package.json`. A test in `apps/worker` checks that they agree with the Worker names.
+
 ## Checking it
 
 ```sh
@@ -50,4 +109,4 @@ pnpm verify:runs --portal <portal origin> --suite core
 pnpm verify:runs --url <worker origin> --portal <portal origin> --suite core
 ```
 
-The suites are `denied`, `core`, `pages`, `controls`, `writes` and `allowance`. The script lists how many browsers each one opens.
+The suites are `denied`, `core`, `pages`, `controls`, `writes`, `allowance` and `production`. The script lists how many browsers each one opens.
