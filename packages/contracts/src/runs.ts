@@ -136,6 +136,12 @@ export interface RunCoordinatorPort {
   requestCancel(ref: RunRef): Promise<'canceled' | 'requested' | 'ignored'>;
   /** Requeues crashed or lost runs and expires waits. Safe to run concurrently. */
   recover(options: { stallMs: number }): Promise<{ requeued: number; expired: number }>;
+  /** Unfinished runs, of any tenant, that are ready to execute and were created before this one. */
+  runsAhead(ref: RunRef): Promise<number>;
+  /** Finished runs whose last change is older than this, oldest first. */
+  finishedBefore(ageMs: number, limit: number): Promise<RunRef[]>;
+  /** Removes finished runs with everything stored about them. Ignores unfinished ones. */
+  deleteFinished(refs: RunRef[]): Promise<number>;
   pendingOutbox(limit: number): Promise<OutboxMessage[]>;
   markSent(ids: string[]): Promise<void>;
 }

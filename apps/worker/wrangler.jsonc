@@ -61,7 +61,62 @@
           }
         ]
       },
-      // Run recovery every minute, and deletion of expired recordings every hour. See src/index.ts.
+      // Run recovery every minute, and deletion of expired recordings and runs every hour. See src/index.ts.
+      "triggers": { "crons": ["* * * * *", "17 * * * *"] }
+    },
+    // For the Forge production app. Never set DEVELOPMENT_JWKS here: it would accept test tokens.
+    "production": {
+      "name": "taughtly-api",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": {
+        "FORGE_APP_ID": "ari:cloud:ecosystem::app/e548f39a-0f03-48a1-94ff-c57feef5a63e",
+        // The provider count behind this cap covers the whole account, so development shares it.
+        "BROWSER_DAILY_CAP_SECONDS": 570
+      },
+      "browser": { "binding": "BROWSER" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "taughtly-prod-runs",
+          "migrations_dir": "../../infrastructure/migrations/runs"
+        },
+        {
+          "binding": "CAPTURE_DB",
+          "database_name": "taughtly-prod-capture",
+          "migrations_dir": "../../infrastructure/migrations/capture"
+        }
+      ],
+      "ratelimits": [
+        {
+          "name": "PAIRING_LIMITER",
+          "namespace_id": "5402",
+          "simple": { "limit": 10, "period": 60 }
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          { "name": "BROWSER_SESSION", "class_name": "BrowserSession" },
+          { "name": "RUN_STARTER", "class_name": "RunStarter" }
+        ]
+      },
+      "migrations": [
+        { "tag": "v1", "new_sqlite_classes": ["BrowserSession"] },
+        { "tag": "v2", "new_sqlite_classes": ["RunStarter"] }
+      ],
+      "queues": {
+        "producers": [{ "binding": "RUN_QUEUE", "queue": "taughtly-prod-runs" }],
+        "consumers": [
+          {
+            "queue": "taughtly-prod-runs",
+            "max_batch_size": 1,
+            "max_batch_timeout": 0,
+            "max_retries": 20,
+            "dead_letter_queue": "taughtly-prod-runs-dlq"
+          }
+        ]
+      },
+      // Run recovery every minute, and deletion of expired recordings and runs every hour. See src/index.ts.
       "triggers": { "crons": ["* * * * *", "17 * * * *"] }
     }
   }

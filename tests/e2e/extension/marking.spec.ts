@@ -202,6 +202,34 @@ test('a page that cannot be reached is reported', async () => {
   expect(await panel.text()).not.toContain('Cancel marking');
 });
 
+test('text highlighted on the page can be marked from the panel', async () => {
+  await find();
+  await mark();
+  await panel.click('Mark the highlighted text');
+  await panel.waitForText('no text is highlighted');
+  // Stands in for a page or another extension that keeps the click from the recorder.
+  await page.evaluate(() => {
+    const status = document.querySelector('[data-testid=order-status]');
+    if (status) getSelection()?.selectAllChildren(status);
+  });
+  await panel.click('Mark the highlighted text');
+  await panel.waitForText('Result marked: Delivery status Delivered');
+  await expectResults(STATUS);
+});
+
+test('another tab says it is not recorded, and marking leads back', async () => {
+  await find();
+  const other = await browser.context.newPage();
+  await other.goto(`${SITE}${PATH}`);
+  await panel.waitForText('This is not the tab being recorded');
+  await panel.click('Mark the result');
+  await panel.waitForText('Cancel marking');
+  await expect.poll(() => panel.text()).not.toContain('This is not the tab being recorded');
+  await expect.poll(() => page.evaluate(() => document.visibilityState)).toBe('visible');
+  await page.getByTestId('order-status').click();
+  await expectResults(STATUS);
+});
+
 test('review leads back to the page, and the same recording goes on', async () => {
   await find();
   const before = await browser.events();

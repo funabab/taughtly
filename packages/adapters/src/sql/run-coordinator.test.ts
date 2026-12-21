@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { RunRef } from '@taughtly/contracts';
+import { processRun, purgeRuns, type RunExecutor } from '@taughtly/execution-engine';
 import { beforeEach, expect, test } from 'vitest';
+import { BrowserBudget } from './browser-budget.js';
 import { NodeSqlDatabase } from './node.js';
 import { SqlRunCoordinator } from './run-coordinator.js';
 
@@ -172,4 +175,153 @@ test('cancel stops an idle run now and a running one before its next effect', as
   const lease = await start();
   expect(await runs.requestCancel(lease)).toBe('requested');
   expect((await runs.claimEffect(lease, effect)).kind).toBe('canceled');
+});
+
+const DAY = 24 * 60 * 60_000;
+const finishAt = (runId: string, ageMs: number) =>
+  db.exec(`UPDATE runs SET updated_at = CAST(unixepoch('subsec') * 1000 AS INTEGER) - ${ageMs}
+    WHERE id = '${runId}'`);
+const rowsLeft = async (runId: string) => {
+  const tables = ['run_events', 'run_outbox', 'run_effects', 'resource_locks', 'browser_usage'];
+  const counts = await db.batch(
+    [...tables, 'runs'].map((table) => ({
+      sql: `SELECT COUNT(*) AS n FROM ${table} WHERE ${table === 'runs' ? 'id' : 'run_id'} = ?1`,
+      params: [runId],
+    })),
+  );
+  return counts.map((rows) => Number(rows[0]?.n));
+};
+async function finished(key: string, ageMs: number) {
+  const lease = await start(key);
+  await runs.claimEffect(lease, { ...effect, resourceKey: key });
+  await runs.settleEffect(lease, 'e1', { status: 'confirmed' });
+  await new BrowserBudget(db, DAY).reserve(`usage-${key}`, lease, 1000);
+  await runs.finish(lease, { status: 'succeeded', output: { x: 1 } });
+  finishAt(lease.runId, ageMs);
+  return lease;
+}
+
+test('deletes everything about a run once it finished 30 days ago, and not a minute before', async () => {
+  const old = await finished('key-old', 30 * DAY);
+  const recent = await finished('key-recent', 30 * DAY - 60_000);
+  const before = await rowsLeft(recent.runId);
+  expect(before.every((count) => count > 0)).toBe(true);
+  const forgotten: string[] = [];
+  const purge = () => purgeRuns(runs, async (ref) => void forgotten.push(ref.runId));
+
+  expect(await purge()).toBe(1);
+  expect(await rowsLeft(old.runId)).toEqual([0, 0, 0, 0, 0, 0]);
+  expect(await rowsLeft(recent.runId)).toEqual(before);
+  expect(forgotten).toEqual([old.runId]);
+  expect(await purge()).toBe(0);
+});
+
+test('never deletes an unfinished run or one with an unresolved write', async () => {
+  const unresolved = await start('key-unresolved');
+  await runs.claimEffect(unresolved, effect);
+  await runs.finish(unresolved, { status: 'needs_review' });
+  const running = await start('key-running');
+  await runs.accept({ ...request, idempotencyKey: 'key-queued' });
+  db.exec('UPDATE runs SET updated_at = 1');
+  expect(await runs.finishedBefore(30 * DAY, 100)).toEqual([]);
+  expect(await runs.deleteFinished([unresolved, running])).toBe(0);
+  db.exec("UPDATE runs SET status = 'waiting_approval'");
+  expect(await runs.finishedBefore(30 * DAY, 100)).toEqual([]);
+});
+
+test('deleting one tenant’s run leaves another tenant’s run with the same ID', async () => {
+  const { runId } = await finished('key-shared', 31 * DAY);
+  for (const table of ['runs', 'run_events']) {
+    const columns = (await db.batch([{ sql: `PRAGMA table_info(${table})`, params: [] }]))[0]
+      ?.map((column) => column.name)
+      .filter((name) => name !== 'tenant_id');
+    db.exec(`INSERT INTO ${table} (tenant_id, ${columns}) SELECT 't2', ${columns} FROM ${table}`);
+  }
+  const events = async () =>
+    (await db.batch([{ sql: 'SELECT DISTINCT tenant_id FROM run_events', params: [] }]))[0];
+  expect(await runs.deleteFinished([{ tenantId: 't1', runId }])).toBe(1);
+  expect(await runs.get({ tenantId: 't1', runId })).toBeNull();
+  expect(await runs.get({ tenantId: 't2', runId })).not.toBeNull();
+  expect(await events()).toEqual([{ tenant_id: 't2' }]);
+});
+
+test('a failed cleanup keeps that run, deletes the others and works on the next try', async () => {
+  const stuck = await finished('key-stuck', 32 * DAY);
+  const other = await finished('key-other', 31 * DAY);
+  let broken = true;
+  const forget = async (ref: { runId: string }) => {
+    if (broken && ref.runId === stuck.runId) throw new Error('storage unavailable');
+  };
+  await expect(purgeRuns(runs, forget)).rejects.toThrow('not deleted');
+  expect(await runs.get(stuck)).not.toBeNull();
+  expect(await runs.get(other)).toBeNull();
+
+  broken = false;
+  const failing = {
+    finishedBefore: runs.finishedBefore.bind(runs),
+    deleteFinished: () => Promise.reject(new Error('D1 down')),
+  };
+  await expect(purgeRuns(failing, forget)).rejects.toThrow('D1 down');
+  expect(await purgeRuns(runs, forget)).toBe(1);
+  expect(await runs.get(stuck)).toBeNull();
+});
+
+/**
+ * A model of the free plan with a virtual clock: one browser start every 20 seconds, 5 seconds of
+ * browser time per run, and two active runs per tenant. The state and the retry rule are real.
+ */
+async function simulate(startIntervalMs: number, count: number) {
+  let now = 0;
+  let nextStart = 0;
+  let deliveries = 0;
+  let lastFinish = 0;
+  const order: string[] = [];
+  const events: { at: number; run: () => void }[] = [];
+  const at = (delay: number, run: () => void) => events.push({ at: now + delay, run });
+  const refs: RunRef[] = [];
+  for (let index = 0; index < count; index++) {
+    const accepted = await runs.accept({
+      ...request,
+      tenantId: `sim-${index % 4}`,
+      idempotencyKey: `key-sim-${index}`,
+    });
+    if (accepted.kind !== 'created') throw new Error(accepted.kind);
+    refs.push(accepted.run);
+    db.exec(`UPDATE runs SET created_at = ${index} WHERE id = '${accepted.run.runId}'`);
+  }
+  const deliver = async (ref: RunRef) => {
+    deliveries++;
+    const execute: RunExecutor = async () => {
+      if (now < nextStart) {
+        return { kind: 'retry', afterMs: nextStart - now, refundAttempt: true };
+      }
+      nextStart = now + 20_000;
+      order.push(ref.runId);
+      await new Promise<void>((resolve) => at(5_000, resolve));
+      return { kind: 'finished', status: 'succeeded' };
+    };
+    const options = { owner: 'w', leaseMs: 90_000, timeoutMs: 60_000, startIntervalMs };
+    const result = await processRun(runs, ref, execute, options);
+    if (result.kind === 'done') lastFinish = now;
+    else at(Math.ceil(result.afterMs / 1000) * 1000, () => void deliver(ref));
+  };
+  for (const ref of refs) at(0, () => void deliver(ref));
+  while (events.length) {
+    events.sort((a, b) => a.at - b.at);
+    const next = events.shift();
+    if (!next) break;
+    now = next.at;
+    next.run();
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  return { deliveries, lastFinish, inOrder: order.join() === refs.map((r) => r.runId).join() };
+}
+
+test('waiting runs start in order and ask for a browser only a few times', async () => {
+  const result = await simulate(20_000, 14);
+  expect(result.inOrder).toBe(true);
+  // The fastest the plan allows: 13 waits of 20 seconds, then one run.
+  expect(result.lastFinish).toBe(265_000);
+  // It took 105 when every waiting run asked again at the same moment.
+  expect(result.deliveries).toBeLessThanOrEqual(50);
 });

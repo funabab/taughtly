@@ -11,7 +11,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { CAPTURE_LIMITS } from '@taughtly/contracts';
 import { Badge, Button, Card, cn, Field, Icon, inputClass, Mark } from '@taughtly/shared-ui';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { apiErrorCode, recorderApi, type StoredConnection } from '../../lib/api';
 import { MARK_PROBLEMS, stepText, toPlainText } from '../../lib/describe';
 import type { Candidate } from '../../lib/messages';
@@ -184,6 +184,7 @@ function Ready({ candidate }: { candidate: Candidate | null }) {
             Only this tab is recorded, and only on this site. Chrome may ask you to allow it. Access
             ends when you stop.
           </p>
+          <p className="font-mono text-xs">Version {browser.runtime.getManifest().version}</p>
         </Heading>
         {problem && (
           <div className="mt-5">
@@ -253,6 +254,21 @@ function showNewest(list: HTMLElement, end: HTMLElement) {
   list.scrollTop = list.scrollHeight;
 }
 
+/** The tab in front of the person, in the window this panel belongs to. */
+function useActiveTab(): number | undefined {
+  const [tabId, setTabId] = useState<number>();
+  useEffect(() => {
+    const refresh = async () => {
+      const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+      setTabId(tab?.id);
+    };
+    void refresh();
+    browser.tabs.onActivated.addListener(refresh);
+    return () => browser.tabs.onActivated.removeListener(refresh);
+  }, []);
+  return tabId;
+}
+
 function Live({ recording, candidate }: { recording: Recording; candidate: Candidate | null }) {
   const { title, help } = liveStatus(recording);
   const capturing = recording.status === 'recording' && !recording.hold;
@@ -269,6 +285,9 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
   const marked = hasResult(recording);
   // The next step is marking once an answer may be on the page, and stopping once one is marked.
   const askForMark = capturing && !marked && !recording.picking && mayShowResult(recording);
+
+  const activeTab = useActiveTab();
+  const elsewhere = activeTab !== undefined && activeTab !== recording.tabId;
 
   const newSite =
     recording.hold === 'other-site' &&
@@ -342,6 +361,19 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
         <div ref={end} />
       </main>
       <Footer>
+        {elsewhere && (
+          <div className="mb-3">
+            <Problem
+              action={
+                <Button onClick={() => command({ kind: 'panel:show-tab' })}>
+                  Go to the recorded tab
+                </Button>
+              }
+            >
+              This is not the tab being recorded, so nothing you do here counts.
+            </Problem>
+          </div>
+        )}
         <MarkNews recording={recording} />
         {askForMark && !recording.mark && (
           <p className="mb-2.5">
@@ -363,6 +395,16 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
               ? 'Mark another result'
               : 'Mark the result'}
         </Button>
+        {recording.picking && (
+          <Button
+            tone="accent"
+            size="lg"
+            className="mb-2 w-full"
+            onClick={() => command({ kind: 'panel:mark-highlighted' })}
+          >
+            Mark the highlighted text
+          </Button>
+        )}
         <div className="grid grid-cols-2 gap-2">
           {recording.status === 'paused' ? (
             <Button onClick={() => command({ kind: 'panel:resume' })}>

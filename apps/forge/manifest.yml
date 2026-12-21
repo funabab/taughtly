@@ -151,10 +151,15 @@ permissions:
     - storage:app
     - read:jira-user
     - write:jira-work
+# The Forge CLI fills this in when it deploys. `pnpm deploy:production` sets the production address.
+environment:
+  variables:
+    - key: TAUGHTLY_API_URL
+      default: https://taughtly-dev-runs.cskwasu2019.workers.dev
 remotes:
   # Runs skills in a cloud browser, pairs the recorder and keeps recordings for up to 7 days.
   - key: taughtly-api
-    baseUrl: https://taughtly-dev-runs.cskwasu2019.workers.dev
+    baseUrl: ${TAUGHTLY_API_URL}
     operations:
       - compute
       - storage

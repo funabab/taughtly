@@ -1,9 +1,9 @@
 /**
  * End-to-end check of the run API against a running Worker.
  *
- *   node scripts/verify-runs.ts --url <worker> --portal <https origin> --suite denied|core|pages|controls|writes|allowance
+ *   node scripts/verify-runs.ts --url <worker> --portal <https origin> --suite denied|core|pages|controls|writes|allowance|production
  *
- * Browsers opened: denied 0, core 2, pages 5, controls 4, writes 3, allowance 0. The Worker decides which kind:
+ * Browsers opened: denied 0, core 2, pages 5, controls 4, writes 3, allowance 0, production 0. The Worker decides which kind:
  * local Chrome under `wrangler dev`, real Browser Run when deployed.
  */
 import { readFile } from 'node:fs/promises';
@@ -262,7 +262,17 @@ async function denied() {
   });
 }
 
+/** A production Worker must refuse the token that a development Worker accepts. Starts nothing. */
+async function production() {
+  const read = await call('/v1/runs/00000000-0000-0000-0000-000000000000');
+  check('development token cannot read a run', read.status === 401, read.status);
+  // An empty request, so that a wrongly configured Worker still would not start a run.
+  const start = await call('/v1/runs', { body: {} });
+  check('development token cannot start a run', start.status === 401, start.status);
+}
+
 const suites: Record<string, () => Promise<void>> = {
+  production,
   core,
   denied,
   pages: () => runCases('pages', badPages),

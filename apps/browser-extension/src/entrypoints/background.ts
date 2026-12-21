@@ -225,6 +225,7 @@ async function onPanel(message: PanelMessage): Promise<boolean> {
     case 'panel:pick': {
       // Hands over a half-typed field, and shows whether the page can hear us at all.
       const reached = !message.on || (await reachPage());
+      if (message.on) await showRecordedTab();
       return edit((recording) => {
         if (recording.status !== 'recording' || recording.hold) return recording;
         return reached
@@ -232,6 +233,19 @@ async function onPanel(message: PanelMessage): Promise<boolean> {
           : markFailed(recording, 'unreachable');
       });
     }
+    case 'panel:mark-highlighted': {
+      const { tabId } = (await read()) ?? {};
+      const sent =
+        tabId !== undefined &&
+        (await reachPage()) &&
+        (await browser.tabs
+          .sendMessage(tabId, { kind: 'mark-highlighted' }, { frameId: 0 })
+          .then(() => true)
+          .catch(() => false));
+      return sent || edit((recording) => markFailed(recording, 'unreachable'));
+    }
+    case 'panel:show-tab':
+      return showRecordedTab();
     case 'panel:delete-event':
       return edit((recording) => deleteEvent(recording, message.id));
     case 'panel:hide-value':
@@ -292,6 +306,14 @@ async function flushPage(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Marking only works in the recorded tab, and the same site may be open in others. */
+async function showRecordedTab(): Promise<boolean> {
+  const recording = await read();
+  if (!recording) return false;
+  const shown = await browser.tabs.update(recording.tabId, { active: true }).catch(() => null);
+  return Boolean(shown);
 }
 
 async function reachPage(): Promise<boolean> {

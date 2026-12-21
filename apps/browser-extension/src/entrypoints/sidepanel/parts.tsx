@@ -2,11 +2,14 @@ import { Alert02Icon } from '@hugeicons/core-free-icons';
 import { Icon } from '@taughtly/shared-ui';
 import type { ReactNode } from 'react';
 
-export function Problem({ children }: { children: ReactNode }) {
+export function Problem({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div role="alert" className="flex gap-2.5 rounded-field bg-danger-wash px-3.5 py-3">
       <Icon icon={Alert02Icon} className="mt-0.5 text-danger-text" />
-      <p className="wrap-anywhere min-w-0">{children}</p>
+      <div className="min-w-0">
+        <p className="wrap-anywhere">{children}</p>
+        {action && <div className="mt-2.5">{action}</div>}
+      </div>
     </div>
   );
 }

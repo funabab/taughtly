@@ -139,6 +139,10 @@ test('pictures', async () => {
   await panel.waitForText('Nothing marked');
   await shot('4d-refused');
   await panel.click('Cancel marking');
+  await tile.bringToFront();
+  await panel.waitForText('Go to the recorded tab');
+  await shot('4e-other-tab');
+  await page.bringToFront();
   await panel.click('Mark the result');
   await panel.waitForText('Cancel marking');
   await page.locator('#date').hover();
