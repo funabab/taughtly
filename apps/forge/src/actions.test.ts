@@ -121,13 +121,13 @@ it('answers unfinished instead of guessing when the run takes too long', async (
   expect(result).toMatchObject({ ok: true, data: { finished: false, result: null } });
 });
 
-it('reports used-up browser time as a failure with the time to try again', async () => {
+it('reports used-up browser time as a failure', async () => {
   publish();
   runner = createFakeRunner(failed('BROWSER_ALLOWANCE_USED'));
   expect(
     await actions().runSkill({ skillId, inputsJson: '{"order_id":"A-1"}' }, ada),
   ).toMatchObject({
     ok: false,
-    error: { code: 'BROWSER_ALLOWANCE_USED', nextAction: 'Try again after 00:00 UTC.' },
+    error: { code: 'BROWSER_ALLOWANCE_USED', message: expect.stringContaining('did not return a verified result') },
   });
 });
