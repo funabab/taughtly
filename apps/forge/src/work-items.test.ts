@@ -2,8 +2,9 @@ import type { ResultComment } from '@taughtly/contracts';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const request = vi.hoisted(() => vi.fn());
+const info = vi.hoisted(() => vi.fn());
 vi.mock('@forge/api', () => ({
-  default: { asUser: () => ({ requestJira: request }) },
+  default: { asUser: () => ({ requestJira: request }), asApp: () => ({ requestJira: info }) },
   route: (parts: TemplateStringsArray, ...values: string[]) => String.raw(parts, ...values),
 }));
 const { jiraWorkItems, toCommentBody, toRequestCommentBody } = await import('./work-items.js');
@@ -36,6 +37,7 @@ const ISSUE_URL = '/rest/api/3/issue/SUP-1/comment';
 
 beforeEach(() => {
   request.mockReset();
+  info.mockReset().mockResolvedValue(created({ isLicensedForUse: true }));
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -87,7 +89,39 @@ it('does not fall back after a refusal', async () => {
   }
 });
 
+it('adds a normal comment after a refusal when the site has no service desk', async () => {
+  info.mockResolvedValue(created({ isLicensedForUse: false }));
+  for (const status of [400, 401, 403]) {
+    request.mockReset();
+    expect(await add(refused(status), created({ jsdPublic: true }))).toEqual({
+      added: true,
+      visibility: 'unconfirmed',
+    });
+    expect(urls()).toEqual([REQUEST_URL, ISSUE_URL]);
+  }
+  expect(info).toHaveBeenCalledWith('/rest/servicedeskapi/info');
+});
+
+it('keeps refusing unless Jira says exactly that there is no service desk', async () => {
+  const unclear = [{ isLicensedForUse: 'false' }, { isLicensedForUse: null }, {}, null].map(
+    created,
+  );
+  const unreadable = { ok: true, json: async () => Promise.reject(new SyntaxError('bad')) };
+  const failed = { ...created({ isLicensedForUse: false }), ok: false, status: 500 };
+  for (const answer of [...unclear, unreadable, failed]) {
+    request.mockReset();
+    info.mockResolvedValueOnce(answer);
+    expect(await add(refused(403))).toEqual({ added: false });
+    expect(urls()).toEqual([REQUEST_URL]);
+  }
+  request.mockReset();
+  info.mockRejectedValueOnce(new Error('socket closed'));
+  expect(await add(refused(403))).toEqual({ added: false });
+  expect(urls()).toEqual([REQUEST_URL]);
+});
+
 it('does not post again when the outcome is unknown', async () => {
+  info.mockResolvedValue(created({ isLicensedForUse: false }));
   for (const status of [408, 500, 502, 504]) {
     request.mockReset();
     await expect(add(refused(status))).rejects.toThrow(String(status));
