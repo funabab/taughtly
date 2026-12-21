@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { healthSchema } from '@taughtly/contracts';
 import { expect, test, vi } from 'vitest';
 
@@ -30,7 +31,10 @@ test('neither API answers without a valid token', async () => {
 });
 
 test('each configured schedule starts its own job', async () => {
-  const config = await readFile(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  const config = await readFile(
+    fileURLToPath(new URL('../wrangler.jsonc', import.meta.url).href),
+    'utf8',
+  );
   const crons = JSON.parse(/"crons": (\[.*\])/.exec(config)?.[1] ?? '[]') as string[];
   expect(crons).toHaveLength(2);
   for (const cron of crons) await app.scheduled({ cron } as ScheduledController, {} as Env);

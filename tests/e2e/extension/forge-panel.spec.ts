@@ -66,7 +66,7 @@ test('a person connects a recorder from Jira, sees it, and disconnects it', asyn
           if (name === 'invoke') return answers[payload.functionKey];
           if (name === 'fetchRemote') {
             const { remoteKey, fetchRequestInit } = payload;
-            if (remoteKey !== 'capture') throw new Error(`Unknown remote ${remoteKey}`);
+            if (remoteKey !== 'taughtly-api') throw new Error(`Unknown remote ${remoteKey}`);
             // biome-ignore lint/suspicious/noExplicitAny: added by the test above
             return (window as any).jiraFetchRemote(fetchRequestInit);
           }
