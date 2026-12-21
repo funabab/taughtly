@@ -144,6 +144,7 @@ export function App() {
   }
 
   const isEmpty = library?.skills.length === 0;
+  const published = library?.skills.find(({ status }) => status === 'published');
   return (
     <main className="mx-auto max-w-6xl p-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -176,6 +177,12 @@ export function App() {
       <div className="mt-2">
         {!library && !error && <LibrarySkeleton />}
         {library && isEmpty && <EmptyLibrary onCreate={openForm} />}
+        {rovoEnabled && published && (
+          <p className="mb-3 break-words text-subtle">
+            To use a published skill in Rovo, first choose the <strong>Taughtly</strong> agent at
+            the top of the chat. Then ask, for example: Run the skill “{published.contract.title}”.
+          </p>
+        )}
         {library && !isEmpty && (
           <SkillTable
             {...library}
