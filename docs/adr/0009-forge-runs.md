@@ -38,7 +38,7 @@ We call the service desk API first, with `public: false`. What happens next depe
 
 Jira also documents 404 for a request that doesn't exist, so a request the person can't open may take the normal path. Jira then checks their permission again. The person is warned before posting, because the comment is not always internal.
 
-The service desk API takes a string, and community reports say Jira reads it as wiki markup. Website text, field names and the skill name therefore go in one `{noformat}` block, each on its own line, and can't close the block. The comment API still gets structured text.
+The service desk API takes a string, and Jira reads it as wiki markup. Website text, field names and the skill name therefore go in one `{noformat}` block, each on its own line, and can't close the block. Jira shows that block as a box that doesn't wrap, so the source, the time and the run ID each have their own short line. The comment API still gets structured text.
 
 The registry claims the delivery before calling Jira, so repeated calls add one comment. If Jira never confirms, the answer is `UNKNOWN_OUTCOME` and nothing is retried. One run can be added to one work item.
 
@@ -59,9 +59,16 @@ A temporary function ran once on the demo site's Forge runtime (development 4.0.
 
 Unit tests cover used-up browser time, outages, late test results, repeated deliveries and unconfirmed Jira answers.
 
-The owner has since used the page and Rovo in Jira, and added a result to a work item in a service project. That comment came from the comment API and had no internal label, which is why we now use the service desk API.
+The owner tested both comment paths on the demo site on 2026-12-21 (development 5.0.0), from Rovo and signed in as themselves:
 
-Still untested: how the real service desk API answers for a customer request and for other work items, including on a site without Jira Service Management, and how it shows the `{noformat}` block. They need a signed-in person.
+| Work item | Result |
+|---|---|
+| SECOPS-165, a customer request raised through the portal | Jira shows an internal note, and Taughtly said it is internal |
+| MOBL-56, a task in "Mobile Dev" | A normal comment, and Taughtly said customers may be able to see it in a service project |
+
+Before that, a result was added to MOBL-57 through the comment API. We first took it for a work item in a service project because it had no internal label. It is also a task in "Mobile Dev", which looks like an ordinary project, so that comment showed nothing about internal comments.
+
+Still untested: a site without Jira Service Management. If it answers something other than 404, the comment is refused.
 
 ## Limits
 
