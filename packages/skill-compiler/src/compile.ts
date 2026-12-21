@@ -38,6 +38,7 @@ export type CompilerQuestionKind =
   | 'name_collision'
   | 'origin_unusable'
   | 'missing_entry_navigation'
+  | 'confirm_page'
   | 'flow_too_long'
   | 'internal_validation';
 
@@ -77,6 +78,8 @@ export type CompileResult =
   | {
       status: 'draft';
       draft: SkillContract;
+      /** Recorded event behind each step, by node ID, so a question can point at its step. */
+      sources: Record<string, string>;
       questions: CompilerQuestion[];
       inferences: CompilerInference[];
     }
@@ -215,7 +218,10 @@ function resolveLocator(target: CaptureTarget): ResolvedLocator | null {
 
   const role = target.role?.trim();
   const name = target.name?.trim();
-  if (role && name) return { locator: { role, name }, needsConfirm: false };
+  const within = target.within?.trim();
+  if (role && name) {
+    return { locator: { role, name, ...(within ? { within } : {}) }, needsConfirm: false };
+  }
   if (name) {
     return {
       locator: { label: name },
@@ -243,6 +249,34 @@ function resolveLocator(target: CaptureTarget): ResolvedLocator | null {
   }
 
   return null;
+}
+
+/** A page that opens this soon after an action counts as the result of that action. */
+const PAGE_CHANGE_MS = 10_000;
+
+const FIELD_ROLES: ReadonlySet<string> = new Set([
+  'textbox',
+  'searchbox',
+  'combobox',
+  'spinbutton',
+  'listbox',
+]);
+
+/**
+ * The recorder names a plain result after the text beside it, such as its table heading. That text
+ * is usually not the element's accessible name, so a role and name may not find it again.
+ */
+function resolveResultLocator(target: CaptureTarget): ResolvedLocator | null {
+  const resolved = resolveLocator(target);
+  if (!resolved || !('role' in resolved.locator) || FIELD_ROLES.has(resolved.locator.role)) {
+    return resolved;
+  }
+  const id = target.id?.trim();
+  return {
+    locator: id ? { css: cssIdSelector(id) } : resolved.locator,
+    needsConfirm: true,
+    fallbackReason: 'the result is named after the text beside it, not by the page itself',
+  };
 }
 
 const INTEGER_TEXT = /^-?(?:0|[1-9]\d*)$/;
@@ -555,21 +589,31 @@ export function compileRecording(input: unknown): CompileResult {
         ),
       );
     }
-    if (target.within?.trim()) {
+    const within = target.within?.trim();
+    if (within && !('within' in resolved.locator)) {
       inferences.push(
         makeInference(
           'locator_choice',
-          `The recording scopes this control within "${quoted(target.within)}", which the contract cannot ` +
-            'express yet. The locator may match more than one element.',
+          `The recording scopes this control within "${quoted(within)}", which this kind of locator cannot ` +
+            'express. It may match more than one element.',
           eventId,
         ),
       );
     }
-    if (resolved.needsConfirm) {
+    // A section named after the recorded record, such as "Order PO-1001", exists on that page only.
+    const namesRecord =
+      within !== undefined &&
+      'within' in resolved.locator &&
+      [...inputsByKey.values()].some((entry) =>
+        entry.samples.some((sample) => sample.trim() && within.includes(sample.trim())),
+      );
+    if (resolved.needsConfirm || namesRecord) {
       questions.push(
         makeQuestion(
           'confirm_locator',
-          'This locator uses fallback information and may break when the page changes. Confirm it, or pick a sturdier one in the editor.',
+          namesRecord
+            ? `This locator looks inside "${quoted(within)}", which contains a value typed while recording. It may not exist for other values.`
+            : 'This locator uses fallback information and may break when the page changes. Confirm it, or pick a sturdier one in the editor.',
           eventId,
         ),
       );
@@ -636,9 +680,36 @@ export function compileRecording(input: unknown): CompileResult {
     return navigatesAway || isLink ? 'navigation' : 'lookup';
   };
 
+  /**
+   * The action whose result is this page change, if any. The browser repeats the page change when it
+   * repeats the action. Opening the recorded address again would drop what the action produced,
+   * because the recorder removes query values.
+   */
+  const causeOf = (position: number): CaptureEvent | undefined => {
+    const landed = ordered[position];
+    let index = position - 1;
+    // Look past redirects and past submits that belong to a click.
+    while (ordered[index]?.type === 'navigate' || consumedSubmits.has(index)) index -= 1;
+    const action = ordered[index];
+    if (!landed || !action || landed.atMs - action.atMs > PAGE_CHANGE_MS) return undefined;
+    const canNavigate = ['click', 'submit', 'select', 'toggle'].includes(action.type);
+    // A step that was left out cannot open the page during a run.
+    return canNavigate && steps.at(-1)?.eventId === action.id ? action : undefined;
+  };
+
   ordered.forEach((event, position) => {
     switch (event.type) {
       case 'navigate': {
+        if (causeOf(position)) {
+          inferences.push(
+            makeInference(
+              'navigation_path',
+              'The step before this one opened the page, so the draft has no separate step for it.',
+              event.id,
+            ),
+          );
+          return;
+        }
         const normalized = originByRaw.get(event.page.origin);
         if (!normalized || !firstOrigin) {
           questions.push(
@@ -657,6 +728,15 @@ export function compileRecording(input: unknown): CompileResult {
             makeInference(
               'navigation_path',
               'Navigation stays on an approved origin other than the first, so the draft uses an absolute URL.',
+              event.id,
+            ),
+          );
+        }
+        if (path.includes('?')) {
+          questions.push(
+            makeQuestion(
+              'confirm_page',
+              'The recorder removed the values from this address. Confirm the page opens without them, or add them in the editor.',
               event.id,
             ),
           );
@@ -977,7 +1057,7 @@ export function compileRecording(input: unknown): CompileResult {
       }
       case 'result': {
         resultEvents += 1;
-        const resolved = resolveLocator(event.target);
+        const resolved = resolveResultLocator(event.target);
         if (!resolved) {
           blocked = true;
           unresolvable(event.target, event.id, 'the marked result');
@@ -1107,6 +1187,8 @@ export function compileRecording(input: unknown): CompileResult {
   for (const output of outputs) {
     const text = output.sample;
     if (!text.trim() || containsPlaceholder(text)) continue;
+    // One check per output: the same-field rule above is the stronger of the two.
+    if ([...equalPairs.values()].some(([tied]) => tied === output)) continue;
     const match = inputs.find((entry) => entry.samples.includes(text));
     if (match && addEqualPair(output, match)) {
       inferences.push(
@@ -1280,5 +1362,6 @@ export function compileRecording(input: unknown): CompileResult {
     return { status: 'needs_answers', questions, inferences };
   }
 
-  return { status: 'draft', draft: validated.data, questions, inferences };
+  const sources = Object.fromEntries(deduped.map((step, index) => [`s${index + 1}`, step.eventId]));
+  return { status: 'draft', draft: validated.data, sources, questions, inferences };
 }

@@ -1,6 +1,8 @@
-import type { CaptureSummary, Pairing } from '@taughtly/contracts';
+import type { CaptureRecording, CaptureSummary, Pairing } from '@taughtly/contracts';
+import type { CompileResult } from '@taughtly/skill-compiler';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { registry } from './api.js';
 import { capture } from './capture-api.js';
 import { Button, ConfirmDialog, IconButton, Message } from './components.js';
 import { Table } from './library.js';
@@ -13,8 +15,19 @@ interface Code {
   expiresAt: string;
 }
 
+export interface OpenedRecording {
+  recording: CaptureRecording;
+  compiled: CompileResult;
+}
+
 /** Connects the browser recorder to this person's workspace, and shows what it has sent. */
-export function Recorder({ onBack }: { onBack: () => void }) {
+export function Recorder({
+  onBack,
+  onOpen,
+}: {
+  onBack: () => void;
+  onOpen: (opened: OpenedRecording) => void;
+}) {
   const [pairings, setPairings] = useState<Pairing[]>();
   const [captures, setCaptures] = useState<CaptureSummary[]>([]);
   const [code, setCode] = useState<Code>();
@@ -22,6 +35,7 @@ export function Recorder({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState('');
   const [toDelete, setToDelete] = useState<CaptureSummary>();
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState<string>();
 
   const load = useCallback(async () => {
     const [nextPairings, nextCaptures] = await Promise.all([
@@ -35,6 +49,15 @@ export function Recorder({ onBack }: { onBack: () => void }) {
 
   useEffect(() => {
     load().catch(() => setError('The recorder list didn’t load.'));
+  }, [load]);
+
+  // People record in another tab, so a new recording should be here when they come back.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') load().catch(() => undefined);
+    };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
   }, [load]);
 
   // While a code is showing, notice when the recorder has used it.
@@ -68,6 +91,15 @@ export function Recorder({ onBack }: { onBack: () => void }) {
       'Taughtly couldn’t create a code. Try again in a moment.',
     );
     setCreating(false);
+  }
+
+  async function open(captureId: string) {
+    setOpening(captureId);
+    await run(async () => {
+      const { recording } = await capture.capture.get({ captureId });
+      onOpen({ recording, compiled: await registry.compile(recording) });
+    }, 'The recording didn’t open. Try again.');
+    setOpening(undefined);
   }
 
   return (
@@ -156,7 +188,9 @@ export function Recorder({ onBack }: { onBack: () => void }) {
       {captures.length > 0 && (
         <section className="mt-8">
           <h2 className="text-base leading-5">Your recordings</h2>
-          <p className="mt-1 mb-3 text-subtle">Only you can see these.</p>
+          <p className="mt-1 mb-3 text-subtle">
+            Only you can see these. Create a skill from one, then check and test it.
+          </p>
           <Table label="Your recordings" columns={['Task', 'Site', 'Deleted on', 'Actions']}>
             {captures.map((item) => (
               <tr key={item.captureId}>
@@ -167,10 +201,19 @@ export function Recorder({ onBack }: { onBack: () => void }) {
                 <td className={`${cell} whitespace-nowrap`}>
                   {dateTime.format(new Date(item.expiresAt))}
                 </td>
-                <td className={`${cell} text-right`}>
-                  <IconButton label={`Delete ${item.title}`} onClick={() => setToDelete(item)}>
-                    <Trash2 aria-hidden="true" size={16} />
-                  </IconButton>
+                <td className={cell}>
+                  <div className="flex justify-end gap-1">
+                    <Button
+                      aria-label={`Create a skill from ${item.title}`}
+                      disabled={opening !== undefined}
+                      onClick={() => void open(item.captureId)}
+                    >
+                      {opening === item.captureId ? 'Opening…' : 'Create skill'}
+                    </Button>
+                    <IconButton label={`Delete ${item.title}`} onClick={() => setToDelete(item)}>
+                      <Trash2 aria-hidden="true" size={16} />
+                    </IconButton>
+                  </div>
                 </td>
               </tr>
             ))}

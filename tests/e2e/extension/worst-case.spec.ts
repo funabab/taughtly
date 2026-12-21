@@ -124,6 +124,18 @@ test('the panel holds long, foreign and missing text without scrolling sideways'
            .filter((element) => element.scrollWidth > element.clientWidth).map((element) => element.localName)`,
       );
       expect(wide, status).toEqual([]);
+      if (status === 'recording' || status === 'paused') {
+        const cut = await panel.evaluate<number>(
+          `(() => {
+            const top = document.querySelector('main').getBoundingClientRect().top;
+            return [...document.querySelectorAll('main li')].filter((step) => {
+              const box = step.getBoundingClientRect();
+              return box.top < top - 1 && box.bottom > top + 1;
+            }).length;
+          })()`,
+        );
+        expect(cut, `steps cut by the heading while ${status}`).toBe(0);
+      }
     }
   } finally {
     await browser.close();
