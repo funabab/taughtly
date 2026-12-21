@@ -2,6 +2,7 @@ import { MARK_PROBLEMS } from '../lib/describe';
 import type {
   FlushMessage,
   MarkAnswer,
+  MarkHighlightedMessage,
   Mode,
   ModeMessage,
   PageMessage,
@@ -416,8 +417,20 @@ export default defineUnlistedScript(() => {
     badge.show(mode, picking, signIn);
   }
 
-  function onMessage(message: ModeMessage | FlushMessage, _sender: unknown, respond: () => void) {
+  function markHighlighted(): void {
+    const selected = selectedValue();
+    if (mode !== 'recording') refuse('not-recording');
+    else if (selected) pick(selected.element, selected.text);
+    else refuse('no-highlight');
+  }
+
+  function onMessage(
+    message: ModeMessage | FlushMessage | MarkHighlightedMessage,
+    _sender: unknown,
+    respond: () => void,
+  ) {
     if (message.kind === 'flush') commitTyping();
+    else if (message.kind === 'mark-highlighted') markHighlighted();
     else if (message.kind === 'mode') apply(message);
     respond();
   }
