@@ -18,7 +18,10 @@ test('public pages link to each other, fit a small phone and stay out of search 
     ['Terms', 'Terms of use'],
     ['Support', 'Support'],
   ] as const) {
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: link }).click();
+    await page
+      .getByRole('navigation', { name: 'Footer' })
+      .getByRole('link', { name: link, exact: true })
+      .click();
     await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
     await expect(page).toHaveTitle(`${heading} | Taughtly`);
     const sideways = await page.evaluate(
@@ -39,4 +42,30 @@ test('the privacy policy states the Chrome Web Store Limited Use promise', async
   await expect(page.locator('#content')).toContainText(
     'will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements',
   );
+});
+
+test('the landing page shows that only a matching answer can be published', async ({ page }) => {
+  await page.goto('/#test');
+  const outcome = page.locator('#test').getByRole('status');
+  await expect(outcome).toContainText('Test passed');
+  // The page may still be starting up, so the first click can be too early.
+  await expect(async () => {
+    await page.getByText('Delayed', { exact: true }).first().click();
+    await expect(outcome).toContainText('expected “Delayed”, but found “In transit”');
+  }).toPass();
+  await expect(outcome).toContainText('Can’t be published');
+});
+
+test('the landing page fits every screen', async ({ page }) => {
+  for (const width of [320, 768, 1024, 1280, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Do a task once. Then just ask for it.',
+    );
+    const sideways = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(sideways, `${width}px`).toBe(0);
+  }
 });

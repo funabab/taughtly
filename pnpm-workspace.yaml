@@ -6,6 +6,7 @@ packages:
 catalog:
   "@fontsource-variable/atkinson-hyperlegible-mono": ^5.3.1
   "@fontsource-variable/atkinson-hyperlegible-next": ^5.3.1
+  "@fontsource-variable/schibsted-grotesk": ^5.2.8
   "@hugeicons/core-free-icons": ^4.5.1
   "@hugeicons/react": ^1.1.11
   "@orpc/client": ^1.17.4

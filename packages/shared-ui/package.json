@@ -20,6 +20,7 @@
     "@hugeicons/core-free-icons": "catalog:",
     "@fontsource-variable/atkinson-hyperlegible-mono": "catalog:",
     "@fontsource-variable/atkinson-hyperlegible-next": "catalog:",
+    "@fontsource-variable/schibsted-grotesk": "catalog:",
     "@hugeicons/react": "catalog:",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

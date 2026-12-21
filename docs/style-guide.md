@@ -6,7 +6,9 @@ Every value lives in [`packages/shared-ui/src/brand.css`](../packages/shared-ui/
 
 ## The idea: a dot and its trail
 
-The Taughtly mark is a T whose stem ends in a record dot. The product draws the same shape. In the recorder, the solid header is the crossbar, the trail runs down through the steps, and the live dot sits at its tip. On the web pages the trail drops from the logo, a dot starts each section, and a larger dot ends the page. While something loads, the dot runs along a short trail.
+The Taughtly mark is a T whose stem ends in a record dot. The product draws the same shape. In the recorder, the solid header is the crossbar, the trail runs down through the steps, and the live dot sits at its tip. While something loads, the dot runs along a short trail.
+
+The landing page tells the product's story with the same line. **A loose line becomes a straight one.** It starts at the full stop of the headline, which is the record dot. From there it follows a person's hand over a web page as a bundle of fine strands, closes on every step, and ends as the recorder's straight trail. That trail then runs down the page from the steps to the skill, the test and the answer. The strands open again only where everyone can ask. The top of the footer draws the mark: a bar, a stem and the dot.
 
 This is the only signature. Don't add a second one.
 
@@ -14,8 +16,9 @@ This is the only signature. Don't add a second one.
 |---|---|
 | Didit | Layered cards with fine borders, pill-shaped status, calm large headings, small mono labels, a connected list of steps, a dotted texture used rarely |
 | Vercel | High-contrast single-colour actions, hairlines instead of shadows, tight and consistent corners, a strict spacing grid, visible structure lines |
-| Ours | The dot and trail, the header that turns solid while recording, the solid bar over hidden values, the Atkinson Hyperlegible type |
-| Avoided | Either company's logo, artwork, palette or typeface (so no Geist), pill-shaped buttons, gradients and glows |
+| Resend, opencode | True black behind one lit object, large calm type, dense product detail |
+| Ours | The dot and trail, the header that turns solid while recording, the strands, the solid bar over hidden values, the two typefaces |
+| Avoided | Either company's logo, artwork, palette or typeface (so no Geist), pill-shaped buttons, coloured gradients, glows behind text or buttons |
 
 The test: beside a screenshot of Didit or Vercel, nobody should mistake ours for either.
 
@@ -33,7 +36,16 @@ The test: beside a screenshot of Didit or Vercel, nobody should mistake ours for
 | `problem`, `on-problem` | Problems, and buttons that delete |
 | `focus` | The keyboard focus ring |
 
+The range runs from black to white. In dark, the page is black and cards are only slightly lighter. In light, the page is almost white and cards are white. Use the greys between them for supporting text and lines, not for large areas.
+
 Light and dark follow the person's system setting and get equal care. Text needs a contrast of 4.5 to 1, field borders and the focus ring 3 to 1. `brand.test.ts` checks both themes.
+
+`flip` shows one part of a web page in the opposite theme. Use it once per page, for the statement that matters most.
+
+### Light and depth
+
+- `lifted` makes a card stand off the page: a soft shadow in light, a lit top edge in dark. Use it for one or two large pictures of the product on a screen, not for ordinary cards.
+- In dark, only the strands and the dot that ends the page give off light, because both are the record dot. In light, the strands cast a faint shade instead.
 
 ## States
 
@@ -53,12 +65,13 @@ The outline round a value being marked is a black line between two white ones, s
 
 | Font | Use |
 |---|---|
-| Atkinson Hyperlegible Next | Everything people read. 400 for text, 600 for buttons and headings |
+| Schibsted Grotesk | Headings, and nothing below 18 px. 500 for large ones, 600 for small ones |
+| Atkinson Hyperlegible Next | Everything else people read. 400 for text, 600 for buttons and names |
 | Atkinson Hyperlegible Mono | Site addresses, step numbers, counts and codes |
 
-The Braille Institute drew it so that similar letters are easy to tell apart, which suits a tool for checking recorded values. Both fonts are under the SIL Open Font License.
+The Braille Institute drew Atkinson so that similar letters are easy to tell apart, which suits a tool for checking recorded values. Schibsted Grotesk is firmer at large sizes, and its round full stops echo the record dot. All fonts are under the SIL Open Font License.
 
-- `title` sets large headings: weight 600, tight tracking, balanced lines.
+- `title` sets large headings: weight 500, tight tracking, balanced lines. On the landing page the headline is 100 px and section headings are 56 px on a wide screen, so the jump from text is large.
 - `label-mono` is a small uppercase label. Use it rarely, for a list heading such as "On this page". Never put an address or typed text in capitals.
 - The panel's text is 15 px and the web pages' is 17 px.
 
@@ -68,10 +81,10 @@ The Braille Institute drew it so that similar letters are easy to tell apart, wh
 |---|---|---|
 | `rounded-chip` | 4 px | Small things inside a card |
 | `rounded-control` | 6 px | Buttons, fields and notices |
-| `rounded-card` | 10 px | Cards and the recording header |
+| `rounded-card` | 12 px | Cards and the recording header |
 | `rounded-full` | full | Status only: badges and dots |
 
-Actions are rectangles and status is a pill, so the two are never confused. Space comes in steps of 4 px. Hairlines separate things, and nothing has a shadow except the badge the recorder draws on someone else's page.
+Actions are rectangles and status is a pill, so the two are never confused. Space comes in steps of 4 px. Hairlines separate things. Only `lifted` cards and the badge the recorder draws on someone else's page have a shadow.
 
 ## Components
 
@@ -82,6 +95,19 @@ From `@taughtly/shared-ui`: `Button`, `IconButton`, `Card`, `Badge`, `Field` wit
 - `covered` is the solid bar over a hidden value. It looks the same everywhere.
 - `dotted` fills an empty panel before anything is recorded.
 
+## Pictures of the product
+
+- Build them as live HTML and SVG from the product's own words, never as stretched screenshots. If the recorder or the Jira page changes, change the picture too.
+- Show only what has happened for real, and say where. Practice data is named as practice data.
+- Never copy Atlassian's logo or interface. Chat and work items stay generic.
+- The strands (`Strands` in `apps/web/src/landing`) follow elements marked `data-strand`, so they fit every width. They must not cover words that matter.
+
+## Landing page
+
+- Two neighbouring sections never share a layout.
+- The trail turns between sections with one corner size (`Turn`). On small screens it only runs down, on the left.
+- One sentence says what a section means. The picture proves it.
+
 ## Icons
 
 [Hugeicons](https://hugeicons.com) free set (MIT), always through `Icon`. Import icons by name from `@hugeicons/core-free-icons` so only those are bundled. Icons are decoration: the words beside them, or the button's label, carry the meaning. The recording dot and the stop square are drawn shapes, so they stay solid.
@@ -91,14 +117,15 @@ From `@taughtly/shared-ui`: `Button`, `IconButton`, `Card`, `Badge`, `Field` wit
 - Buttons shrink slightly when pressed (140 ms). New steps slide in 6 px (220 ms).
 - Only the recording dot and the loading dot move on their own.
 - Use `ease-snap`, and animate only opacity, transform and colour.
-- Reduced motion turns all of it off. The dot stays, and so does the word beside it.
+- The landing page plays one sequence when it opens: the hand moves, the page answers, the recorder writes it down. The strands of the "ask" section draw once when they come into view. Nothing else moves on scroll.
+- Reduced motion turns all of it off and shows the end state. The dot stays, and so does the word beside it.
 
 ## Do and don't
 
 | Do | Don't |
 |---|---|
 | Write in sentence case | Add a small label above every heading |
-| Let one thing stand out | Use a second accent, a gradient or a glow |
+| Let one thing stand out | Use a second accent, a coloured gradient or a glow behind text |
 | Hang things on the trail only when they have an order | Use the trail as decoration |
 | Test with long names at 320 px | Cut off numbers, dates or addresses |
 | Check both themes | Copy a colour value into an app |

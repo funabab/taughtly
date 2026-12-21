@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
 const css = readFileSync(new URL('./brand.css', import.meta.url), 'utf8');
-const [light = '', dark = ''] = css.split('@media (prefers-color-scheme: dark)');
+const [light = '', dark = ''] = css.split('@media (prefers-color-scheme: dark)', 2);
 
 function colour(theme: string, name: string): number {
   const [, hex] = new RegExp(`--tl-${name}: #([0-9a-f]{6})`).exec(theme) ?? [];
@@ -44,4 +44,14 @@ test.each([
       `${text} on ${on}: ${contrast(theme, text, on).toFixed(2)} < ${atLeast}`,
   );
   expect(tooLow).toEqual([]);
+});
+
+test('a flipped part of a page uses the values of the two themes', () => {
+  const pairs = [...css.matchAll(/--tl-([\w-]+): light-dark\((#\w{6}), (#\w{6})\)/g)];
+  expect(pairs.length).toBeGreaterThan(0);
+  for (const [, name, ...values] of pairs) {
+    expect([light, dark].map((theme) => theme.match(`--tl-${name}: (#\\w{6})`)?.[1])).toEqual(
+      values,
+    );
+  }
 });
