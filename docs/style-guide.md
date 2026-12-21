@@ -88,7 +88,7 @@ Actions are rectangles and status is a pill, so the two are never confused. Spac
 
 ## Components
 
-From `@taughtly/shared-ui`: `Button`, `IconButton`, `Card`, `Badge`, `Field` with `inputClass`, `Icon`, `Mark`, `TrailDot` and `Busy`.
+From `@taughtly/shared-ui`: `Button`, `IconButton`, `Card`, `Badge`, `Field` with `inputClass`, `Icon`, `Mark`, `TrailDot`, `Busy`, and `Drawing` with its parts.
 
 - One `accent` button per screen. The others are `plain`, `quiet` or `danger`.
 - `trail` draws the line. Set `--trail-x` to where it runs and hang things on it with `TrailDot`.
@@ -100,6 +100,33 @@ From `@taughtly/shared-ui`: `Button`, `IconButton`, `Card`, `Badge`, `Field` wit
 - Build them as live HTML and SVG from the product's own words, never as stretched screenshots. If the recorder or the Jira page changes, change the picture too.
 - Show only what has happened for real, and say where. Practice data is named as practice data.
 - Never copy Atlassian's logo or interface. Chat and work items stay generic.
+
+## Illustrations
+
+An illustration shows one thing that is hard to picture from the words: where to look, what goes where, or what can't happen. If the page is just as clear without it, leave it out.
+
+Build each one inside `Drawing`, from these parts only:
+
+| Part | Means |
+|---|---|
+| `Path` | The way something goes |
+| `Dot`, small | A stop on the way |
+| `Dot kind="main"` | Where to look. At most one in a drawing |
+| `Stop` | The way ends here and doesn't go on. Square, like a paused recording |
+| `Frame`, `Outline` | Something on a screen, or a file or folder |
+| `Frame blank` | A place still to be filled in, or something that can't happen |
+| `Bar` | Text too small to read, or with `solid`, a solid part of the product |
+| `Words` | What the person will read on their own screen, or the name of a step |
+
+- The words beside it must say the same, because screen readers skip the drawing.
+- Lines are 2 px. A drawing may shrink to fit but never grows.
+- Flat and still: no shading, perspective, texture, motion, people, hands or robots.
+- Colours come from the parts, so both themes work. Never set one by hand.
+- Draw Chrome, Jira and websites as plain frames, without their logos or layouts.
+- In a row of steps, every step gets a drawing of the same height, or none does.
+- One drawing beside a piece of text. Never put one behind text, in a button or in a notice.
+- Never put one beside or near the logo, or in a header.
+- The recorder has none. It shows the real page, outlines the value being marked and says why a click was refused, which is clearer than a drawing.
 
 ## Landing page
 
