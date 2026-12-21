@@ -23,6 +23,7 @@ These documents are PRD v2.0 split by topic. The product was renamed from SkillF
 | [distribution.md](distribution.md) | 16, 17 | Commercial model, licensing, support, contest criteria and demo plan. |
 | [decisions.md](decisions.md) | 19 | Confirmed owner decisions Q01-Q99. |
 | [install-recorder.md](install-recorder.md) | none | Installing and using the recorder before it is in a store. |
+| [submission/](submission/submission.md) | none | Codegeist 2026: form texts, video script, judge guide, video project and pictures. |
 | [store-listing.md](store-listing.md) | none | Chrome Web Store text, permission reasons, privacy answers and pictures. |
 | [references.md](references.md) | Appendix | Official documentation links and PRD version history. |
 | [adr/](adr/README.md) | none | Architecture decision records written as spikes and choices are resolved. |

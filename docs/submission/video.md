@@ -11,9 +11,15 @@ You record the screen in shots 1, 3 to 11. The title card (2), the "how it works
 **A clean Chrome, so your name and picture stay out**
 
 1. In Chrome, make a new profile called `Demo`. Don't sign in to Google. Hide the bookmarks bar.
-2. [Install the recorder](../install-recorder.md) in it: version 0.2.0, the development zip. Pin its icon.
+2. Load the **development** recorder, version 0.2.1. In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick this folder:
+
+   `~/.t3/projects/taughtly/apps/browser-extension/.output/taughtly-recorder`
+
+   In the folder window, press Cmd+Shift+G and paste that line. The folder `.t3` is hidden.
+
+   Don't use the zip from the website: it talks to the production app, not to the demo site. Then pin the icon.
 3. Sign in to the demo Jira site. Open **Apps > Taughtly**, choose **Connect recorder > Get code**, and enter the code in the recorder. This lasts 24 hours.
-4. Jira still shows your name and picture at the top right, on the request and beside the comment. Either change them in your Atlassian profile until you finish, or leave them and I will cover them in the edit. Tell me which.
+4. Jira still shows your name and picture at the top right, on the request and beside the comment. Leave them. I cover them with a solid bar in the edit.
 
 **Screen**
 
@@ -129,7 +135,7 @@ If Rovo asks you to allow access, do that before filming, then start a new chat.
 1. In the same chat, send `Add that result to KEY`, with the real key.
 2. The agent first says that customers may see the comment if Jira doesn't make it internal. That is expected. On the card **Add result to work item**, choose **Confirm selected**.
 3. Wait until it says that the result was added as an internal comment and customers can't see it.
-4. Open `KEY`, reload it and scroll to the note. The lock and the yellow background must be in view.
+4. Open `KEY`, reload it and scroll to the note. The lock, the yellow background and the lines "Source", "Read" and "Run" must be in view.
 
 **Say:** "Now I add the answer to the customer's request. Rovo asks me first. And here is the note in Jira. It is an internal note, so the customer can't see it."
 

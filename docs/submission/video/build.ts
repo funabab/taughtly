@@ -3,7 +3,14 @@
  * placeholders, so the video can always be rendered. See README.md.
  */
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
@@ -39,7 +46,8 @@ const shots: Shot[] = JSON.parse(readFileSync(at('shots.json'), 'utf8'));
 const chapters = [...new Set(shots.flatMap(({ chapter }) => chapter ?? []))];
 const problems: string[] = [];
 
-for (const folder of ['fonts', 'footage', 'voice']) mkdirSync(at('assets', folder), { recursive: true });
+for (const folder of ['fonts', 'footage', 'voice'])
+  mkdirSync(at('assets', folder), { recursive: true });
 const font = createRequire(join(here, '../../../packages/shared-ui/package.json'));
 for (const [name, file] of [
   ['schibsted-grotesk', 'schibsted'],
@@ -47,7 +55,10 @@ for (const [name, file] of [
   ['atkinson-hyperlegible-mono', 'mono'],
 ]) {
   const css = font.resolve(`@fontsource-variable/${name}/wght.css`);
-  copyFileSync(join(css, `../files/${name}-latin-wght-normal.woff2`), at('assets/fonts', `${file}.woff2`));
+  copyFileSync(
+    join(css, `../files/${name}-latin-wght-normal.woff2`),
+    at('assets/fonts', `${file}.woff2`),
+  );
 }
 
 /** Finds a file by its name without the extension, so any format works. */
@@ -57,9 +68,13 @@ function find(folder: string, name: string): string | undefined {
 }
 const lengthOf = (file: string) =>
   Number(
-    execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', at(file)], {
-      encoding: 'utf8',
-    }),
+    execFileSync(
+      'ffprobe',
+      ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', at(file)],
+      {
+        encoding: 'utf8',
+      },
+    ),
   );
 const n = (value: number) => Number(value.toFixed(3));
 const clip = (name: string, start: number, seconds: number, more = '') =>
@@ -94,15 +109,22 @@ shots.forEach((shot, index) => {
         const length = p === parts.length - 1 ? seconds - time : (to ?? from) - from;
         if (length <= 0) problems.push(`Shot ${number}, part ${p + 1}: no time is left for it.`);
         if (from + length > total + 0.05) {
-          problems.push(`Shot ${number}, part ${p + 1}: needs ${file} up to ${n(from + length)} s, but it ends at ${n(total)} s.`);
+          problems.push(
+            `Shot ${number}, part ${p + 1}: needs ${file} up to ${n(from + length)} s, but it ends at ${n(total)} s.`,
+          );
         }
         inside.push(
           `<video id="${id}-v${p}" ${clip('', start + time, length, `data-media-start="${from}" data-track-index="1"`)} src="${file}" muted playsinline></video>`,
         );
-        if (note) over.push(`<p id="${id}-n${p}" ${clip('cut', start + time, Math.min(2, length), 'data-track-index="4"')}>${note}</p>`);
+        if (note)
+          over.push(
+            `<p id="${id}-n${p}" ${clip('cut', start + time, Math.min(2, length), 'data-track-index="4"')}>${note}</p>`,
+          );
         time += length;
       });
-      over.push(`<div id="${id}-edge" ${clip('edge', start, seconds, 'data-track-index="3" style="inset:0"')}></div>`);
+      over.push(
+        `<div id="${id}-edge" ${clip('edge', start, seconds, 'data-track-index="3" style="inset:0"')}></div>`,
+      );
     } else {
       inside.push(
         `<div id="${id}-empty" ${clip('empty', start, seconds, 'data-track-index="1"')}><p>Placeholder for shot ${index + 1}</p><b class="title">${shot.title}</b><code>${footage}, ${seconds} seconds</code></div>`,
@@ -122,8 +144,12 @@ shots.forEach((shot, index) => {
     }
   }
   if (chapter) {
-    const items = chapters.map((name) => `<li${name === chapter ? ' class="now"' : ''}>${name}</li>`);
-    html.push(`<div id="${id}-rail" ${clip('rail', start, seconds, 'data-track-index="5"')}><ol>${items.join('')}</ol></div>`);
+    const items = chapters.map(
+      (name) => `<li${name === chapter ? ' class="now"' : ''}>${name}</li>`,
+    );
+    html.push(
+      `<div id="${id}-rail" ${clip('rail', start, seconds, 'data-track-index="5"')}><ol>${items.join('')}</ol></div>`,
+    );
   }
 
   const voice = find('voice', number);
@@ -131,7 +157,9 @@ shots.forEach((shot, index) => {
   if (voice) {
     speaking = lengthOf(voice);
     if (speaking > seconds - VOICE_DELAY) {
-      problems.push(`Shot ${number}: the voice needs ${n(speaking + 2 * VOICE_DELAY)} seconds, but the shot has ${seconds}.`);
+      problems.push(
+        `Shot ${number}: the voice needs ${n(speaking + 2 * VOICE_DELAY)} seconds, but the shot has ${seconds}.`,
+      );
       speaking = seconds - VOICE_DELAY;
     }
     html.push(
@@ -151,7 +179,9 @@ shots.forEach((shot, index) => {
     const length = (speaking * text.length) / letters;
     captions.push({ start: time, end: time + length, text });
     const dark = card && card !== 'how' ? 'on-dark' : '';
-    html.push(`<p id="${id}-c${l}" ${clip(`caption ${alone} ${dark}`, time, length, 'data-track-index="6"')}>${text}</p>`);
+    html.push(
+      `<p id="${id}-c${l}" ${clip(`caption ${alone} ${dark}`, time, length, 'data-track-index="6"')}>${text}</p>`,
+    );
     time += length;
   });
   start += seconds;
@@ -210,6 +240,8 @@ writeFileSync(
 );
 
 const missing = shots.filter(({ footage }) => footage && !find('footage', footage)).length;
-console.log(`${Math.floor(start / 60)}:${String(start % 60).padStart(2, '0')} long, ${missing} recordings missing.`);
+console.log(
+  `${Math.floor(start / 60)}:${String(start % 60).padStart(2, '0')} long, ${missing} recordings missing.`,
+);
 for (const problem of problems) console.error(`Fix: ${problem}`);
 if (problems.length) process.exitCode = 1;

@@ -1,0 +1,166 @@
+# Codegeist 2026 submission
+
+> Every text for the Devpost form, ready to paste. The [video script](video.md), [judge guide](judge-guide.md), [video project](video/README.md) and [pictures](pictures/README.md) are beside it. Part of the [Taughtly docs](../README.md).
+
+Deadline: 22 December 2026, 12:00 Pacific, which is **20:00 UTC**.
+
+Nobody but the owner submits. Fields marked **Owner** are empty on purpose.
+
+## Before you submit
+
+| Check | State |
+|---|---|
+| Installation link opens and installs on a second Jira site | **Open.** Production is deployed, but nobody has installed it |
+| The whole [judge guide](judge-guide.md) done once on that site | **Open** |
+| Video is public on YouTube and under 5 minutes | **Open** |
+| Repository | **Owner.** It is private now. See "Code repository" below |
+| The form's own field names and limits | **Open.** Devpost blocks automated reading, so these fields come from Devpost's help page and from people who read the rules |
+
+## Short fields
+
+**Project name**
+
+> Taughtly
+
+**Tagline**
+
+> Do a web task once. Then ask Rovo to do it, and get a checked answer in Jira.
+
+**Category**
+
+> Apps for Business Teams
+
+**Bonus prize**
+
+> Best Rovo agent
+
+Enter only this one. The app also declares a `rovo:mcp` module, but nobody has called it from another agent, so don't enter the MCP prize. There is no Teamwork Graph integration and no Marketplace listing.
+
+**Built with** (one tag each)
+
+> atlassian-forge, rovo, jira, jira-service-management, typescript, react, cloudflare-workers, cloudflare-browser-run, durable-objects, d1, playwright, chrome-extension, wxt, orpc, tailwindcss
+
+**Try it out links**
+
+> 1. Installation link: `[INSTALL LINK]`
+> 2. Website: https://taughtly.devfunsho.me
+> 3. Recorder for Chrome: https://taughtly.devfunsho.me/taughtly-recorder.zip
+> 4. Practice site: https://taughtly-dev-portal.cskwasu2019.workers.dev/orders
+
+**Video**
+
+> `[YOUTUBE LINK]`
+
+**Forge app ID**
+
+> e548f39a-0f03-48a1-94ff-c57feef5a63e
+
+**Code repository, if the form asks**
+
+> `[OWNER: https://github.com/funabab/taughtly, only if judges can open it]`
+
+One listing says a public repository is not required. Making it public is the owner's decision. The README still says "No product features are implemented yet", which has to change first.
+
+**Submitter type, name, country, Atlassian account**
+
+> `[OWNER]`
+
+## Project story
+
+Devpost shows this as Markdown. Paste everything between the lines.
+
+---
+
+## The problem
+
+"Where is my order?" often has its answer on somebody else's website: a supplier, a courier, a public register. Many of those sites have no integration with Jira. So a person opens the site, types a number, reads the answer and copies it into the ticket. The next ticket starts from zero.
+
+Taughtly is for the people in support, purchasing and operations who do that work and don't write code.
+
+## What it does
+
+You do the task once, in your own browser. Taughtly turns it into a skill that the Taughtly agent in Rovo can run for anyone on your Jira site.
+
+1. **Record.** The Taughtly Recorder, a Chrome extension, writes down each step as you do it. You mark the answer on the page.
+2. **Create.** In Jira, the recording becomes a draft. What you typed becomes an input. The draft lists what it isn't sure about, and you confirm or change each point.
+3. **Test.** You enter a different example and the answer you expect. A cloud browser runs the steps. The skill can be published only if both answers match exactly.
+4. **Ask.** In Rovo, choose the Taughtly agent and ask. It finds the skill, asks for a missing input instead of guessing, and shows Rovo's approval card before it runs.
+5. **Use the answer.** The answer comes with the address it was read from. If you ask, the agent adds it to a work item as a comment in your name. On a Jira Service Management request it asks Jira for an internal note, and says who can see the result.
+
+The video shows this with a practice supplier site and made-up orders: recorded with order PO-1001, tested with PO-2002, then asked in Rovo for PO-3003.
+
+## How it's built
+
+**Forge** holds the product: a Jira page with the skill library, editor and tests (`jira:globalPage`), the agent (`rovo:agent`), its instructions (`rovo:skill`) and six actions. Skills live in Forge storage. Publishing a skill adds a record, not code, so the agent can use it at once without a new deployment.
+
+**The recorder** asks for one site at a time and covers card numbers, keys, email addresses and phone numbers before it saves a step. It doesn't record sign-in pages. It connects to Jira with a code that works once.
+
+**The compiler** turns a recording into a skill with plain rules and no AI model. The same recording always gives the same draft.
+
+**The runtime** is a Cloudflare Worker that opens a temporary browser for each run. It follows the tested steps, stays on the website the skill was taught on, and blocks requests that try to change data. Forge signs every call to it. It returns a result only after the skill's checks pass, for example that the page shows the order number you asked for.
+
+So Rovo handles the conversation, and fixed, tested steps handle the website.
+
+## What was hard
+
+- **Time limits.** Forge stops an action after 55 seconds, and a run can wait for a free browser. `run-skill` waits up to 35 seconds, then hands back a run ID, and the agent reads it later with `check-run`. An unfinished run is never reported as an answer.
+- **Who can see a comment.** A normal comment on a customer request can be visible to the customer. The app now uses the service desk API to ask for an internal note, reads Jira's reply, and tells the person what really happened.
+- **Marking the right value.** A page can show the right status for the wrong order. If you mark the order number too, the skill checks that it equals the one you asked for.
+
+## What works today
+
+On 21 December 2026 the whole chain ran on a demo site with real Jira, real Rovo and real cloud browsers. That includes a comment on an ordinary work item and an internal note on a customer request.
+
+## Limits
+
+- Skills only read. They can't submit an order, change a record or upload a file.
+- They work on public websites without a sign-in.
+- The cloud browser has a free allowance of 10 minutes a day, shared by everyone who tries the app. When it's used up, Taughtly says so and opens nothing. It starts again at 00:00 UTC.
+- The recorder isn't in the Chrome Web Store yet, so you load it by hand.
+- A published skill can't be edited, only deleted and made again.
+- Only the practice site has been tested from start to finish. A site that changes its layout needs a new recording.
+
+## What's next
+
+Editing published skills with a new test, websites that need a sign-in, and a Chrome Web Store listing for the recorder.
+
+---
+
+## How it meets the technology requirement
+
+> Taughtly is a Forge app that works with Jira, Jira Service Management and Rovo. Its manifest declares `jira:globalPage`, `rovo:agent`, `rovo:skill`, `rovo:mcp`, six `action` modules and one Forge remote. Skills, test results and run records are kept in Forge storage. The agent acts as the signed-in person: it reads who they are from Jira and adds comments with their own permission. The Chrome extension and the cloud browser sit outside Forge, because Forge can't open a website and click through it. The Forge remote signs each request between them.
+
+## Bonus: best Rovo agent
+
+> The Taughtly agent has no fixed list of tasks. Each time, it searches the skills that people on this Jira site have taught and published, so what it can do grows without a new version of the app.
+>
+> It asks for missing inputs and never guesses them. Running a skill and adding a comment both go through Rovo's approval card, where the person sees the exact order number or work item. It gives a result only when the run has finished and its checks passed, and names the web address it came from. If a run fails or today's browser time is used up, it says that and gives no answer.
+>
+> To try it: open Rovo chat, choose **Taughtly** at the top, and send "What skills can I use?"
+
+## Testing instructions
+
+> Paste the text of the [judge guide](judge-guide.md) here, or link to it if the form only takes a link.
+
+## New or existing project
+
+> New. The first commit is from 21 December 2026, inside the submission period.
+
+## Pictures
+
+Upload them in this order. Texts and sizes are in the [picture list](pictures/README.md).
+
+## What was checked, and how
+
+| Fact | Source | Confirmed? |
+|---|---|---|
+| Deadline 22 December, 12:00 Pacific | Several listings, and two entrants' notes from the rules page | Not on the page itself |
+| Five criteria at 20% each: technological implementation, design, potential impact, innovation, presentation | Same | Not on the page itself |
+| Ties are decided by those criteria, in that order | Same | Not on the page itself |
+| Installation link with setup instructions; category; a write-up per bonus prize; everything in English | Same | Not on the page itself |
+| Video public on YouTube, under 5 minutes, no copyrighted music or third-party trademarks without permission | Same | Not on the page itself |
+| Judges needn't watch past 3 minutes | Two sources say 3, one says 5 | Conflict. The video is 2:55, so both are fine |
+| One submission can win one category prize and one bonus prize | Two sources | Not on the page itself |
+| Thumbnail: JPG, PNG or GIF, up to 5 MB, 3:2 | [Devpost help](https://help.devpost.com/article/126-taking-screenshots-or-image-gallery) | Yes, for Devpost in general |
+
+The owner should open the [rules](https://codegeist2026.devpost.com/rules) once and compare this table. Two more things to look for: whether the form asks how AI tools were used, and whether the app must stay available until judging ends on 3 February 2027.
