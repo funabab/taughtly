@@ -18,6 +18,8 @@
     "@forge/resolver": "^2.0.2",
     "@taughtly/contracts": "workspace:*",
     "@taughtly/shared-ui": "workspace:*",
+    "@taughtly/skill-schema": "workspace:*",
+    "lucide-react": "^1.94.0",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
@@ -28,7 +30,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:",
+    "typescript": "^6.0.3",
     "vite": "catalog:"
   }
 }

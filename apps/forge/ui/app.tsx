@@ -1,0 +1,146 @@
+import { rovo } from '@forge/bridge';
+import type { AgentCall } from '@taughtly/contracts';
+import type { SkillRecord } from '@taughtly/skill-schema';
+import { Plus } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { messageOf, registry } from './api.js';
+import { Button, ConfirmDialog, Message } from './components.js';
+import { AgentCallTable, EmptyLibrary, LibrarySkeleton, SkillTable } from './library.js';
+import { SkillForm } from './skill-form.js';
+
+interface Library {
+  accountId: string;
+  skills: SkillRecord[];
+}
+
+export function App() {
+  const [view, setView] = useState<'library' | 'create'>('library');
+  const [library, setLibrary] = useState<Library>();
+  const [calls, setCalls] = useState<AgentCall[]>([]);
+  const [error, setError] = useState<{ title: string; message: string }>();
+  const [notice, setNotice] = useState('');
+  const [rovoEnabled, setRovoEnabled] = useState(false);
+  const [toDelete, setToDelete] = useState<SkillRecord>();
+  const [deleting, setDeleting] = useState(false);
+
+  const load = useCallback(async () => {
+    setError(undefined);
+    const [skills, agentCalls] = await Promise.allSettled([registry.list(), registry.agentCalls()]);
+    if (skills.status === 'fulfilled') setLibrary(skills.value);
+    else setError({ title: 'Your skills didn’t load', message: messageOf(skills.reason) });
+    // The activity list is secondary, so the library stays usable without it.
+    if (agentCalls.status === 'fulfilled') setCalls(agentCalls.value);
+  }, []);
+
+  useEffect(() => {
+    void load();
+    rovo.isEnabled().then(setRovoEnabled, () => setRovoEnabled(false));
+  }, [load]);
+
+  function askRovo(prompt: string) {
+    rovo
+      .open({ type: 'forge', agentName: 'Taughtly', agentKey: 'taughtly-agent', prompt })
+      .catch(() =>
+        setError({ title: 'Rovo didn’t open', message: 'Open Rovo chat and choose Taughtly.' }),
+      );
+  }
+
+  async function confirmDelete(skill: SkillRecord) {
+    setDeleting(true);
+    try {
+      await registry.remove(skill);
+      setNotice(`Deleted “${skill.contract.name}”.`);
+      await load();
+    } catch (failure) {
+      setError({ title: 'The skill wasn’t deleted', message: messageOf(failure) });
+    } finally {
+      setDeleting(false);
+      setToDelete(undefined);
+    }
+  }
+
+  function openForm() {
+    setNotice('');
+    setView('create');
+  }
+
+  if (view === 'create') {
+    return (
+      <main className="p-6">
+        <SkillForm
+          onCancel={() => setView('library')}
+          onSaved={(skill) => {
+            setNotice(`Saved “${skill.contract.name}” as a draft.`);
+            setView('library');
+            void load();
+          }}
+        />
+      </main>
+    );
+  }
+
+  const isEmpty = library?.skills.length === 0;
+  return (
+    <main className="mx-auto max-w-6xl p-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl leading-7">Skill library</h1>
+          <p className="mt-2 text-subtle">Your drafts and the skills published on this site.</p>
+        </div>
+        {library && !isEmpty && (
+          <Button appearance="primary" onClick={openForm}>
+            <Plus aria-hidden="true" size={16} />
+            Create skill
+          </Button>
+        )}
+      </header>
+
+      <p role="status" className="mt-4 min-h-5 text-success-ink">
+        {notice}
+      </p>
+      {error && (
+        <div className="mt-2 mb-4">
+          <Message title={error.title} action={<Button onClick={() => void load()}>Reload</Button>}>
+            {error.message}
+          </Message>
+        </div>
+      )}
+
+      <div className="mt-2">
+        {!library && !error && <LibrarySkeleton />}
+        {library && isEmpty && <EmptyLibrary onCreate={openForm} />}
+        {library && !isEmpty && (
+          <SkillTable
+            {...library}
+            rovoEnabled={rovoEnabled}
+            onTry={({ contract }) => askRovo(`Tell me about the skill “${contract.name}”.`)}
+            onDelete={setToDelete}
+          />
+        )}
+      </div>
+
+      {calls.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-base leading-5">Recent agent calls</h2>
+          <p className="mt-1 mb-3 text-subtle">
+            What Rovo and other agents asked Taughtly on your behalf in the last 30 days. Only you
+            can see this.
+          </p>
+          <AgentCallTable calls={calls} />
+        </section>
+      )}
+
+      {toDelete && (
+        <ConfirmDialog
+          title={`Delete “${toDelete.contract.name}”?`}
+          confirmLabel={deleting ? 'Deleting…' : 'Delete'}
+          busy={deleting}
+          onConfirm={() => void confirmDelete(toDelete)}
+          onClose={() => setToDelete(undefined)}
+        >
+          Agents will stop finding this skill right away. You can’t undo this.
+        </ConfirmDialog>
+      )}
+    </main>
+  );
+}

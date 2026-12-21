@@ -1,0 +1,199 @@
+import type { AgentCall, AgentTool } from '@taughtly/contracts';
+import type { SkillRecord } from '@taughtly/skill-schema';
+import { MessageSquare, Plus, Trash2 } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Button, Lozenge } from './components.js';
+
+const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+const toolLabels: Record<AgentTool, string> = {
+  'discover-skills': 'Searched for skills',
+  'get-skill-details': 'Read skill details',
+  'run-skill': 'Tried to run a skill',
+  'check-identity': 'Checked who you are',
+};
+
+const outcomeLabels: Record<AgentCall['outcome'], string> = {
+  ok: 'Answered',
+  SKILL_NOT_FOUND: 'Skill not found',
+  ACCESS_DENIED: 'Access denied',
+  INPUT_INVALID: 'Inputs not valid',
+  INPUT_REQUIRED: 'Inputs missing',
+  TEST_REQUIRED: 'Test needed',
+  EXECUTION_UNAVAILABLE: 'Not run',
+  RESOURCE_CONFLICT: 'Skill changed',
+  QUOTA: 'Limit reached',
+  PROVIDER_UNAVAILABLE: 'Failed',
+};
+
+const headerCell = 'px-4 py-2 text-left font-semibold text-subtle text-xs';
+const cell = 'px-4 py-3 align-middle';
+
+function Table({
+  label,
+  columns,
+  children,
+}: {
+  label: string;
+  columns: string[];
+  children: ReactNode;
+}) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-line">
+      <table aria-label={label} className="w-full border-collapse">
+        <thead className="bg-sunken">
+          <tr>
+            {columns.map((column) => (
+              <th key={column} scope="col" className={headerCell}>
+                {column === 'Actions' ? <span className="sr-only">{column}</span> : column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line border-line border-t">{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+export function SkillTable({
+  skills,
+  accountId,
+  rovoEnabled,
+  onTry,
+  onDelete,
+}: {
+  skills: SkillRecord[];
+  accountId: string;
+  rovoEnabled: boolean;
+  onTry: (skill: SkillRecord) => void;
+  onDelete: (skill: SkillRecord) => void;
+}) {
+  return (
+    <Table label="Skills" columns={['Skill', 'Inputs', 'Status', 'Updated', 'Actions']}>
+      {skills.map((skill) => {
+        const { name, intent, input_schema } = skill.contract;
+        const inputs = Object.values(input_schema.properties).map(({ title }) => title);
+        return (
+          <tr key={skill.skillId}>
+            <td className={`${cell} min-w-64`}>
+              <p className="break-words font-medium">{name}</p>
+              <p className="mt-0.5 max-w-prose break-words text-subtle">{intent}</p>
+            </td>
+            <td className={`${cell} min-w-32 text-subtle`}>{inputs.join(', ') || 'None'}</td>
+            <td className={cell}>
+              {skill.status === 'published' ? (
+                <Lozenge appearance="success">Published</Lozenge>
+              ) : (
+                <Lozenge>{skill.test.status === 'untested' ? 'Draft, untested' : 'Draft'}</Lozenge>
+              )}
+            </td>
+            <td className={`${cell} whitespace-nowrap text-subtle`}>
+              {dateTime.format(new Date(skill.updatedAt))}
+            </td>
+            <td className={cell}>
+              <div className="flex justify-end gap-1">
+                {rovoEnabled && (
+                  <Button aria-label={`Ask Rovo about ${name}`} onClick={() => onTry(skill)}>
+                    <MessageSquare aria-hidden="true" size={16} />
+                    Ask Rovo
+                  </Button>
+                )}
+                {skill.ownerAccountId === accountId && (
+                  <Button
+                    appearance="subtle"
+                    className="w-8 px-0"
+                    aria-label={`Delete ${name}`}
+                    onClick={() => onDelete(skill)}
+                  >
+                    <Trash2 aria-hidden="true" size={16} />
+                  </Button>
+                )}
+              </div>
+            </td>
+          </tr>
+        );
+      })}
+    </Table>
+  );
+}
+
+export function AgentCallTable({ calls }: { calls: AgentCall[] }) {
+  return (
+    <Table label="Recent agent calls" columns={['Call', 'Skills', 'Outcome', 'Time']}>
+      {calls.map(({ requestId, tool, skillNames, outcome, at }) => (
+        <tr key={requestId}>
+          <td className={`${cell} whitespace-nowrap font-medium`}>{toolLabels[tool]}</td>
+          <td className={`${cell} text-subtle`}>{skillNames.join(', ') || 'None'}</td>
+          <td className={cell}>
+            <Lozenge appearance={outcome === 'ok' ? 'information' : 'neutral'}>
+              {outcomeLabels[outcome]}
+            </Lozenge>
+          </td>
+          <td className={`${cell} whitespace-nowrap text-subtle`}>
+            {dateTime.format(new Date(at))}
+          </td>
+        </tr>
+      ))}
+    </Table>
+  );
+}
+
+/** A stack of taught steps with one being added. */
+function EmptyIllustration() {
+  return (
+    <svg viewBox="0 0 200 120" className="h-30 w-50" aria-hidden="true">
+      <rect x="28" y="84" width="144" height="24" rx="6" className="fill-neutral" />
+      <rect x="28" y="52" width="144" height="24" rx="6" className="fill-info-soft" />
+      <circle cx="44" cy="96" r="5" className="fill-subtlest" />
+      <rect x="58" y="93" width="72" height="6" rx="3" className="fill-subtlest" />
+      <circle cx="44" cy="64" r="5" className="fill-info-icon" />
+      <rect x="58" y="61" width="92" height="6" rx="3" className="fill-info-icon" />
+      <g transform="rotate(-5 100 26)">
+        <rect x="40" y="12" width="132" height="28" rx="6" className="fill-brand" />
+        <path
+          d="M57 20v12M51 26h12"
+          className="stroke-inverse"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <rect x="74" y="23" width="78" height="6" rx="3" className="fill-inverse" />
+      </g>
+    </svg>
+  );
+}
+
+export function EmptyLibrary({ onCreate }: { onCreate: () => void }) {
+  return (
+    <div className="flex flex-col items-center px-4 py-12 text-center">
+      <EmptyIllustration />
+      <h2 className="mt-6 text-xl leading-6">Teach your first skill</h2>
+      <p className="mt-2 max-w-md text-subtle">
+        Describe a task you repeat and the details that change each time. Rovo can then find it when
+        you ask.
+      </p>
+      <Button appearance="primary" className="mt-6" onClick={onCreate}>
+        <Plus aria-hidden="true" size={16} />
+        Create skill
+      </Button>
+    </div>
+  );
+}
+
+export function LibrarySkeleton() {
+  return (
+    <div role="status" className="overflow-hidden rounded-xl border border-line">
+      <span className="sr-only">Loading skills</span>
+      <div className="h-9 bg-sunken" />
+      {[0, 1, 2].map((row) => (
+        <div
+          key={row}
+          className="space-y-2 border-line border-t px-4 py-3 motion-safe:animate-pulse"
+        >
+          <div className="h-4 w-48 rounded bg-neutral" />
+          <div className="h-4 w-80 max-w-full rounded bg-neutral" />
+        </div>
+      ))}
+    </div>
+  );
+}
