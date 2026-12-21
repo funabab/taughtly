@@ -15,7 +15,7 @@ Times are **UTC**, and each one is the latest finish. On a UTC+1 clock, add one 
 | # | By | Who | Step | Done when |
 |---|---|---|---|---|
 | 1 | 08:00 | Owner | Join the contest on Devpost and save a draft with the name and tagline. Read the rules once beside [the table below](#what-was-checked-and-how) | Lead knows every field and rule that differs |
-| 2 | 08:30 | Lead | Merge #49, the new design and recorder 0.2.2 | `pnpm check` and `pnpm test:e2e` pass on `main` |
+| 2 | 08:30 | Lead | Merge the new design and recorder 0.2.2 | `pnpm check` and `pnpm test:e2e` pass on `main` |
 | 3 | 09:30 | Lead | Release from `main`: demo site, development recorder, production service and app, website | Both recorders say 0.2.2. The website's zip is the production one. The sample skill uses supplier-demo.devfunsho.me |
 | 4 | 09:30 | Submission | Rebuild the cards, thumbnail and pictures with the new design. Merge #48 | Owner or Lead has seen them |
 | 5 | 10:00 | Owner | Turn on the sharing link for the production app in Atlassian's developer console and send it to Lead | Submission has put it in place of `[INSTALL LINK]` here and in the [judge guide](judge-guide.md) |
@@ -38,7 +38,7 @@ Times are **UTC**, and each one is the latest finish. On a UTC+1 clock, add one 
 
 | Trouble | Do this |
 |---|---|
-| New design not merged by 09:30 | Release #49 without it. Film with the current look, and leave the pictures as they are |
+| New design not merged by 09:30 | Release `main` without it. Film with the current look, and leave the pictures as they are |
 | Install or judge guide fails | Fix this before anything else. A judge who can't install can't test the app |
 | No voice by 14:00 | Render with captions only |
 | No final video by 16:00 | Upload the best version that shows real recordings. Never upload the draft with placeholders |
