@@ -16,6 +16,8 @@
 
 **Testing.** The author enters inputs and the values they looked up on the website themselves. The test passes only when the run is verified and every expected value matches exactly. "Nothing found" does not pass.
 
+A failed run says in plain words what the page did not show, and repeats the value that was entered. It never says that the record does not exist, because only the site's own message proves that.
+
 Failures that say nothing about the skill leave its test status unchanged: used-up browser time, an outage, a timeout or a full queue. The result is saved with the contract hash, and an older test cannot replace a newer one.
 
 **Publishing.** The owner can publish a draft after a passed test of the exact contract hash. A published skill is visible to everyone on the site. Drafts cannot run, not even for their owner; they can only be tested.

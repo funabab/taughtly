@@ -68,7 +68,7 @@ export type RunErrorCode = z.infer<typeof runErrorCodeSchema>;
 
 export const runErrorSchema = z.object({
   code: runErrorCodeSchema,
-  /** Safe to show to a person. Never contains page content or secrets. */
+  /** Safe to show to a person or an agent. Never contains page content. Can repeat input values. */
   message: z.string(),
 });
 
