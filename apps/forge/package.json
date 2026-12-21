@@ -4,12 +4,13 @@
   "private": true,
   "description": "Forge control plane: native UI, resolvers, actions and skill registry.",
   "license": "Apache-2.0",
-  "type": "module",
   "scripts": {
     "dev": "vite ui",
-    "build": "vite build ui",
+    "build": "pnpm build:ui && pnpm build:functions",
     "typecheck": "tsc --noEmit",
-    "forge": "forge"
+    "forge": "forge",
+    "build:ui": "vite build ui",
+    "build:functions": "vite build --config vite.backend.config.ts && node --check dist/index.js && node -e \"require('./dist/index.js')\""
   },
   "dependencies": {
     "@forge/api": "^8.6.1",

@@ -116,6 +116,9 @@ app:
   id: ari:cloud:ecosystem::app/e548f39a-0f03-48a1-94ff-c57feef5a63e
   runtime:
     name: nodejs24.x
+  package:
+    bundler: manual@2026
+    path: dist
   rovo:
     tag: taughtly
     description: Find, inspect and call the skills people on your site have taught Taughtly.
