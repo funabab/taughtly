@@ -128,6 +128,9 @@ it('reports used-up browser time as a failure', async () => {
     await actions().runSkill({ skillId, inputsJson: '{"order_id":"A-1"}' }, ada),
   ).toMatchObject({
     ok: false,
-    error: { code: 'BROWSER_ALLOWANCE_USED', message: expect.stringContaining('did not return a verified result') },
+    error: {
+      code: 'BROWSER_ALLOWANCE_USED',
+      message: expect.stringContaining('did not return a verified result'),
+    },
   });
 });
