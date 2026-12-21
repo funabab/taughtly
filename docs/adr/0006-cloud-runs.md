@@ -95,7 +95,7 @@ All 795 recorded calls succeeded. A few status requests went over the 10 ms CPU 
 | The same development token gets past the token check with the development settings and gets `401` with the production settings | Unit test and `wrangler dev` | pass |
 | Queue deliveries for 14 runs sent together: 105 before, 49 now, with the same finish time | Model with a virtual clock and the real run state code | pass |
 | The hourly job deleted a test run that finished 31 days ago and kept one of 29 days | Development deployment | pass |
-| Health, no secrets, and `401` for a development token | Production deployment, version `b1d84ef7` | pass |
+| Health, no secrets, and `401` for a development token | Production deployment, versions `b1d84ef7` and `38385876` | pass |
 | Both schedules run without errors | Both deployments | pass |
 
 The production Worker has not run a skill yet, and its cleanup has found nothing to delete so far. The new waiting rule has not been measured with several real browsers.

@@ -63,12 +63,14 @@ The owner has since used the page and Rovo in Jira, and added a result to a work
 
 Still untested: how the real service desk API answers for a customer request and for other work items, including on a site without Jira Service Management, and how it shows the `{noformat}` block. They need a signed-in person.
 
+**Production, 21 December 2026, 19:40 UTC.** Version 2 of the Forge production app is deployed from commit `8a58458`. Atlassian's record of that version shows four scopes (`storage:app`, `read:jira-user`, `write:jira-work`, `write:servicedesk-request`), no license, and `taughtly-api` as the only remote. All storage indexes are active. The app is not installed on any site yet, so nothing has run in production.
+
 ## Limits
 
 - A published skill cannot be edited, retested or withdrawn, only deleted by its owner. New versions come later.
 - Expected values must match exactly, including capitals and date format.
 - Run records in Forge, including a test's expected values, are deleted after 30 days.
-- The remote points at the development runtime. The manifest declares that it stores user data, because inputs and results are kept there.
+- The Forge development app uses the development runtime, and the production app uses the production one. The manifest declares that it stores user data, because inputs and results are kept there.
 
 ## Fallback
 

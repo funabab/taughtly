@@ -91,12 +91,19 @@ Deploy only from an up-to-date `main` where `pnpm check` passes. The order matte
    ```sh
    pnpm build
    pnpm deploy:production
-   pnpm forge install -e production
+   pnpm forge version details -e production
+   pnpm forge storage entities indexes list -e production
    ```
+
+   The version details must show `taughtly-api` as the only remote, the scopes from `manifest.yml` and no license. Every index must be `ACTIVE`.
 
    Forge may ask you to approve a major version because the address is new. Follow the command it prints, with `TAUGHTLY_API_URL=https://taughtly-api.cskwasu2019.workers.dev` in front.
 
 5. Build the recorder for judges from `apps/browser-extension` with `pnpm zip:production`. `pnpm zip:dev` builds one for the development Worker. Both write the same file name, so check which one you send.
+
+6. Install it on one site to test it: `pnpm forge install -e production --site <site>`. Production and development keep separate data and can be [on the same site](https://developer.atlassian.com/platform/adopting-forge-from-connect/how-to-adopt/), but then Jira shows two Taughtly apps and Rovo two Taughtly agents. A site without the development app gives a cleaner test. We have not tried both on one site.
+
+7. To let others install it, [turn on sharing](https://developer.atlassian.com/platform/forge/distribute-your-apps/) in the [developer console](https://developer.atlassian.com/console/myapps/): open the app, then **Distribution**, and select **Edit** under **Distribution controls**. Choose **Sharing**, fill in the app details, and save. Select **Jira** as the only app, then copy the installation link. Only an admin of a Jira site can install from it. Do not select **Generate new link** later: that breaks the link you already sent.
 
 To undo a bad Worker release, run `pnpm exec wrangler rollback --env production`. It does not change the databases.
 
