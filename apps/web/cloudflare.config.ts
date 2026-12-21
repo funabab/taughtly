@@ -6,6 +6,7 @@ export default defineConfig({
     entrypoint: '@tanstack/react-start/server-entry',
     compatibilityDate: '2026-12-01',
     compatibilityFlags: ['nodejs_compat'],
+    domains: ['taughtly.devfunsho.me'],
     observability: { enabled: true },
   }),
 });
