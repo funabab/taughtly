@@ -2,12 +2,10 @@ import type { Health, OutboxMessage } from '@taughtly/contracts';
 import { handleCapture, purgeCaptures } from './capture/handler.js';
 import { handleRuns } from './runs/api.js';
 import { consumeRuns, recoverRuns } from './runs/jobs.js';
+import { PURGE_SCHEDULE } from './schedules.js';
 
 export { RunStarter } from './runs/api.js';
 export { BrowserSession } from './runs/browser-session.js';
-
-/** Must match a schedule in wrangler.jsonc. Every other schedule recovers runs. */
-export const PURGE_SCHEDULE = '17 * * * *';
 
 export default {
   async fetch(request, env) {

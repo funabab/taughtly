@@ -12,7 +12,8 @@ vi.mock('./capture/handler.js', async (original) => ({
   ...(await original<typeof import('./capture/handler.js')>()),
   purgeCaptures: purge,
 }));
-const { default: app, PURGE_SCHEDULE } = await import('./index.js');
+const { default: app } = await import('./index.js');
+const { PURGE_SCHEDULE } = await import('./schedules.js');
 
 const call = async (path: string, method = 'GET') =>
   app.fetch(new Request(`http://localhost${path}`, { method }), { FORGE_APP_ID: 'app' } as Env);
