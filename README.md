@@ -93,6 +93,16 @@ pnpm dev                            # companion at http://localhost:3000
 
 CI does not run automatically during initial development, so run `pnpm check` and `pnpm test:e2e` locally before you merge. [ADR 0002](docs/adr/0002-local-checks.md) explains how to turn it back on.
 
+### Building the recorder
+
+`pnpm dev:extension` starts the recorder with live reload. To build the zip that people install, give it the address of your worker:
+
+```sh
+WXT_API_URL=https://your-worker.example.com pnpm --filter @taughtly/browser-extension zip
+```
+
+The zip is written to `apps/browser-extension/.output`. The same source and address always give the same file. [Installing the recorder](docs/install-recorder.md) is the guide for people who use it.
+
 ### Connecting Atlassian
 
 `apps/forge/manifest.yml` contains the maintainer's app ID, which only the maintainer can deploy. To work on your own copy, register a new app, which replaces the ID:
