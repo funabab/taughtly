@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import Resolver, { type Request } from '@forge/resolver';
 import type { Health, RegistryActor, RegistryResult } from '@taughtly/contracts';
+import { compileRecording } from '@taughtly/skill-compiler';
 import { actorFrom } from './actor.js';
 import { createRuns } from './registry/runs.js';
 import { createRegistry, RegistryFailure, toResult } from './registry/service.js';
@@ -44,6 +45,11 @@ export function createResolver(dependencies: ResolverDependencies) {
   define('skills.run', (actor, payload) => runs.start(actor, payload));
   define('runs.check', (actor, payload) => runs.check(actor, payload));
   define('runs.addResult', (actor, payload) => runs.addResult(actor, payload));
+  // The page reads the recording itself, because only its requests carry the person's identity.
+  // Compiling is a pure step without access to anything, so it can take the recording as given.
+  define('recordings.compile', async (_actor, payload) =>
+    compileRecording((payload as { recording?: unknown } | undefined)?.recording),
+  );
   define('agentCalls.list', (actor) => store.listAgentCalls(actor.accountId));
 
   return resolver.getDefinitions();

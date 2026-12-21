@@ -14,6 +14,7 @@ const draft = (): SkillDraft => ({
   title: 'Check supplier order status',
   intent: 'Look up the delivery status of a supplier order.',
   site: 'https://supplier.example/orders?tab=open',
+  otherSites: [],
   inputs: [{ ...newInput(1), title: 'Order ID' }],
   steps: [
     { ...newStep(2, 'navigate'), path: '/orders' },

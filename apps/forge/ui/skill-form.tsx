@@ -3,7 +3,10 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { messageOf, registry } from './api.js';
 import { Button, Field, IconButton, Message } from './components.js';
+import { describeCheck, type RecordedDraft } from './recorded-draft.js';
+import { RecordingChecks } from './recording-checks.js';
 import {
+  canUseSection,
   type DraftErrors,
   emptyLocator,
   type FieldType,
@@ -29,8 +32,23 @@ const locatorLabels: Record<LocatorKind, string> = {
   label: 'Field label',
   button: 'Button name',
   link: 'Link name',
+  role: 'Element type',
   test_id: 'Test ID',
   css: 'CSS selector',
+};
+const roleLabels: Record<string, string> = {
+  textbox: 'Text box',
+  searchbox: 'Search box',
+  combobox: 'List',
+  spinbutton: 'Number box',
+  checkbox: 'Checkbox',
+  radio: 'Option',
+  switch: 'Switch',
+  tab: 'Tab',
+  menuitem: 'Menu item',
+  heading: 'Heading',
+  cell: 'Table cell',
+  status: 'Status message',
 };
 const actionLabels: Record<StepDraft['action'], string> = {
   navigate: 'Open a page',
@@ -68,6 +86,7 @@ function LocatorFields({
   hint?: string;
   onChange: (value: LocatorDraft) => void;
 }) {
+  const { role } = value;
   return (
     <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
       <Field label="Find by">
@@ -75,7 +94,10 @@ function LocatorFields({
           <select
             {...control}
             value={value.by}
-            onChange={(event) => onChange({ ...value, by: event.target.value as LocatorKind })}
+            onChange={(event) => {
+              const by = event.target.value as LocatorKind;
+              onChange({ ...value, by, ...(by === 'role' && { role: value.role ?? 'textbox' }) });
+            }}
           >
             <Options labels={locatorLabels} />
           </select>
@@ -91,6 +113,35 @@ function LocatorFields({
           />
         )}
       </Field>
+      {value.by === 'role' && role && (
+        <Field label="Type">
+          {(control) => (
+            <select
+              {...control}
+              value={role}
+              onChange={(event) => onChange({ ...value, role: event.target.value })}
+            >
+              {/* A recording can name a type that is not in our list. */}
+              <Options labels={{ [role]: role, ...roleLabels }} />
+            </select>
+          )}
+        </Field>
+      )}
+      {value.within !== undefined && canUseSection(value.by) && (
+        <Field
+          label="Inside section"
+          hint="Optional. The heading or name around it, if the page has several like it."
+        >
+          {(control) => (
+            <input
+              {...control}
+              value={value.within}
+              maxLength={200}
+              onChange={(event) => onChange({ ...value, within: event.target.value })}
+            />
+          )}
+        </Field>
+      )}
     </div>
   );
 }
@@ -123,23 +174,41 @@ function Section({
 const listStyles = 'mb-3 divide-y divide-line rounded-xl border border-line';
 
 export function SkillForm({
+  recorded,
   onSaved,
   onCancel,
 }: {
+  /** A draft made from a recording, with the points the person must still check. */
+  recorded?: RecordedDraft | undefined;
   onSaved: (skill: RegisteredSkill) => void;
   onCancel: () => void;
 }) {
-  const nextKey = useRef(1);
+  const nextKey = useRef(
+    recorded
+      ? 1 +
+          Math.max(
+            ...[recorded.draft.inputs, recorded.draft.steps, recorded.draft.results]
+              .flat()
+              .map(({ key }) => key),
+          )
+      : 1,
+  );
   const formRef = useRef<HTMLFormElement>(null);
-  const [draft, setDraft] = useState<SkillDraft>(() => ({
-    title: '',
-    intent: '',
-    site: '',
-    inputs: [],
-    steps: [newStep(0, 'navigate')],
-    results: [],
-    notFound: { ...emptyLocator(), by: 'test_id' },
-  }));
+  const [draft, setDraft] = useState<SkillDraft>(
+    () =>
+      recorded?.draft ?? {
+        title: '',
+        intent: '',
+        site: '',
+        otherSites: [],
+        inputs: [],
+        steps: [newStep(0, 'navigate')],
+        results: [],
+        notFound: { ...emptyLocator(), by: 'test_id' },
+      },
+  );
+  /** Wording of each confirmed check. An edit that changes the wording needs a new confirmation. */
+  const [confirmed, setConfirmed] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<DraftErrors>({});
   const [saving, setSaving] = useState(false);
 
@@ -193,8 +262,12 @@ export function SkillForm({
   async function save(event: FormEvent) {
     event.preventDefault();
     const built = toContract(draft);
-    if (!built.ok) {
-      setErrors(built.errors);
+    const unchecked = checks.some(({ checked }) => !checked);
+    if (!built.ok || unchecked) {
+      setErrors({
+        ...(built.ok ? {} : built.errors),
+        ...(unchecked && { checks: 'Check every point, or change the skill, before you test it.' }),
+      });
       // The invalid marks appear after this render, so focus the first one in the next frame.
       requestAnimationFrame(() =>
         formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
@@ -212,6 +285,12 @@ export function SkillForm({
   }
 
   const { inputs, steps, results } = draft;
+  const checks = (recorded?.checks ?? []).flatMap((check) => {
+    const text = describeCheck(check, draft);
+    if (!text) return [];
+    const wording = `${text.title} ${text.detail}`;
+    return [{ ...text, id: check.id, wording, checked: confirmed[check.id] === wording }];
+  });
   const inputOptions = inputs.map(({ key, title }, index) => (
     <option key={key} value={key}>
       {title.trim() || `Input ${index + 1}`}
@@ -225,19 +304,39 @@ export function SkillForm({
         This saves a draft that only you can see. Next, you test it, and then you can publish it.
         Skills can only read public websites that need no sign-in.
       </p>
-      <Button
-        className="mt-4"
-        onClick={() => {
-          setDraft(sampleDraft());
-          setErrors({});
-          nextKey.current = SAMPLE_KEYS;
-        }}
-      >
-        Fill in a sample skill
-      </Button>
-      <p className="mt-1 text-subtlest text-xs">
-        Uses Northwind Supply, a made-up supplier website. Replaces what you have entered.
-      </p>
+      {!recorded && (
+        <>
+          <Button
+            className="mt-4"
+            onClick={() => {
+              setDraft(sampleDraft());
+              setErrors({});
+              nextKey.current = SAMPLE_KEYS;
+            }}
+          >
+            Fill in a sample skill
+          </Button>
+          <p className="mt-1 text-subtlest text-xs">
+            Uses Northwind Supply, a made-up supplier website. Replaces what you have entered.
+          </p>
+        </>
+      )}
+      {checks.length > 0 && (
+        <RecordingChecks
+          checks={checks}
+          error={errors.checks}
+          onCheck={({ id, wording }, checked) =>
+            setConfirmed((current) => ({ ...current, [id]: checked ? wording : '' }))
+          }
+          onShow={(row) => {
+            const target = formRef.current?.querySelector<HTMLElement>(
+              `[data-key="${row}"] :is(input,select)`,
+            );
+            target?.focus({ preventScroll: true });
+            target?.closest('li')?.scrollIntoView({ block: 'center' });
+          }}
+        />
+      )}
 
       <div className="mt-6 space-y-5">
         <Field
@@ -288,6 +387,12 @@ export function SkillForm({
             />
           )}
         </Field>
+        {draft.otherSites.length > 0 && (
+          <p className="text-subtle">
+            From your recording, the skill may also open{' '}
+            {draft.otherSites.map((site) => new URL(site).host).join(', ')}.
+          </p>
+        )}
       </div>
 
       <Section title="Inputs" description="Values that change each time, such as an order number.">
@@ -581,7 +686,7 @@ function StepFields({
   inputOptions: ReactNode;
   onChange: (part: Partial<StepDraft>) => void;
 }) {
-  const { key, action, path, locator, inputKey, text, effect } = step;
+  const { key, action, path, locator, inputKey, fixed, text, effect } = step;
   if (action === 'navigate') {
     return (
       <Field
@@ -633,17 +738,23 @@ function StepFields({
             {(control) => (
               <select
                 {...control}
-                value={inputKey ?? ''}
-                onChange={({ target }) =>
-                  onChange({ inputKey: target.value ? Number(target.value) : undefined })
+                value={inputKey ?? fixed}
+                onChange={({ target: { value } }) =>
+                  onChange(
+                    value === 'text' || value === 'on' || value === 'off'
+                      ? { inputKey: undefined, fixed: value }
+                      : { inputKey: Number(value) },
+                  )
                 }
               >
-                <option value="">Fixed text</option>
+                <option value="text">Fixed text</option>
+                <option value="on">Turn on</option>
+                <option value="off">Turn off</option>
                 {inputOptions}
               </select>
             )}
           </Field>
-          {inputKey === undefined && (
+          {inputKey === undefined && fixed === 'text' && (
             <Field label="Text to type" required error={valueError}>
               {(control) => (
                 <input

@@ -20,6 +20,7 @@
     "@orpc/client": "catalog:",
     "@taughtly/contracts": "workspace:*",
     "@taughtly/shared-ui": "workspace:*",
+    "@taughtly/skill-compiler": "workspace:*",
     "@taughtly/skill-schema": "workspace:*",
     "lucide-react": "^1.94.0",
     "react": "catalog:",

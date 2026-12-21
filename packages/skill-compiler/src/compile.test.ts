@@ -659,7 +659,6 @@ test('a click and its following submit compile to one step', () => {
     'navigate',
     'fill',
     'click',
-    'navigate',
     'extract',
   ]);
   expect(result.draft.nodes[2]).toEqual({
@@ -669,4 +668,67 @@ test('a click and its following submit compile to one step', () => {
     declared_effect: 'navigation',
   });
   expect(inferenceKinds(result)).toContain('dedupe');
+});
+
+test('a page change caused by an action is not opened again', () => {
+  const click = {
+    id: uuid(301),
+    atMs: 1500,
+    type: 'click',
+    page: shopPage,
+    target: { tag: 'button', role: 'button', name: 'Find order' },
+  };
+  const resultPage = { origin: 'https://shop.example', path: '/orders?number' };
+  const landed = (atMs: number, id = 302) => ({
+    id: uuid(id),
+    atMs,
+    type: 'navigate',
+    page: resultPage,
+  });
+  const marked = { ...orderLookup.events[3], atMs: 30_000, page: resultPage };
+  const compile = (...events: unknown[]) =>
+    draftOf({
+      ...orderLookup,
+      events: [orderLookup.events[0], orderLookup.events[1], ...events, marked],
+    });
+  const ops = (result: ReturnType<typeof draftOf>) => result.draft.nodes.map(({ op }) => op);
+  const withoutReopen = ['navigate', 'fill', 'click', 'extract'];
+
+  // The recorder drops query values, so reopening /orders?number would lose the order.
+  const found = compile(click, landed(1700));
+  expect(ops(found)).toEqual(withoutReopen);
+  expect(found.sources.s3).toBe(click.id);
+  // A redirect after the click belongs to it too.
+  expect(ops(compile(click, landed(1700), landed(1900, 303)))).toEqual(withoutReopen);
+
+  // Much later, or after a step that was left out, the person opened the page themselves.
+  for (const own of [
+    compile(click, landed(20_000)),
+    compile({ ...click, opens: 'new-tab' }, landed(1700)),
+  ]) {
+    expect(ops(own).filter((op) => op === 'navigate')).toHaveLength(2);
+    expect(questionKinds(own)).toContain('confirm_page');
+  }
+});
+
+test('repeated controls keep the section they were recorded in', () => {
+  const click = (within: string) => ({
+    id: uuid(311),
+    atMs: 1500,
+    type: 'click',
+    page: shopPage,
+    target: { tag: 'button', role: 'button', name: 'Open', within },
+  });
+  const compile = (within: string) =>
+    draftOf({
+      ...orderLookup,
+      events: [orderLookup.events[0], orderLookup.events[1], click(within), orderLookup.events[3]],
+    });
+  const stable = compile('Open orders');
+  expect(stable.draft.nodes[2]).toMatchObject({
+    locator: { role: 'button', name: 'Open', within: 'Open orders' },
+  });
+  expect(questionKinds(stable)).not.toContain('confirm_locator');
+  // This section exists only for the order that was recorded.
+  expect(questionKinds(compile('Order A-1042'))).toContain('confirm_locator');
 });
