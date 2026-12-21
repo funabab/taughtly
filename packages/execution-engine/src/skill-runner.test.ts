@@ -134,3 +134,52 @@ test('a control that cannot take the value is a typed failure', async () => {
   });
   await expect(run(page)).rejects.toMatchObject({ code: 'UNSUPPORTED_OPERATION' });
 });
+
+const titled = structuredClone(skill);
+titled.input_schema.properties.order_id = { type: 'string', title: 'Order number' };
+Object.assign(titled.output_schema.properties, {
+  order_id: { type: 'string', title: 'Order number' },
+  status: { type: 'string', title: 'Delivery status' },
+});
+async function failure(page: SkillPagePort, contract = titled, order_id = '1001') {
+  const error = await runSkill(contract, { order_id }, page).catch((thrown) => thrown);
+  // Step IDs, field names and page text mean nothing to the reader, or must not leave the run.
+  expect(error.message).not.toMatch(/\bs\d\b|order_id|#|No order/);
+  return error.message;
+}
+
+test('missing results name what is missing and repeat the value, without saying it does not exist', async () => {
+  expect(await failure(fakePage({ '#other': ['No order matches 1001.'] }))).toBe(
+    'The page showed no “Order number”, “Delivery status” or “items” for “1001”. ' +
+      'Check that “1001” is written exactly as on the website. If the spelling is right, the page may have changed.',
+  );
+  // Only what is really missing.
+  expect(await failure(fakePage({ '#id': ['1001'], '#items': ['3'] }))).toContain(
+    'no “Delivery status” for “1001”',
+  );
+  expect(await failure(fakePage({}), titled, `a\n${'b'.repeat(500)}`)).toMatch(/for “a b{77}…”/);
+});
+
+test('other failures are plain too', async () => {
+  const twice = { ...good, '#status': ['Delivered', 'In transit'] };
+  expect(await failure(fakePage(twice))).toBe(
+    'The page showed “Delivery status” 2 times, so the skill can’t tell which one to use.',
+  );
+  expect(await failure(fakePage(good))).toBe(
+    'The page may show the wrong record. “Order number” on the page is not the same as the “Order number” that was entered.',
+  );
+  expect(await failure(fakePage({ ...good, '#items': ['x'] }))).toBe(
+    'The page showed a value of the wrong kind. “items”: expected integer.',
+  );
+  const renamed = structuredClone(titled);
+  renamed.nodes[1] = {
+    id: 's2',
+    op: 'fill',
+    locator: { role: 'textbox', name: 'Order' },
+    value: { ref: 'input.order_id' },
+  };
+  // Nothing was entered yet, so the value cannot be the reason.
+  expect(await failure(fakePage(good), renamed)).toBe(
+    'The page showed no “Order” field. The page may have changed since this skill was made.',
+  );
+});

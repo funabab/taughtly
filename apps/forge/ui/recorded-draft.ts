@@ -27,6 +27,8 @@ export interface RecordingCheck {
 export interface RecordedDraft {
   draft: SkillDraft;
   checks: RecordingCheck[];
+  /** What the person typed while recording, by input key. Shown as an example, never saved. */
+  samples: Record<number, string>;
 }
 
 type Compiled = Extract<CompileResult, { status: 'draft' }>;
@@ -65,6 +67,7 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
     };
   });
 
+  const samples: Record<number, string> = {};
   const steps: StepDraft[] = [];
   const stepByEvent = new Map<string, number>();
   const results = new Map<string, ResultDraft>();
@@ -104,8 +107,15 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
     }
     step.locator = toLocatorDraft(node.locator);
     if (node.op === 'click') step.effect = node.declared_effect;
-    else if ('ref' in node.value) step.inputKey = inputKeys.get(node.value.ref.split('.')[1] ?? '');
-    else if (typeof node.value.literal === 'boolean')
+    else if ('ref' in node.value) {
+      step.inputKey = inputKeys.get(node.value.ref.split('.')[1] ?? '');
+      const event = recording.events.find(({ id }) => id === source);
+      const text = event?.type === 'input' && event.value.state === 'text' ? event.value.text : '';
+      // The recorder writes a placeholder such as [email] over anything it covers.
+      if (step.inputKey !== undefined && text && !/\[[^\]]+\]/.test(text)) {
+        samples[step.inputKey] ??= text;
+      }
+    } else if (typeof node.value.literal === 'boolean')
       step.fixed = node.value.literal ? 'on' : 'off';
     else step.text = String(node.value.literal);
   });
@@ -155,6 +165,7 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
       notFound: { by: 'test_id', text: '' },
     },
     checks,
+    samples,
   };
 }
 

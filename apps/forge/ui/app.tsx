@@ -19,6 +19,7 @@ interface Library {
 
 export function App() {
   const [open, setOpen] = useState<RegisteredSkill>();
+  const [examples, setExamples] = useState<Record<string, string>>({});
   const [view, setView] = useState<'library' | 'create' | 'recorder'>('library');
   const [opened, setOpened] = useState<OpenedRecording>();
   const [library, setLibrary] = useState<Library>();
@@ -90,9 +91,10 @@ export function App() {
         <SkillForm
           recorded={opened && fromRecording(opened.recording, opened.compiled)}
           onCancel={leave}
-          onSaved={(skill) => {
+          onSaved={(skill, recordedExamples) => {
             // A draft is only useful once it is tested, so go straight there.
             setView('library');
+            setExamples(recordedExamples);
             setOpen(skill);
           }}
         />
@@ -103,12 +105,14 @@ export function App() {
   if (open) {
     const close = () => {
       setOpen(undefined);
+      setExamples({});
       void load();
     };
     return (
       <main className="p-6">
         <RunPanel
           skill={open}
+          examples={examples}
           onClose={close}
           onPublish={async () => {
             // The test changed the record, so publish the revision that holds its result.

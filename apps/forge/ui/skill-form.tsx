@@ -20,6 +20,7 @@ import {
   type StepDraft,
   sampleDraft,
   toContract,
+  toFieldName,
 } from './skill-draft.js';
 
 const typeLabels: Record<FieldType, string> = {
@@ -182,7 +183,8 @@ export function SkillForm({
 }: {
   /** A draft made from a recording, with the points the person must still check. */
   recorded?: RecordedDraft | undefined;
-  onSaved: (skill: RegisteredSkill) => void;
+  /** `examples` holds recorded values by input name. They are not part of the saved skill. */
+  onSaved: (skill: RegisteredSkill, examples: Record<string, string>) => void;
   onCancel: () => void;
 }) {
   const nextKey = useRef(
@@ -279,7 +281,11 @@ export function SkillForm({
     setErrors({});
     setSaving(true);
     try {
-      onSaved(await registry.create(built.contract));
+      const examples = draft.inputs.flatMap(({ key, title }) => {
+        const sample = recorded?.samples[key];
+        return sample ? [[toFieldName(title), sample]] : [];
+      });
+      onSaved(await registry.create(built.contract), Object.fromEntries(examples));
     } catch (error) {
       setErrors({ form: messageOf(error) });
       setSaving(false);

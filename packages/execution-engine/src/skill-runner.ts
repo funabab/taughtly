@@ -6,6 +6,7 @@ import {
 } from '@taughtly/contracts';
 import {
   type FieldValues,
+  type ObjectSchema,
   type SkillAssertion,
   type SkillContract,
   type SkillLocator,
@@ -36,6 +37,8 @@ export async function runSkill(
 ): Promise<RunResult> {
   const raw: Record<string, string> = {};
   let evidenceUrl = '';
+  /** Input values entered so far, to explain why the page may be missing something. */
+  const entered: string[] = [];
 
   for (const node of skill.nodes) {
     switch (node.op) {
@@ -50,11 +53,15 @@ export async function runSkill(
         break;
       }
       case 'fill':
-        await requireOne(page, skill, node.locator, node.id);
+        await requireOne(page, skill, node.locator, 'field', entered);
         await fill(page, node, resolveValue(node.value, inputs, {}));
+        if ('ref' in node.value) {
+          const value = resolveValue(node.value, inputs, {});
+          if (typeof value === 'string' || typeof value === 'number') entered.push(String(value));
+        }
         break;
       case 'click':
-        await requireOne(page, skill, node.locator, node.id);
+        await requireOne(page, skill, node.locator, 'element', entered);
         await page.click(node.locator);
         assertNothingBlocked(page);
         break;
@@ -64,7 +71,9 @@ export async function runSkill(
         const candidates = [first, node.not_found].filter((l) => l !== undefined);
         const found = await page.waitForAny(candidates);
         assertSafe(page, skill);
-        if (found === -1) throw await missing(page, node.id);
+        if (found === -1) {
+          throw await missing(page, await missingResults(page, skill, node.mapping), entered);
+        }
         evidenceUrl = page.currentUrl();
         if (node.not_found && (await page.count(node.not_found)) > 0) {
           for (const [, locator] of fields) {
@@ -85,10 +94,11 @@ export async function runSkill(
         }
         for (const [name, locator] of fields) {
           const count = await page.count(locator);
-          if (count === 0 && !skill.output_schema.required.includes(name)) continue;
-          if (count !== 1) {
-            throw new SkillRunError('SELECTOR_CHANGED', `Expected one "${name}", found ${count}.`);
+          if (count === 0) {
+            if (!skill.output_schema.required.includes(name)) continue;
+            throw await missing(page, await missingResults(page, skill, node.mapping), entered);
           }
+          if (count > 1) throw repeated(titleOf(skill.output_schema, name), count);
           raw[name] = (await page.text(locator)).trim();
         }
         break;
@@ -98,14 +108,22 @@ export async function runSkill(
 
   assertSafe(page, skill);
   const typed = validateFields(skill.output_schema, coerce(skill, raw));
-  if (!typed.ok) throw new SkillRunError('OUTPUT_INVALID', typed.problems.join('; '));
+  if (!typed.ok) {
+    const problems = typed.problems.map((problem) =>
+      problem.replace(/^[a-z0-9_]+/, (name) => titleOf(skill.output_schema, name)),
+    );
+    throw new SkillRunError(
+      'OUTPUT_INVALID',
+      `The page showed a value of the wrong kind. ${problems.join('; ')}.`,
+    );
+  }
 
   const checks = skill.assertions.map((a) => evaluate(a, inputs, typed.values));
-  const failed = checks.filter((c) => !c.passed);
+  const failed = skill.assertions.filter((_, index) => !checks[index]?.passed);
   if (failed.length) {
     throw new SkillRunError(
       'ASSERTION_FAILED',
-      `Check failed: ${failed.map((c) => c.check).join('; ')}.`,
+      `The page may show the wrong record. ${failed.map((a) => explain(a, skill)).join(' ')}`,
     );
   }
   return {
@@ -128,7 +146,7 @@ function resolveUrl(path: string, origins: string[]): string {
 
 async function fill(
   page: SkillPagePort,
-  node: { id: string; locator: SkillLocator },
+  node: { locator: SkillLocator },
   value: string | number | boolean | undefined,
 ): Promise<void> {
   // An optional input that was not given leaves the control as it is.
@@ -137,7 +155,10 @@ async function fill(
     await page.fill(node.locator, value);
   } catch (error) {
     if (!(error instanceof UnsupportedControlError)) throw error;
-    throw new SkillRunError('UNSUPPORTED_OPERATION', `Step ${node.id}: ${error.message}`);
+    throw new SkillRunError(
+      'UNSUPPORTED_OPERATION',
+      `${describeLocator(node.locator, 'field')} could not be filled in. ${error.message}`,
+    );
   }
 }
 
@@ -173,21 +194,90 @@ async function requireOne(
   page: SkillPagePort,
   skill: SkillContract,
   locator: SkillLocator,
-  nodeId: string,
+  kind: 'field' | 'element',
+  entered: string[],
 ): Promise<void> {
   const found = await page.waitForAny([locator]);
   assertSafe(page, skill);
-  if (found === -1) throw await missing(page, nodeId);
+  if (found === -1) throw await missing(page, describeLocator(locator, kind), entered);
   const count = await page.count(locator);
-  if (count !== 1) {
-    throw new SkillRunError('SELECTOR_CHANGED', `Step ${nodeId} matches ${count} elements.`);
-  }
+  if (count !== 1) throw repeated(describeLocator(locator, kind), count);
 }
 
-async function missing(page: SkillPagePort, nodeId: string): Promise<SkillRunError> {
-  return (await page.hasPasswordField())
-    ? new SkillRunError('AUTH_REQUIRED', 'The site is asking for a sign-in.')
-    : new SkillRunError('SELECTOR_CHANGED', `Step ${nodeId} did not find its element.`);
+/** The page lacks something the skill needs. Says so without claiming that the record does not exist. */
+async function missing(
+  page: SkillPagePort,
+  what: string,
+  entered: string[],
+): Promise<SkillRunError> {
+  if (await page.hasPasswordField()) {
+    return new SkillRunError('AUTH_REQUIRED', 'The site is asking for a sign-in.');
+  }
+  const values = entered.map(quote).join(' and ');
+  const advice = !values
+    ? 'The page may have changed since this skill was made.'
+    : `Check that ${values} ${entered.length > 1 ? 'are' : 'is'} written exactly as on the website. ` +
+      'If the spelling is right, the page may have changed.';
+  return new SkillRunError(
+    'SELECTOR_CHANGED',
+    `The page showed no ${what}${values ? ` for ${values}` : ''}. ${advice}`,
+  );
+}
+
+const repeated = (what: string, count: number) =>
+  new SkillRunError(
+    'SELECTOR_CHANGED',
+    `The page showed ${what} ${count} times, so the skill can’t tell which one to use.`,
+  );
+
+/** Titles of the results the page does not show, such as: “Order number” or “Delivery status”. */
+async function missingResults(
+  page: SkillPagePort,
+  skill: SkillContract,
+  mapping: Record<string, SkillLocator>,
+): Promise<string> {
+  const absent: string[] = [];
+  for (const [name, locator] of Object.entries(mapping)) {
+    if ((await page.count(locator)) === 0) absent.push(name);
+  }
+  const required = absent.filter((name) => skill.output_schema.required.includes(name));
+  return (required.length ? required : absent)
+    .map((name) => titleOf(skill.output_schema, name))
+    .join(', ')
+    .replace(/, (?=[^,]*$)/, ' or ');
+}
+
+const MAX_QUOTED = 80;
+function quote(text: string): string {
+  const line = text.replace(/\s+/g, ' ').trim();
+  return `“${line.length > MAX_QUOTED ? `${line.slice(0, MAX_QUOTED - 1)}…` : line}”`;
+}
+
+const titleOf = (schema: ObjectSchema, name: string) =>
+  quote(schema.properties[name]?.title ?? name.replaceAll('_', ' '));
+
+/** Names an element in the page's own words. Test IDs and selectors mean nothing to a reader. */
+function describeLocator(locator: SkillLocator, kind: 'field' | 'element'): string {
+  if ('label' in locator) return `${quote(locator.label)} field`;
+  if (!('role' in locator)) return `${kind} that this skill needs`;
+  const { role, name } = locator;
+  return `${quote(name)} ${role === 'button' || role === 'link' ? role : kind}`;
+}
+
+function explain(assertion: SkillAssertion, skill: SkillContract): string {
+  const name = (value: SkillValue): string => {
+    if ('literal' in value) return quote(String(value.literal));
+    const [scope, field] = value.ref.split('.') as [string, string];
+    return scope === 'input'
+      ? `the ${titleOf(skill.input_schema, field)} that was entered`
+      : `${titleOf(skill.output_schema, field)} on the page`;
+  };
+  if (assertion.op === 'equal') {
+    return `${name(assertion.left)} is not the same as ${name(assertion.right)}.`;
+  }
+  return assertion.op === 'exists'
+    ? `${name(assertion.value)} is empty.`
+    : `${name(assertion.value)} is not one of the values this skill expects.`;
 }
 
 function resolveValue(value: SkillValue, inputs: FieldValues, output: FieldValues) {
