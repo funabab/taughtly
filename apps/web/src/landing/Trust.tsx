@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { cn } from '@taughtly/shared-ui';
 import type { ReactNode } from 'react';
 import { RECORDER_URL } from '../site';
+import { DeveloperMode, EnterCode, Limits, RightFolder, Unzip } from './drawings';
 import { Title } from './parts';
 
 /** How long each thing lives, as a share of the longest, which is 30 days. */
@@ -122,6 +123,7 @@ export function Contract() {
             must pass. Skills can only read for now. One that would save or change something on the
             website is refused.
           </p>
+          <Limits />
           <h3 className="mt-12 text-lg">What agents can call</h3>
           <dl className="mt-3">
             {TOOLS.map(({ name, does }) => (
@@ -179,6 +181,7 @@ export function Install() {
   const steps = [
     {
       title: 'Get the zip',
+      picture: <Unzip />,
       text: RECORDER_URL ? (
         <>
           <a href={RECORDER_URL} className="link">
@@ -192,6 +195,7 @@ export function Install() {
     },
     {
       title: 'Open extensions',
+      picture: <DeveloperMode />,
       text: (
         <>
           Type <code className="code">chrome://extensions</code> in the address bar and turn on
@@ -201,10 +205,12 @@ export function Install() {
     },
     {
       title: 'Load the folder',
-      text: 'Click Load unpacked and choose the folder. Then pin Taughtly Recorder.',
+      picture: <RightFolder />,
+      text: 'Click Load unpacked and choose the folder that holds manifest.json. Then pin Taughtly Recorder.',
     },
     {
       title: 'Connect it to Jira',
+      picture: <EnterCode />,
       text: 'In Jira, open Apps, then Taughtly, and get a code. You can record and copy steps without it.',
     },
   ];
@@ -220,10 +226,10 @@ export function Install() {
         </p>
       </div>
       <ol className="mt-14 grid lg:mt-20 lg:grid-cols-4">
-        {steps.map(({ title, text }, index) => (
+        {steps.map(({ title, text, picture }, index) => (
           <li
             key={title}
-            className="install-step relative max-lg:pb-9 max-lg:pl-12 lg:pt-10 lg:pr-8"
+            className="install-step relative max-lg:pb-12 max-lg:pl-12 lg:pt-10 lg:pr-8"
           >
             <span
               aria-hidden="true"
@@ -232,7 +238,8 @@ export function Install() {
                 index === steps.length - 1 ? 'size-6' : 'size-3',
               )}
             />
-            <h3 className="text-xl tracking-[-0.02em]">{title}</h3>
+            {picture}
+            <h3 className="mt-6 text-xl tracking-[-0.02em]">{title}</h3>
             <p className="mt-2 text-ink-soft">{text}</p>
           </li>
         ))}

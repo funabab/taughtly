@@ -10,7 +10,22 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { CAPTURE_LIMITS } from '@taughtly/contracts';
-import { Badge, Busy, Button, Card, cn, Field, Icon, inputClass, Mark } from '@taughtly/shared-ui';
+import {
+  Badge,
+  Bar,
+  Busy,
+  Button,
+  Card,
+  cn,
+  Dot,
+  Drawing,
+  Field,
+  Frame,
+  Icon,
+  inputClass,
+  Mark,
+  Path,
+} from '@taughtly/shared-ui';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { apiErrorCode, recorderApi, type StoredConnection } from '../../lib/api';
 import { MARK_PROBLEMS, stepText, toPlainText } from '../../lib/describe';
@@ -81,13 +96,35 @@ const NOTED = [
   { icon: Target02Icon, text: 'results you mark' },
 ];
 
+/** What the heading says: something done on a page becomes the next written step. */
+function WrittenDown() {
+  return (
+    <Drawing width={232} height={76}>
+      <Frame x={1} y={1} width={100} height={74} />
+      <Bar x={13} y={14} width={34} height={5} />
+      <Frame x={13} y={29} width={76} height={14} radius={3} />
+      <Bar x={53} y={52} width={36} height={13} solid />
+      <Path d="M89 58.5H156M156 8V58.5" />
+      <Dot x={156} y={12} />
+      <Bar x={172} y={9.5} width={58} height={5} />
+      <Dot x={156} y={35} />
+      <Bar x={172} y={32.5} width={42} height={5} />
+      <Dot x={156} y={58.5} kind="main" />
+      <Bar x={172} y={56} width={50} height={5} />
+    </Drawing>
+  );
+}
+
 /** Shown before anything is read. Chrome Web Store policy asks for this inside the product. */
 function Consent() {
   return (
     <main className="flex h-full flex-col">
       <div className="grow space-y-3 overflow-y-auto px-3 pt-6 pb-5">
         <div className="px-2 pb-2">
-          <Mark className="size-12" />
+          <div className="flex items-center justify-between gap-6">
+            <Mark className="size-12 shrink-0" />
+            <WrittenDown />
+          </div>
           <h1 className="title mt-5 text-[1.75rem]">Show a task once. Get it as written steps.</h1>
         </div>
         <Card className="p-4">
