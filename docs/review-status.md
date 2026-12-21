@@ -1,0 +1,16 @@
+# Review status register
+
+> Live status of the outside approval gates A01-A08 (SF-62). Part of the [Taughtly docs](README.md).
+
+Last updated: 21 December 2026. Nothing has been submitted for review yet. A submission is not an approval, so record only what has actually happened.
+
+| Gate | Owner | Status | Evidence or blocker | Next action |
+|---|---|---|---|---|
+| A01 Name | Product owner | Open | No trademark conflict found, but the official registers could not be searched. A company named Taughtly Ltd exists ([ADR 0003](adr/0003-product-name.md)). The owner accepts the name for the hackathon and will rename if needed. | Search the UK, US and EU registers before a commercial launch ([#18](https://github.com/funabab/taughtly/issues/18)) |
+| A02 Forge install | Engineering | In progress | Development version installed on the demo site and on `taughtly.atlassian.net`. Developer Space setup is incomplete. | Registry proof ([#8](https://github.com/funabab/taughtly/issues/8)); owner finishes the space ([#3](https://github.com/funabab/taughtly/issues/3)) |
+| A03 Rovo, MCP, A2A, graph | Engineering | In progress | The owner confirmed Rovo is visible on the demo site. No Taughtly skill has been called through it yet. | [#8](https://github.com/funabab/taughtly/issues/8), then [#13](https://github.com/funabab/taughtly/issues/13) and [#14](https://github.com/funabab/taughtly/issues/14) |
+| A04 Browser extension | Engineering, then product owner | In progress | No qualifying build yet. The owner has a Chrome Web Store developer account. | Build it ([#5](https://github.com/funabab/taughtly/issues/5)); submit ([#7](https://github.com/funabab/taughtly/issues/7)) |
+| A05 Marketplace | Product owner | Blocked | Needs a partner account and a qualifying build. The owner has a business email domain; account setup is deferred. | [#3](https://github.com/funabab/taughtly/issues/3), then [#9](https://github.com/funabab/taughtly/issues/9) |
+| A06 External sign-in | Engineering | Not started | Waits for the cloud browser proof. | [#19](https://github.com/funabab/taughtly/issues/19) |
+| A07 Cloudflare | Engineering | In progress | Wrangler has access to the development account. Browser Run allowances are unconfirmed. | [#10](https://github.com/funabab/taughtly/issues/10), then costs ([#17](https://github.com/funabab/taughtly/issues/17)) |
+| A08 Privacy and security | Engineering, then product owner | In progress | No policy text yet. It will need owner or legal review. | [#6](https://github.com/funabab/taughtly/issues/6) |
