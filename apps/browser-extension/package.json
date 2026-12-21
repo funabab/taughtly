@@ -9,6 +9,8 @@
     "dev": "wxt",
     "build": "wxt build",
     "zip": "wxt zip",
+    "zip:dev": "WXT_API_URL=https://taughtly-dev-runs.cskwasu2019.workers.dev wxt zip",
+    "zip:production": "WXT_API_URL=https://taughtly-api.cskwasu2019.workers.dev wxt zip",
     "typecheck": "wxt prepare && tsc"
   },
   "dependencies": {

@@ -86,6 +86,12 @@ export class BrowserSession extends DurableObject<Env> {
     await this.#close('alarm');
   }
 
+  /** Deletes what an old run may have left here. Its browser closed long ago. */
+  async forget(): Promise<void> {
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+  }
+
   async #execute(sessionId: string, skill: SkillContract, inputs: FieldValues) {
     const browser = await connect(this.env.BROWSER, sessionId);
     try {

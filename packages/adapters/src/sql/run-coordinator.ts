@@ -43,6 +43,8 @@ const NEW_ID = 'lower(hex(randomblob(16)))';
 const OWNED = "tenant_id = ?1 AND id = ?2 AND fence = ?3 AND status = 'running'";
 const HAS_UNRESOLVED = `EXISTS (SELECT 1 FROM run_effects e WHERE e.tenant_id = runs.tenant_id
   AND e.run_id = runs.id AND e.status IN ('claimed', 'unknown'))`;
+/** A run with an unresolved write is not finished: its record keeps the resource closed. */
+const DELETABLE = `status IN ${TERMINAL} AND NOT ${HAS_UNRESOLVED}`;
 
 /**
  * Run state on any SQLite-compatible database. Every method is one transaction whose statements are
@@ -408,6 +410,47 @@ export class SqlRunCoordinator implements RunCoordinatorPort {
       { sql: `UPDATE runs SET updated_at = ${NOW} WHERE updated_at = 0`, params: [] },
     ]);
     return { requeued: requeued?.length ?? 0, expired: expired?.length ?? 0 };
+  }
+
+  async runsAhead(ref: RunRef): Promise<number> {
+    const [rows] = await this.#db.batch([
+      {
+        sql: `SELECT COUNT(*) AS ahead FROM runs o, runs r WHERE r.tenant_id = ?1 AND r.id = ?2
+          AND o.status IN ('queued', 'running') AND (o.created_at, o.id) < (r.created_at, r.id)`,
+        params: [ref.tenantId, ref.runId],
+      },
+    ]);
+    return Number(rows?.[0]?.ahead ?? 0);
+  }
+
+  async finishedBefore(ageMs: number, limit: number): Promise<RunRef[]> {
+    const [rows] = await this.#db.batch([
+      {
+        // A finished run never changes again, so updated_at is when it finished.
+        sql: `SELECT tenant_id, id FROM runs WHERE ${DELETABLE} AND updated_at <= ${NOW} - ?1
+          ORDER BY updated_at LIMIT ?2`,
+        params: [ageMs, limit],
+      },
+    ]);
+    return (rows ?? []).map((row) => ({ tenantId: String(row.tenant_id), runId: String(row.id) }));
+  }
+
+  async deleteFinished(refs: RunRef[]): Promise<number> {
+    if (!refs.length) return 0;
+    const params = [JSON.stringify(refs.map((ref) => [ref.tenantId, ref.runId]))];
+    const chosen = `SELECT tenant_id, id FROM runs WHERE (tenant_id, id) IN
+      (SELECT value ->> 0, value ->> 1 FROM json_each(?1)) AND ${DELETABLE}`;
+    // The run row goes last, because the other statements look it up.
+    const results = await this.#db.batch([
+      ...['run_events', 'run_outbox', 'resource_locks', 'browser_usage', 'run_effects'].map(
+        (table) => ({
+          sql: `DELETE FROM ${table} WHERE (tenant_id, run_id) IN (${chosen})`,
+          params,
+        }),
+      ),
+      { sql: `DELETE FROM runs WHERE (tenant_id, id) IN (${chosen}) RETURNING id`, params },
+    ]);
+    return results.at(-1)?.length ?? 0;
   }
 
   async pendingOutbox(limit: number): Promise<OutboxMessage[]> {

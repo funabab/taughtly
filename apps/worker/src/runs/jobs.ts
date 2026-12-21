@@ -1,12 +1,14 @@
 import { D1SqlDatabase } from '@taughtly/adapters/cloudflare';
 import { SqlRunCoordinator } from '@taughtly/adapters/sql';
-import type { OutboxMessage, RunCoordinatorPort, RunRecord } from '@taughtly/contracts';
-import { processRun, type RunOutcome } from '@taughtly/execution-engine';
+import type { OutboxMessage, RunCoordinatorPort, RunRecord, RunRef } from '@taughtly/contracts';
+import { processRun, purgeRuns, type RunOutcome } from '@taughtly/execution-engine';
 import type { RunPayload } from './api.js';
 import { MAX_SESSION_MS } from './browser-session.js';
 
 const TIMEOUT_MS = MAX_SESSION_MS + 15_000;
 const LEASE_MS = TIMEOUT_MS + 30_000;
+/** Workers Free opens one new browser every 20 seconds. */
+const START_INTERVAL_MS = 20_000;
 
 export async function flushOutbox(env: Env, coordinator: RunCoordinatorPort): Promise<void> {
   const messages = await coordinator.pendingOutbox(20);
@@ -32,6 +34,7 @@ export async function consumeRuns(batch: MessageBatch<OutboxMessage>, env: Env):
         owner: message.id,
         leaseMs: LEASE_MS,
         timeoutMs: TIMEOUT_MS,
+        startIntervalMs: START_INTERVAL_MS,
       },
     );
     if (result.kind === 'done') message.ack();
@@ -46,10 +49,21 @@ export async function recoverRuns(env: Env): Promise<void> {
   await flushOutbox(env, coordinator);
 }
 
+/** Every hour: delete runs that finished 30 days ago. */
+export async function purgeFinishedRuns(env: Env): Promise<void> {
+  const deleted = await purgeRuns(new SqlRunCoordinator(new D1SqlDatabase(env.DB)), (ref) =>
+    sessionOf(env, ref).forget(),
+  );
+  console.log(JSON.stringify({ event: 'runs_purged', deleted }));
+}
+
+const sessionOf = (env: Env, { tenantId, runId }: RunRef) =>
+  env.BROWSER_SESSION.getByName(`${tenantId}:${runId}`);
+
 async function execute(env: Env, run: RunRecord, signal: AbortSignal): Promise<RunOutcome> {
   const { skill, inputs } = run.payload as RunPayload;
   const ref = { tenantId: run.tenantId, runId: run.runId };
-  const session = env.BROWSER_SESSION.getByName(`${run.tenantId}:${run.runId}`);
+  const session = sessionOf(env, ref);
   let outcome: Awaited<ReturnType<typeof session.runSkill>>;
   try {
     const stopped = new Promise<never>((_, reject) => {
