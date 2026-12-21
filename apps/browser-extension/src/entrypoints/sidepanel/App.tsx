@@ -30,11 +30,11 @@ export function App() {
       {!live && (
         <header className="flex items-center gap-2.5 border-b border-line px-4 py-2.5">
           <Mark className="size-7 shrink-0" />
-          <h1 className="grow font-bold">Taughtly Recorder</h1>
+          <h1 className="grow font-bold whitespace-nowrap">Taughtly Recorder</h1>
           {!connecting && (
             <Button
               tone="quiet"
-              className="-mr-2 min-h-8 max-w-44 px-2"
+              className="-mr-2 min-h-8 min-w-0 max-w-44 px-2"
               onClick={() => setConnecting(true)}
             >
               <span className="truncate">{active ? active.site : 'Connect to Jira'}</span>

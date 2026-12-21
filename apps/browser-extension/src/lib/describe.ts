@@ -34,7 +34,8 @@ const KIND: Record<string, string> = {
 
 function subject(target: CaptureTarget): { name: string; kind: string } {
   const kind = KIND[target.role ?? ''] ?? 'item';
-  return { name: target.name ?? target.fieldName ?? target.testId ?? `Unnamed ${kind}`, kind };
+  const name = target.name ?? target.fieldName ?? target.testId;
+  return name ? { name, kind } : { name: `unnamed ${kind}`, kind: '' };
 }
 
 export interface StepText {
@@ -53,13 +54,9 @@ export function stepText(event: CaptureEvent): StepText {
     }
     case 'click': {
       const { name, kind } = subject(event.target);
-      const detail =
-        event.opens === 'new-tab'
-          ? `${kind}, opens a new tab`
-          : event.opens === 'download'
-            ? `${kind}, starts a download`
-            : kind;
-      return { verb: 'Click', object: name, detail };
+      const effect = { 'new-tab': '(opens a new tab)', download: '(starts a download)' };
+      const detail = [kind, event.opens && effect[event.opens]].filter(Boolean).join(' ');
+      return { verb: 'Click', object: name, ...(detail && { detail }) };
     }
     case 'input':
       return { verb: 'Type in', object: subject(event.target).name };

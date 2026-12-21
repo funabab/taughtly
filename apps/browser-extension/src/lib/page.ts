@@ -161,18 +161,22 @@ function roleOf(element: Element): string | undefined {
   return TAG_ROLES[element.localName];
 }
 
+const SECTIONS = 'fieldset,dialog,[role=dialog],section,form,nav,aside,[role=region]';
+
+/** The nearest section that has a name: a plain form inside a titled section says nothing itself. */
 function sectionOf(element: Element): string | undefined {
-  const section = closest(
-    element.parentElement ?? element,
-    'fieldset,dialog,[role=dialog],section,form,nav,aside,[role=region]',
-  );
-  if (!section) return undefined;
-  const labelledBy = section.getAttribute('aria-labelledby');
-  const text =
-    section.getAttribute('aria-label') ||
-    (labelledBy && byIds(section, labelledBy)) ||
-    section.querySelector('legend,h1,h2,h3,h4')?.textContent;
-  return text ? redactText(text, 120) || undefined : undefined;
+  let section = element.parentElement && closest(element.parentElement, SECTIONS);
+  while (section) {
+    const labelledBy = section.getAttribute('aria-labelledby');
+    const text =
+      section.getAttribute('aria-label') ||
+      (labelledBy && byIds(section, labelledBy)) ||
+      section.querySelector('legend,h1,h2,h3,h4')?.textContent;
+    const name = text ? redactText(text, 120) : '';
+    if (name) return name;
+    section = section.parentElement && closest(section.parentElement, SECTIONS);
+  }
+  return undefined;
 }
 
 export function describeTarget(element: Element): CaptureTarget {

@@ -145,6 +145,8 @@ test('pairs, records, reviews and sends one demonstration', async () => {
   const { recording } = await forge.capture.get({ captureId: summary.captureId });
   expect(recording.title).toBe('Look up an order');
   expect(recording.origins).toEqual([SHOP]);
+  // The form has no name of its own, so the step carries the name of the section around it.
+  expect(recording.events[3]).toMatchObject({ target: { within: 'Order search' } });
   expect(outline(recording.events)).toEqual([
     'navigate /orders',
     'input Order number = A-1042',

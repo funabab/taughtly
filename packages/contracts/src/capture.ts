@@ -12,9 +12,15 @@ export const CAPTURE_LIMITS = {
   retentionDays: 7,
 } as const;
 
+/** Scheme, host and port only, such as `https://shop.example`. */
+const captureOriginSchema = z
+  .url({ protocol: /^https?$/ })
+  .regex(/^https?:\/\/[^/?#@\s]+$/, 'Must be an exact origin, without a path')
+  .max(300);
+
 /** An address with query values and the fragment removed. Parameter names stay, as in `/orders?status`. */
 export const capturePageSchema = z.strictObject({
-  origin: z.url({ protocol: /^https?$/ }).max(300),
+  origin: captureOriginSchema,
   path: z.string().max(600),
 });
 
@@ -114,10 +120,7 @@ export const captureRecordingSchema = z
     startedAt: z.iso.datetime(),
     endedAt: z.iso.datetime(),
     /** The sites the person approved for this recording. */
-    origins: z
-      .array(z.url({ protocol: /^https?$/ }).max(300))
-      .min(1)
-      .max(CAPTURE_LIMITS.origins),
+    origins: z.array(captureOriginSchema).min(1).max(CAPTURE_LIMITS.origins),
     events: z.array(captureEventSchema).min(1).max(CAPTURE_LIMITS.events),
     recorder: z.strictObject({ version: z.string().max(20) }),
   })

@@ -87,10 +87,12 @@ function Step({
   return (
     <div className={cn('rounded-md py-2 pr-1', isResult && 'bg-wash ring-2 ring-ink ring-inset')}>
       <div className="flex items-start">
-        <span className="w-10 shrink-0 pr-2.5 text-right text-ink-soft tabular-nums">{number}</span>
+        <span className="w-10 shrink-0 pr-2 pl-1 text-right text-ink-soft tabular-nums">
+          {number}
+        </span>
         <div className="min-w-0 grow">
           <p className="wrap-anywhere">
-            {verb} {object && <strong className="font-bold">{object}</strong>}
+            {verb} {object && <bdi className="font-bold">{object}</bdi>}
             {detail && <span className="text-ink-soft"> {detail}</span>}
           </p>
           {'value' in event && (

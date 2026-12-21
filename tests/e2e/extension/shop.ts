@@ -40,14 +40,14 @@ const PAGES: Record<string, () => string> = {
     layout(
       'Orders',
       `<h1>Find an order</h1>
-      <form action="/order">
+      <section aria-label="Order search"><form action="/order">
         <label for="number">Order number</label><input type="text" id="number" name="number">
         <label for="region">Region</label>
         <select id="region" name="region"><option>Europe</option><option>Americas</option></select>
         <p><label><input type="checkbox" name="archived"> Include archived orders</label></p>
         <input type="hidden" name="csrf" value="${SECRETS.queryToken}">
         <button>Find order</button>
-      </form>`,
+      </form></section>`,
     ),
   '/account': () =>
     layout(
