@@ -1,4 +1,4 @@
-import type { SkillRecord } from '@taughtly/skill-schema';
+import type { RegisteredSkill } from '@taughtly/skill-schema';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { messageOf, registry } from './api.js';
@@ -124,7 +124,7 @@ export function SkillForm({
   onSaved,
   onCancel,
 }: {
-  onSaved: (skill: SkillRecord) => void;
+  onSaved: (skill: RegisteredSkill) => void;
   onCancel: () => void;
 }) {
   const nextKey = useRef(1);
@@ -623,7 +623,7 @@ function StepFields({
                   onChange({ inputKey: target.value ? Number(target.value) : undefined })
                 }
               >
-                <option value="">Same text every time</option>
+                <option value="">Fixed text</option>
                 {inputOptions}
               </select>
             )}

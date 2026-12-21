@@ -1,9 +1,9 @@
 import type { AgentCall, NewSkillContract, RegistryStore } from '@taughtly/contracts';
-import type { SkillRecord } from '@taughtly/skill-schema';
+import type { RegisteredSkill } from '@taughtly/skill-schema';
 
 /** In-memory stand-in for Forge storage, for unit tests only. */
 export function createMemoryStore() {
-  const records = new Map<string, SkillRecord>();
+  const records = new Map<string, RegisteredSkill>();
   const calls: AgentCall[] = [];
   const store: RegistryStore = {
     get: async (id) => records.get(id),

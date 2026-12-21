@@ -1,6 +1,6 @@
 import { rovo } from '@forge/bridge';
 import type { AgentCall } from '@taughtly/contracts';
-import type { SkillRecord } from '@taughtly/skill-schema';
+import type { RegisteredSkill } from '@taughtly/skill-schema';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { messageOf, registry } from './api.js';
@@ -10,7 +10,7 @@ import { SkillForm } from './skill-form.js';
 
 interface Library {
   accountId: string;
-  skills: SkillRecord[];
+  skills: RegisteredSkill[];
 }
 
 export function App() {
@@ -20,7 +20,7 @@ export function App() {
   const [error, setError] = useState<{ title: string; message: string }>();
   const [notice, setNotice] = useState('');
   const [rovoEnabled, setRovoEnabled] = useState(false);
-  const [toDelete, setToDelete] = useState<SkillRecord>();
+  const [toDelete, setToDelete] = useState<RegisteredSkill>();
   const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
@@ -45,7 +45,7 @@ export function App() {
       );
   }
 
-  async function confirmDelete(skill: SkillRecord) {
+  async function confirmDelete(skill: RegisteredSkill) {
     setDeleting(true);
     try {
       await registry.remove(skill);

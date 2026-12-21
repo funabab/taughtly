@@ -1,7 +1,7 @@
-import type { SkillRecord } from '@taughtly/skill-schema';
+import type { RegisteredSkill } from '@taughtly/skill-schema';
 
 export interface RankedSkill {
-  record: SkillRecord;
+  record: RegisteredSkill;
   score: number;
   reason: string;
 }
@@ -21,7 +21,7 @@ function words(value: string): string[] {
 }
 
 /** Ranks by shared words, with the name counting double. An empty query lists everything. */
-export function rankSkills(records: SkillRecord[], query: string): RankedSkill[] {
+export function rankSkills(records: RegisteredSkill[], query: string): RankedSkill[] {
   const terms = [...new Set(words(query))];
   if (terms.length === 0) {
     return records.map((record) => ({ record, score: 0, reason: 'Available to this person' }));

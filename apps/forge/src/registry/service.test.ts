@@ -1,4 +1,4 @@
-import { contractHash, type SkillRecord } from '@taughtly/skill-schema';
+import { contractHash, type RegisteredSkill } from '@taughtly/skill-schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   createMemoryStore,
@@ -14,7 +14,7 @@ const code = (value: string) =>
 
 let memory: ReturnType<typeof createMemoryStore>;
 let registry: Registry;
-let order: SkillRecord;
+let order: RegisteredSkill;
 
 beforeEach(async () => {
   memory = createMemoryStore();

@@ -5,7 +5,7 @@ import type {
   RegistryError,
   RegistryResult,
 } from '@taughtly/contracts';
-import type { SkillRecord } from '@taughtly/skill-schema';
+import type { RegisteredSkill } from '@taughtly/skill-schema';
 
 export class RegistryRequestError extends Error {
   constructor(readonly detail: RegistryError) {
@@ -20,15 +20,15 @@ async function call<T>(name: string, payload?: Record<string, unknown>): Promise
   return result.data;
 }
 
-const revisionOf = ({ contract, revision }: SkillRecord) => ({
+const revisionOf = ({ contract, revision }: RegisteredSkill) => ({
   skillId: contract.skill_id,
   expectedRevision: revision,
 });
 
 export const registry = {
-  list: () => call<{ accountId: string; skills: SkillRecord[] }>('skills.list'),
-  create: (contract: NewSkillContract) => call<SkillRecord>('skills.create', { contract }),
-  remove: (skill: SkillRecord) => call<void>('skills.delete', revisionOf(skill)),
+  list: () => call<{ accountId: string; skills: RegisteredSkill[] }>('skills.list'),
+  create: (contract: NewSkillContract) => call<RegisteredSkill>('skills.create', { contract }),
+  remove: (skill: RegisteredSkill) => call<void>('skills.delete', revisionOf(skill)),
   agentCalls: () => call<AgentCall[]>('agentCalls.list'),
 };
 

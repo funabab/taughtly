@@ -1,5 +1,5 @@
 import type { AgentCall, AgentTool } from '@taughtly/contracts';
-import type { SkillRecord } from '@taughtly/skill-schema';
+import type { RegisteredSkill } from '@taughtly/skill-schema';
 import { MessageSquare, Plus, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button, IconButton, Lozenge } from './components.js';
@@ -63,11 +63,11 @@ export function SkillTable({
   onTry,
   onDelete,
 }: {
-  skills: SkillRecord[];
+  skills: RegisteredSkill[];
   accountId: string;
   rovoEnabled: boolean;
-  onTry: (skill: SkillRecord) => void;
-  onDelete: (skill: SkillRecord) => void;
+  onTry: (skill: RegisteredSkill) => void;
+  onDelete: (skill: RegisteredSkill) => void;
 }) {
   return (
     <Table label="Skills" columns={['Skill', 'Inputs', 'Status', 'Updated', 'Actions']}>

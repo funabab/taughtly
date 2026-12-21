@@ -18,7 +18,7 @@ export const skillTestSchema = z.discriminatedUnion('status', [
 ]);
 
 /** What the registry stores around a contract: who owns it, whether it is public, and its test. */
-export const skillRecordSchema = z.strictObject({
+export const registeredSkillSchema = z.strictObject({
   contract: skillContractSchema,
   /** `contractHash(contract)`, calculated when the version was saved. */
   contractHash: sha256,
@@ -31,6 +31,6 @@ export const skillRecordSchema = z.strictObject({
   updatedAt: z.iso.datetime(),
 });
 
-export type SkillRecord = z.infer<typeof skillRecordSchema>;
+export type RegisteredSkill = z.infer<typeof registeredSkillSchema>;
 export type SkillStatus = z.infer<typeof skillStatusSchema>;
 export type SkillTest = z.infer<typeof skillTestSchema>;

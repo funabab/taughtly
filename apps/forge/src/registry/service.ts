@@ -5,16 +5,16 @@ import {
   type RegistryActor,
   type RegistryError,
   type RegistryResult,
+  type RegistrySkillSummary,
   type RegistryStore,
   type SkillDetailsData,
   type SkillFieldSummary,
-  type SkillSummary,
   skillRevisionInputSchema,
 } from '@taughtly/contracts';
 import {
   contractHash,
   type ObjectSchema,
-  type SkillRecord,
+  type RegisteredSkill,
   skillContractSchema,
   validateFields,
 } from '@taughtly/skill-schema';
@@ -56,7 +56,7 @@ const describeFields = ({ properties, required }: ObjectSchema): SkillFieldSumma
     ...(field.description ? { description: field.description } : {}),
   }));
 
-function summarize({ contract, status, test }: SkillRecord): SkillSummary {
+function summarize({ contract, status, test }: RegisteredSkill): RegistrySkillSummary {
   return {
     skillId: contract.skill_id,
     versionId: contract.version_id,
@@ -97,7 +97,7 @@ function parseInputs(raw: unknown): Record<string, unknown> {
 }
 
 export function createRegistry(store: RegistryStore, now = () => new Date()) {
-  async function visibleTo(actor: RegistryActor): Promise<SkillRecord[]> {
+  async function visibleTo(actor: RegistryActor): Promise<RegisteredSkill[]> {
     const [owned, shared] = await Promise.all([
       store.listOwnedBy(actor.accountId),
       store.listPublished(),
@@ -107,7 +107,7 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
   }
 
   // Reads the record itself rather than an index, so access never depends on a stale index.
-  async function getVisible(actor: RegistryActor, skillId: unknown): Promise<SkillRecord> {
+  async function getVisible(actor: RegistryActor, skillId: unknown): Promise<RegisteredSkill> {
     const id = text(skillId, 64);
     const record = id ? await store.get(id) : undefined;
     if (!record) throw notFound();
@@ -131,7 +131,7 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
   return {
     list: visibleTo,
 
-    async create(actor: RegistryActor, input: unknown): Promise<SkillRecord> {
+    async create(actor: RegistryActor, input: unknown): Promise<RegisteredSkill> {
       const { contract: draft } = createSkillInputSchema.parse(input);
       const parsed = skillContractSchema.safeParse({
         ...draft,
@@ -167,7 +167,7 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
         });
       }
       const at = now().toISOString();
-      const record: SkillRecord = {
+      const record: RegisteredSkill = {
         contract,
         contractHash: await contractHash(contract),
         ownerAccountId: actor.accountId,
@@ -182,7 +182,7 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
     },
 
     /** Publishing needs a passed test of this exact contract (Q19). Nothing can record one yet. */
-    async publish(actor: RegistryActor, input: unknown): Promise<SkillRecord> {
+    async publish(actor: RegistryActor, input: unknown): Promise<RegisteredSkill> {
       const { skillId, expectedRevision } = skillRevisionInputSchema.parse(input);
       const record = await getOwned(actor, skillId, expectedRevision);
       if (record.test.status !== 'passed' || record.test.contractHash !== record.contractHash) {
@@ -192,7 +192,7 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
           nextAction: 'Test the current version, then publish it.',
         });
       }
-      const next: SkillRecord = {
+      const next: RegisteredSkill = {
         ...record,
         status: 'published',
         revision: record.revision + 1,

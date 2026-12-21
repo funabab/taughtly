@@ -1,4 +1,4 @@
-import type { SkillContract, SkillRecord } from '@taughtly/skill-schema';
+import type { RegisteredSkill, SkillContract } from '@taughtly/skill-schema';
 import { z } from 'zod';
 
 /** Stable codes from docs/execution.md, section 8.4, that the registry can return today. */
@@ -52,7 +52,7 @@ export interface SkillFieldSummary {
   description?: string;
 }
 
-export interface SkillSummary {
+export interface RegistrySkillSummary {
   skillId: string;
   versionId: string;
   name: string;
@@ -61,13 +61,13 @@ export interface SkillSummary {
   sites: string[];
   inputs: SkillFieldSummary[];
   results: SkillFieldSummary[];
-  status: SkillRecord['status'];
-  testStatus: SkillRecord['test']['status'];
+  status: RegisteredSkill['status'];
+  testStatus: RegisteredSkill['test']['status'];
   /** False while no runner is connected. An agent must not promise a run. */
   canRun: boolean;
 }
 
-export interface SkillMatch extends SkillSummary {
+export interface SkillMatch extends RegistrySkillSummary {
   matchReason: string;
 }
 
@@ -78,7 +78,7 @@ export interface DiscoverSkillsData {
   message: string;
 }
 
-export interface SkillDetailsData extends SkillSummary {
+export interface SkillDetailsData extends RegistrySkillSummary {
   contractHash: string;
   ownedByCaller: boolean;
   updatedAt: string;
@@ -99,12 +99,12 @@ export interface AgentCall {
 
 /** Storage port. Every implementation is already scoped to one tenant. */
 export interface RegistryStore {
-  get(skillId: string): Promise<SkillRecord | undefined>;
-  listOwnedBy(accountId: string): Promise<SkillRecord[]>;
-  listPublished(): Promise<SkillRecord[]>;
-  insert(record: SkillRecord): Promise<void>;
+  get(skillId: string): Promise<RegisteredSkill | undefined>;
+  listOwnedBy(accountId: string): Promise<RegisteredSkill[]>;
+  listPublished(): Promise<RegisteredSkill[]>;
+  insert(record: RegisteredSkill): Promise<void>;
   /** Resolves to false when the stored revision is no longer `expectedRevision`. */
-  replace(record: SkillRecord, expectedRevision: number): Promise<boolean>;
+  replace(record: RegisteredSkill, expectedRevision: number): Promise<boolean>;
   remove(skillId: string, expectedRevision: number): Promise<boolean>;
   recordAgentCall(call: AgentCall): Promise<void>;
   listAgentCalls(accountId: string): Promise<AgentCall[]>;

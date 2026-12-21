@@ -1,6 +1,6 @@
 import { Filter, FilterConditions, kvs, Sort } from '@forge/kvs';
 import type { AgentCall, RegistryStore } from '@taughtly/contracts';
-import { type SkillRecord, skillRecordSchema } from '@taughtly/skill-schema';
+import { type RegisteredSkill, registeredSkillSchema } from '@taughtly/skill-schema';
 
 const SKILL = 'skill';
 const AGENT_CALL = 'agent-call';
@@ -14,10 +14,10 @@ interface SkillRow {
   status: string;
   updatedAt: string;
   revision: number;
-  record: SkillRecord;
+  record: RegisteredSkill;
 }
 
-const toRow = (record: SkillRecord): SkillRow => ({
+const toRow = (record: RegisteredSkill): SkillRow => ({
   ownerAccountId: record.ownerAccountId,
   status: record.status,
   updatedAt: record.updatedAt,
@@ -25,8 +25,8 @@ const toRow = (record: SkillRecord): SkillRow => ({
   record,
 });
 
-async function listBy(index: 'by-owner' | 'by-status', value: string): Promise<SkillRecord[]> {
-  const records: SkillRecord[] = [];
+async function listBy(index: 'by-owner' | 'by-status', value: string): Promise<RegisteredSkill[]> {
+  const records: RegisteredSkill[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < MAX_PAGES; page++) {
     const query = kvs
@@ -38,7 +38,7 @@ async function listBy(index: 'by-owner' | 'by-status', value: string): Promise<S
     const { results, nextCursor } = await (cursor ? query.cursor(cursor) : query).getMany();
     for (const { key, value } of results) {
       // One record saved by an older schema must not take the whole library down.
-      const parsed = skillRecordSchema.safeParse(value.record);
+      const parsed = registeredSkillSchema.safeParse(value.record);
       if (parsed.success) records.push(parsed.data);
       else console.warn(JSON.stringify({ event: 'registry.unreadable_record', skillId: key }));
     }
@@ -48,9 +48,9 @@ async function listBy(index: 'by-owner' | 'by-status', value: string): Promise<S
   return records;
 }
 
-async function get(skillId: string): Promise<SkillRecord | undefined> {
+async function get(skillId: string): Promise<RegisteredSkill | undefined> {
   const row = await kvs.entity<SkillRow>(SKILL).get(skillId);
-  return row ? skillRecordSchema.parse(row.record) : undefined;
+  return row ? registeredSkillSchema.parse(row.record) : undefined;
 }
 
 const atRevision = (revision: number) =>
