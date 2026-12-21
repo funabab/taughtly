@@ -373,6 +373,31 @@ export function describeProblems(
           detail: event?.type === 'gap' ? gapDetails[event.reason] : message,
         });
         break;
+      case 'confirm_input':
+      case 'multiple_samples':
+        other.push({
+          title: `Does “${label}” change each time?`,
+          detail: 'The skill would ask for it on every run.',
+        });
+        break;
+      case 'confirm_constant':
+        other.push({
+          title: `Is “${label}” always the same?`,
+          detail: 'The skill would use your recorded choice on every run.',
+        });
+        break;
+      case 'confirm_effect':
+        other.push({
+          title: `Does “${label}” only read data?`,
+          detail: 'Skills can’t create, change or delete anything.',
+        });
+        break;
+      case 'confirm_page':
+        other.push({
+          title: 'Does the page open without its search values?',
+          detail: 'The recorder removes the values after “?” from every address.',
+        });
+        break;
       default:
         other.push({ title: label ? `“${label}”` : 'To confirm', detail: message });
     }

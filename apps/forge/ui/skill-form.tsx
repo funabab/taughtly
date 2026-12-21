@@ -128,19 +128,21 @@ function LocatorFields({
         </Field>
       )}
       {value.within !== undefined && canUseSection(value.by) && (
-        <Field
-          label="Inside section"
-          hint="Optional. The heading or name around it, if the page has several like it."
-        >
-          {(control) => (
-            <input
-              {...control}
-              value={value.within}
-              maxLength={200}
-              onChange={(event) => onChange({ ...value, within: event.target.value })}
-            />
-          )}
-        </Field>
+        <div className="sm:col-start-2">
+          <Field
+            label="Inside section"
+            hint="Optional. The heading or name around it, if the page has several like it."
+          >
+            {(control) => (
+              <input
+                {...control}
+                value={value.within}
+                maxLength={200}
+                onChange={(event) => onChange({ ...value, within: event.target.value })}
+              />
+            )}
+          </Field>
+        </div>
       )}
     </div>
   );
