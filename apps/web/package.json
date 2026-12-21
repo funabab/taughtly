@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite dev --port 3000",
     "build": "vite build",
+    "deploy:production": "pnpm --filter @taughtly/browser-extension zip:production && cp ../browser-extension/.output/taughtly-recorder-$(node -p \"require('../browser-extension/package.json').version\")-chrome.zip public/taughtly-recorder.zip && vite build && cf deploy --prebuilt",
     "typecheck": "tsc"
   },
   "dependencies": {
