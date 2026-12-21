@@ -655,12 +655,7 @@ test('a click and its following submit compile to one step', () => {
   };
 
   const result = draftOf(recording);
-  expect(result.draft.nodes.map((n) => n.op)).toEqual([
-    'navigate',
-    'fill',
-    'click',
-    'extract',
-  ]);
+  expect(result.draft.nodes.map((n) => n.op)).toEqual(['navigate', 'fill', 'click', 'extract']);
   expect(result.draft.nodes[2]).toEqual({
     id: 's3',
     op: 'click',
@@ -728,7 +723,24 @@ test('repeated controls keep the section they were recorded in', () => {
   expect(stable.draft.nodes[2]).toMatchObject({
     locator: { role: 'button', name: 'Open', within: 'Open orders' },
   });
-  expect(questionKinds(stable)).not.toContain('confirm_locator');
+  const doubted = (result: CompileResult) =>
+    result.questions.filter((q) => q.kind === 'confirm_locator').map((q) => q.eventId);
+  expect(doubted(stable)).not.toContain(uuid(311));
   // This section exists only for the order that was recorded.
-  expect(questionKinds(compile('Order A-1042'))).toContain('confirm_locator');
+  expect(doubted(compile('Order A-1042'))).toContain(uuid(311));
+});
+
+test('a plain result is found by its id, and its lookup is always confirmed', () => {
+  const compile = (target: object) =>
+    draftOf({
+      ...orderLookup,
+      events: [...orderLookup.events.slice(0, 3), { ...orderLookup.events[3], target }],
+    });
+  // The recorder names a plain value after the heading beside it, which the page does not.
+  const plain = { tag: 'dd', role: 'definition', name: 'Delivery status' };
+  const withId = compile({ ...plain, id: 'status' });
+  expect(withId.draft.nodes[3]).toMatchObject({ mapping: { delivery_status: { css: '#status' } } });
+  expect(questionKinds(withId)).toContain('confirm_locator');
+  expect(questionKinds(compile(plain))).toContain('confirm_locator');
+  expect(questionKinds(compile({ ...plain, testId: 's' }))).not.toContain('confirm_locator');
 });

@@ -40,7 +40,8 @@ export const registry = {
   checkRun: (runId: string) => call<SkillRunReport>('runs.check', { runId }),
   addResult: (runId: string, issueKey: string) =>
     call<{ issueKey: string }>('runs.addResult', { runId, issueKey }),
-  compile: (recording: CaptureRecording) => call<CompileResult>('recordings.compile', { recording }),
+  compile: (recording: CaptureRecording) =>
+    call<CompileResult>('recordings.compile', { recording }),
   agentCalls: () => call<AgentCall[]>('agentCalls.list'),
 };
 

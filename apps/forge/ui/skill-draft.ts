@@ -168,9 +168,7 @@ export function toContract(
     if (action === 'navigate') {
       const page = path.trim();
       const onOtherSite =
-        page.startsWith('https://') &&
-        URL.canParse(page) &&
-        origins.includes(new URL(page).origin);
+        page.startsWith('https://') && URL.canParse(page) && origins.includes(new URL(page).origin);
       if (!onOtherSite && !/^\/(?!\/)/.test(page)) {
         errors[`step-${key}-path`] = 'Enter a path that starts with one /, such as /orders.';
       }

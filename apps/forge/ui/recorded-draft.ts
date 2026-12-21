@@ -1,6 +1,6 @@
 import type { CaptureEvent, CaptureRecording, GapReason } from '@taughtly/contracts';
-import type { SkillLocator } from '@taughtly/skill-schema';
 import type { CompileResult, CompilerQuestion } from '@taughtly/skill-compiler';
+import type { SkillLocator } from '@taughtly/skill-schema';
 import {
   type LocatorDraft,
   newInput,
@@ -105,7 +105,8 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
     step.locator = toLocatorDraft(node.locator);
     if (node.op === 'click') step.effect = node.declared_effect;
     else if ('ref' in node.value) step.inputKey = inputKeys.get(node.value.ref.split('.')[1] ?? '');
-    else if (typeof node.value.literal === 'boolean') step.fixed = node.value.literal ? 'on' : 'off';
+    else if (typeof node.value.literal === 'boolean')
+      step.fixed = node.value.literal ? 'on' : 'off';
     else step.text = String(node.value.literal);
   });
   if (steps[0]?.action !== 'navigate') {
@@ -347,7 +348,8 @@ export function describeProblems(
       case 'unresolvable_locator':
         (event?.type === 'result' ? blocking : other).push({
           title: `“${label}” couldn’t be identified`,
-          detail: 'The page gives this element no name. Record the task again with another element.',
+          detail:
+            'The page gives this element no name. Record the task again with another element.',
         });
         break;
       case 'malformed_recording':

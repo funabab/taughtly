@@ -27,7 +27,11 @@ export function buildExtension(apiUrl: string): string {
  * driven through Chrome's debugging protocol. Chrome's own permission prompt cannot be pressed by a
  * test, so the site is allowed beforehand on chrome://extensions, the same grant a person can make.
  */
-export async function launchWithExtension(path: string, allow: readonly string[]) {
+export async function launchWithExtension(
+  path: string,
+  allow: readonly string[],
+  args: readonly string[] = [],
+) {
   const profile = mkdtempSync(join(tmpdir(), 'taughtly-e2e-'));
   const executablePath = process.env.E2E_CHROME;
   const context = await chromium.launchPersistentContext(profile, {
@@ -35,7 +39,7 @@ export async function launchWithExtension(path: string, allow: readonly string[]
     headless: process.env.E2E_HEADED !== '1',
     viewport: null,
     ignoreDefaultArgs: ['--disable-extensions'],
-    args: ['--enable-unsafe-extension-debugging', '--window-size=1280,860'],
+    args: ['--enable-unsafe-extension-debugging', '--window-size=1280,860', ...args],
   });
   const browser = context.browser();
   if (!browser) throw new Error('No browser');

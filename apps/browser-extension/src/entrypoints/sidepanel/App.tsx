@@ -1,7 +1,7 @@
 import { CAPTURE_LIMITS } from '@taughtly/contracts';
 import { cn } from '@taughtly/shared-ui';
-import { Check, Copy, Crosshair, Pause, Play, Square } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { Check, Copy, Crosshair, Pause, Play, Square, Trash2 } from 'lucide-react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { apiErrorCode, recorderApi, type StoredConnection } from '../../lib/api';
 import { toPlainText } from '../../lib/describe';
 import type { Candidate } from '../../lib/messages';
@@ -188,16 +188,33 @@ function liveStatus(recording: Recording): { title: string; help: string } {
   return { title: 'Recording', help: hostOf(recording.page.origin) };
 }
 
+/** Scrolls to the newest step, with room below it so the top step is never cut in half. */
+function showNewest(list: HTMLElement, end: HTMLElement) {
+  end.style.height = '0';
+  const hidden = list.scrollHeight - list.clientHeight;
+  if (hidden <= 0) return;
+  const start = list.getBoundingClientRect().top - list.scrollTop;
+  for (const step of list.querySelectorAll('li')) {
+    const room = step.getBoundingClientRect().top - start - hidden;
+    if (room < 0) continue;
+    // A very long step would leave a big hole, so it may be cut.
+    if (room < 80) end.style.height = `${room}px`;
+    break;
+  }
+  list.scrollTop = list.scrollHeight;
+}
+
 function Live({ recording, candidate }: { recording: Recording; candidate: Candidate | null }) {
   const { title, help } = liveStatus(recording);
   const capturing = recording.status === 'recording' && !recording.hold;
+  const list = useRef<HTMLElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const count = recording.events.length;
 
-  useEffect(() => {
-    // Newer Chrome returns a promise here, which React would mistake for a cleanup function.
-    end.current?.scrollIntoView({ block: 'end' });
-  }, [count]);
+  // The heading grows and shrinks with its text, which changes how many steps fit.
+  useLayoutEffect(() => {
+    if (list.current && end.current) showNewest(list.current, end.current);
+  }, [count, title, help]);
 
   const newSite =
     recording.hold === 'other-site' &&
@@ -212,7 +229,7 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
     <>
       <header
         className={cn(
-          'shrink-0 px-5 py-4 transition-colors duration-200',
+          'shrink-0 px-5 py-4',
           capturing ? 'bg-signal text-white' : 'hatched border-b border-line',
         )}
       >
@@ -247,7 +264,7 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
           </div>
         )}
       </header>
-      <main className="grow overflow-y-auto px-3 py-3">
+      <main ref={list} className="grow overflow-y-auto px-3 pt-3">
         {count === 0 ? (
           <p className="px-2 pt-2 text-ink-soft">Your steps will appear here.</p>
         ) : (
@@ -436,6 +453,7 @@ function Discard() {
   if (!asking) {
     return (
       <Button tone="quiet" className="-ml-4" onClick={() => setAsking(true)}>
+        <Trash2 size={18} aria-hidden="true" />
         Discard recording
       </Button>
     );
@@ -489,8 +507,6 @@ function Sent({
             )}
             {connection && (
               <Button
-                tone="quiet"
-                className="-ml-4"
                 disabled={state === 'deleting'}
                 onClick={async () => {
                   setState('deleting');
@@ -502,6 +518,7 @@ function Sent({
                   }
                 }}
               >
+                <Trash2 size={18} aria-hidden="true" />
                 {state === 'deleting' ? 'Deleting…' : 'Delete it now'}
               </Button>
             )}
