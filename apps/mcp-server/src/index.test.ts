@@ -1,7 +1,12 @@
 import { healthSchema, type SkillRecord } from '@taughtly/contracts';
 import { describe, expect, test, vi } from 'vitest';
 import { authenticateAccessToken, InMemoryAccessTokenStore } from './auth.js';
-import { DEVELOPMENT_FIXTURE_SKILLS, FIXTURE_TENANT_ID, InMemorySkillRegistry } from './fixture.js';
+import {
+  DEVELOPMENT_FIXTURE_SKILLS,
+  DEVELOPMENT_TOKENS,
+  FIXTURE_TENANT_ID,
+  InMemorySkillRegistry,
+} from './fixture.js';
 import { sha256Hex } from './hash.js';
 import app from './index.js';
 import { createMcpApp, type McpApp } from './server.js';
@@ -207,13 +212,29 @@ function safeParse(text: string): AnyJson {
 }
 
 test('reports health and rejects unknown paths', async () => {
-  const healthResponse = await app.fetch(new Request('http://localhost/health'));
+  const healthResponse = await app.fetch(new Request('http://localhost/health'), {});
   expect(healthSchema.parse(await healthResponse.json())).toEqual({
     service: 'mcp-server',
     status: 'ok',
   });
-  const otherResponse = await app.fetch(new Request('http://localhost/other'));
+  const otherResponse = await app.fetch(new Request('http://localhost/other'), {});
   expect(otherResponse.status).toBe(404);
+});
+
+test('accepts the public fixture tokens only when the dev flag is set', async () => {
+  const request = () =>
+    new Request('http://localhost/mcp', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${DEVELOPMENT_TOKENS.demoFullAccess}`,
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+    });
+  expect((await app.fetch(request(), {})).status).toBe(401);
+  expect((await app.fetch(request(), { MCP_DEV_FIXTURE: 'false' })).status).toBe(401);
+  expect((await app.fetch(request(), { MCP_DEV_FIXTURE: 'true' })).status).toBe(200);
 });
 
 describe('external MCP server (V08)', () => {

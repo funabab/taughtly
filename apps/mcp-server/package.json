@@ -6,7 +6,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --port 8789",
+    "dev": "wrangler dev --port 8789 --var MCP_DEV_FIXTURE:true",
     "build": "wrangler deploy --dry-run --outdir dist",
     "typecheck": "tsc"
   },
