@@ -5,8 +5,11 @@ import type {
   RegistryResult,
   RegistryStore,
   SkillDetailsData,
+  SkillRunnerPort,
+  WorkItemPort,
 } from '@taughtly/contracts';
 import { actorFrom, type InvocationContext } from './actor.js';
+import { createRuns } from './registry/runs.js';
 import { createRegistry, RegistryFailure, toResult } from './registry/service.js';
 
 type ActionPayload = Record<string, unknown>;
@@ -18,13 +21,19 @@ export interface JiraUser {
 
 interface Dependencies {
   store: RegistryStore;
+  runner: SkillRunnerPort;
+  workItems: WorkItemPort;
+  /** Replaces the real delay between status reads in tests. */
+  wait?: (ms: number) => Promise<void>;
   /** Asks Jira who the caller is, using the caller's own token. */
   fetchCurrentUser: () => Promise<JiraUser>;
 }
 
 /** The functions behind the `action` modules, shared by the Rovo agent and `rovo:mcp`. */
-export function createActions({ store, fetchCurrentUser }: Dependencies) {
+export function createActions({ fetchCurrentUser, ...dependencies }: Dependencies) {
+  const { store } = dependencies;
   const registry = createRegistry(store);
+  const runs = createRuns({ ...dependencies, registry });
 
   function action<T>(
     tool: AgentTool,
@@ -91,8 +100,18 @@ export function createActions({ store, fetchCurrentUser }: Dependencies) {
       (actor, payload) => registry.details(actor, payload.skillId),
       (data: SkillDetailsData) => [data.name],
     ),
-    runSkill: action('run-skill', (actor, payload) =>
-      registry.run(actor, payload.skillId, payload.inputsJson),
+    runSkill: action(
+      'run-skill',
+      (actor, payload) => runs.runForAgent(actor, payload.skillId, payload.inputsJson),
+      (data) => [data.skillName],
+    ),
+    checkRun: action(
+      'check-run',
+      (actor, payload) => runs.checkForAgent(actor, payload.runId),
+      (data) => [data.skillName],
+    ),
+    addResultToWorkItem: action('add-result-to-work-item', (actor, { runId, issueKey }) =>
+      runs.addResult(actor, { runId, issueKey }),
     ),
     checkIdentity: action('check-identity', async (actor) => {
       const user = await fetchCurrentUser();

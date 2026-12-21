@@ -1,10 +1,21 @@
-import type { AgentCall, NewSkillContract, RegistryStore } from '@taughtly/contracts';
+import type {
+  AgentCall,
+  NewSkillContract,
+  RegistryStore,
+  RunErrorCode,
+  RunResult,
+  RunView,
+  SkillRun,
+  SkillRunnerPort,
+  StartRunRequest,
+} from '@taughtly/contracts';
 import type { RegisteredSkill } from '@taughtly/skill-schema';
 
 /** In-memory stand-in for Forge storage, for unit tests only. */
 export function createMemoryStore() {
   const records = new Map<string, RegisteredSkill>();
   const calls: AgentCall[] = [];
+  const runs = new Map<string, SkillRun>();
   const store: RegistryStore = {
     get: async (id) => records.get(id),
     listOwnedBy: async (id) => [...records.values()].filter((r) => r.ownerAccountId === id),
@@ -18,8 +29,15 @@ export function createMemoryStore() {
     remove: async (id, revision) => records.get(id)?.revision === revision && records.delete(id),
     recordAgentCall: async (call) => void calls.push(call),
     listAgentCalls: async (id) => calls.filter((call) => call.actorAccountId === id),
+    getRun: async (id) => runs.get(id),
+    insertRun: async (run) => void runs.set(run.runId, run),
+    replaceRun: async (run, revision) => {
+      if (runs.get(run.runId)?.revision !== revision) return false;
+      runs.set(run.runId, run);
+      return true;
+    },
   };
-  return { store, records, calls };
+  return { store, records, calls, runs };
 }
 
 export const orderStatusContract = {
@@ -64,3 +82,52 @@ export const invoiceContract = {
     { id: 's3', op: 'extract', mapping: { status: { test_id: 'status' } } },
   ],
 } satisfies NewSkillContract;
+
+const at = '2026-12-21T12:00:00.000Z';
+export const verified = (output: RunResult['output']): Partial<RunView> => ({
+  status: 'succeeded',
+  finished: true,
+  result: {
+    outcome: output ? 'completed' : 'not_found',
+    output,
+    evidence: { source_url: 'https://supplier.example/orders', observed_at: at, checks: [] },
+  },
+});
+export const failed = (code: RunErrorCode): Partial<RunView> => ({
+  status: 'failed',
+  finished: true,
+  error: { code, message: `Failed with ${code}.` },
+});
+
+/** Scripted stand-in for the runtime: each status read takes the next answer, then repeats it. */
+export function createFakeRunner(...answers: Partial<RunView>[]) {
+  const started: StartRunRequest[] = [];
+  const view = (runId: string, part: Partial<RunView> = {}): RunView => ({
+    run_id: runId,
+    skill_id: 's',
+    version_id: 'v1',
+    contract_hash: 'a'.repeat(64),
+    status: 'queued',
+    finished: false,
+    result: null,
+    error: null,
+    created_at: at,
+    updated_at: at,
+    ...part,
+  });
+  const respond = (run: RunView) => ({
+    ok: true as const,
+    request_id: 'r',
+    duplicate: false,
+    run,
+  });
+  const runner: SkillRunnerPort = {
+    start: async (request) => {
+      started.push(request);
+      return respond(view(`run-${started.length}`));
+    },
+    status: async (runId) =>
+      respond(view(runId, answers.length > 1 ? answers.shift() : answers[0])),
+  };
+  return { runner, started, answers };
+}

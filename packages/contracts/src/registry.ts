@@ -1,17 +1,15 @@
-import type { RegisteredSkill, SkillContract } from '@taughtly/skill-schema';
+import type { FieldValues, RegisteredSkill, SkillContract } from '@taughtly/skill-schema';
 import { z } from 'zod';
+import type { RunErrorCode, RunResponse, RunResult, RunView, StartRunRequest } from './run-api.js';
 
-/** Stable codes from docs/execution.md, section 8.4, that the registry can return today. */
+/** Stable codes from docs/execution.md, section 8.4. A failed run keeps the runtime's own code. */
 export type RegistryErrorCode =
+  | RunErrorCode
   | 'SKILL_NOT_FOUND'
-  | 'ACCESS_DENIED'
-  | 'INPUT_INVALID'
   | 'INPUT_REQUIRED'
   | 'TEST_REQUIRED'
-  | 'EXECUTION_UNAVAILABLE'
   | 'RESOURCE_CONFLICT'
-  | 'QUOTA'
-  | 'PROVIDER_UNAVAILABLE';
+  | 'RESULT_NOT_VERIFIED';
 
 export interface RegistryError {
   code: RegistryErrorCode;
@@ -63,7 +61,7 @@ export interface RegistrySkillSummary {
   results: SkillFieldSummary[];
   status: RegisteredSkill['status'];
   testStatus: RegisteredSkill['test']['status'];
-  /** False while no runner is connected. An agent must not promise a run. */
+  /** Only a published skill can run. An agent must not promise a run of a draft. */
   canRun: boolean;
 }
 
@@ -84,7 +82,85 @@ export interface SkillDetailsData extends RegistrySkillSummary {
   updatedAt: string;
 }
 
-export type AgentTool = 'discover-skills' | 'get-skill-details' | 'run-skill' | 'check-identity';
+export const startSkillRunInputSchema = skillRevisionInputSchema
+  .pick({ skillId: true })
+  .extend({ inputs: z.record(z.string(), z.unknown()) });
+export const startSkillTestInputSchema = startSkillRunInputSchema.extend({
+  expectedRevision: skillRevisionInputSchema.shape.expectedRevision,
+  /** What the author knows the site shows for these inputs. */
+  expected: z.record(z.string(), z.unknown()),
+});
+export const runIdInputSchema = z.strictObject({ runId: z.string().min(1).max(128) });
+export const addResultInputSchema = runIdInputSchema.extend({ issueKey: z.string().max(64) });
+
+/** The registry's own note about a run it started. The runtime keeps the run itself. */
+export interface SkillRun {
+  runId: string;
+  skillId: string;
+  versionId: string;
+  contractHash: string;
+  skillName: string;
+  /** Only this person may read the run or use its result. */
+  actorAccountId: string;
+  purpose: 'test' | 'use';
+  /** Set for a test only. */
+  expected?: FieldValues;
+  startedAt: string;
+  /** `claimed` without `posted` means Jira never confirmed, so the comment may or may not exist. */
+  delivery?: { status: 'claimed' | 'posted'; issueKey: string; at: string };
+  revision: number;
+}
+
+export interface TestVerdict {
+  /** `inconclusive` says nothing about the skill, such as when the browser was unavailable. */
+  verdict: 'passed' | 'failed' | 'inconclusive';
+  /** `field` names the output field that did not match. */
+  problems: { field?: string; message: string }[];
+}
+
+/** One run as its owner sees it, in the page or in a chat. */
+export interface SkillRunReport {
+  runId: string;
+  skillId: string;
+  versionId: string;
+  skillName: string;
+  purpose: SkillRun['purpose'];
+  status: RunView['status'];
+  finished: boolean;
+  /** Set only for a verified result. */
+  result: RunResult | null;
+  error: RegistryError | null;
+  test: TestVerdict | null;
+  addedTo: string | null;
+  message: string;
+}
+
+/** Starts and reads runs in the runtime. The implementation proves which site is calling. */
+export interface SkillRunnerPort {
+  start(request: StartRunRequest): Promise<RunResponse>;
+  status(runId: string): Promise<RunResponse>;
+}
+
+export interface ResultComment {
+  skillName: string;
+  runId: string;
+  result: RunResult;
+  /** Labels for the output fields. */
+  titles: Record<string, string>;
+}
+
+export interface WorkItemPort {
+  /** Comments as the caller. Throws when it is unknown whether the comment was added. */
+  addComment(issueKey: string, comment: ResultComment): Promise<{ added: boolean }>;
+}
+
+export type AgentTool =
+  | 'discover-skills'
+  | 'get-skill-details'
+  | 'run-skill'
+  | 'check-run'
+  | 'add-result-to-work-item'
+  | 'check-identity';
 
 /** One call an agent made. It keeps what was asked for and the outcome, never input values. */
 export interface AgentCall {
@@ -108,4 +184,8 @@ export interface RegistryStore {
   remove(skillId: string, expectedRevision: number): Promise<boolean>;
   recordAgentCall(call: AgentCall): Promise<void>;
   listAgentCalls(accountId: string): Promise<AgentCall[]>;
+  getRun(runId: string): Promise<SkillRun | undefined>;
+  insertRun(run: SkillRun): Promise<void>;
+  /** Resolves to false when the stored revision is no longer `expectedRevision`. */
+  replaceRun(run: SkillRun, expectedRevision: number): Promise<boolean>;
 }

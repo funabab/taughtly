@@ -87,9 +87,6 @@ describe('access', () => {
       .details(grace, order.contract.skill_id)
       .catch((error) => error.detail);
     expect(draft).toEqual(missing);
-    await expect(registry.run(grace, order.contract.skill_id, '{}')).rejects.toEqual(
-      code('SKILL_NOT_FOUND'),
-    );
   });
 
   it('lets others see a published skill but not change it', async () => {
@@ -134,31 +131,5 @@ describe('discovery', () => {
     await registry.create(ada, { contract: orderStatusContract });
     expect((await registry.discover(ada, 'order status')).ambiguous).toBe(true);
     expect((await registry.discover(ada, 'something unrelated')).matches).toEqual([]);
-  });
-});
-
-describe('running', () => {
-  it('never claims a run, even with valid inputs', async () => {
-    const error = await registry
-      .run(ada, order.contract.skill_id, '{"order_id":"A-100"}')
-      .catch((failure) => failure.detail);
-    expect(error).toMatchObject({ code: 'EXECUTION_UNAVAILABLE', details: { runStarted: false } });
-  });
-
-  it('reports missing, unknown and wrongly typed inputs', async () => {
-    await expect(registry.run(ada, order.contract.skill_id, undefined)).rejects.toEqual(
-      code('INPUT_REQUIRED'),
-    );
-    await expect(registry.run(ada, order.contract.skill_id, '{"order_id":7}')).rejects.toEqual(
-      code('INPUT_INVALID'),
-    );
-    await expect(
-      registry.run(ada, order.contract.skill_id, '{"order_id":"A","__proto__":"x"}'),
-    ).rejects.toEqual(code('INPUT_INVALID'));
-    for (const text of ['not json', '[]', '"text"', 'null']) {
-      await expect(registry.run(ada, order.contract.skill_id, text)).rejects.toEqual(
-        code('INPUT_INVALID'),
-      );
-    }
   });
 });

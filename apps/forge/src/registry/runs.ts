@@ -1,0 +1,383 @@
+import { randomUUID } from 'node:crypto';
+import {
+  addResultInputSchema,
+  type RegistryActor,
+  type RegistryError,
+  type RegistryStore,
+  type RunErrorCode,
+  type RunView,
+  runIdInputSchema,
+  type SkillRun,
+  type SkillRunnerPort,
+  type SkillRunReport,
+  startSkillRunInputSchema,
+  startSkillTestInputSchema,
+  type TestVerdict,
+  type WorkItemPort,
+} from '@taughtly/contracts';
+import {
+  type FieldValues,
+  type ObjectSchema,
+  type RegisteredSkill,
+  validateFields,
+} from '@taughtly/skill-schema';
+import { parseInputs, type Registry, RegistryFailure } from './service.js';
+
+const POLL_MS = 2_000;
+/** Forge stops an action after 55 seconds, so answer well before that. */
+const AGENT_WAIT_MS = 35_000;
+const MAX_TEST_SAVES = 3;
+
+/** These say nothing about the skill itself, so they never count as a failed test. */
+const INCONCLUSIVE: ReadonlySet<RunErrorCode> = new Set([
+  'QUOTA',
+  'UNKNOWN_OUTCOME',
+  'BROWSER_ALLOWANCE_USED',
+  'TIMEOUT',
+  'PROVIDER_UNAVAILABLE',
+  'INTERNAL',
+]);
+
+const nextActions: Partial<Record<RunErrorCode, string>> = {
+  BROWSER_ALLOWANCE_USED: 'Try again after 00:00 UTC.',
+  QUOTA: 'Wait for another run to finish, then try again.',
+  TIMEOUT: 'Try again in a moment.',
+  PROVIDER_UNAVAILABLE: 'Try again in a moment.',
+};
+
+interface Dependencies {
+  store: RegistryStore;
+  registry: Registry;
+  runner: SkillRunnerPort;
+  workItems: WorkItemPort;
+  now?: () => Date;
+  wait?: (ms: number) => Promise<void>;
+}
+
+const runNotFound = () =>
+  new RegistryFailure({
+    code: 'RUN_NOT_FOUND',
+    message: 'No run with that ID is available to you.',
+  });
+
+function checkFields(schema: ObjectSchema, values: Record<string, unknown>, what: string) {
+  const checked = validateFields(schema, values);
+  if (checked.ok) return checked.values;
+  const onlyMissing = checked.problems.every((problem) => problem.endsWith(': required'));
+  throw new RegistryFailure({
+    code: onlyMissing ? 'INPUT_REQUIRED' : 'INPUT_INVALID',
+    message: `Nothing was run because the ${what} are not complete and valid.`,
+    nextAction: 'Ask the person for the listed values. Do not guess them.',
+    details: { problems: checked.problems },
+  });
+}
+
+function toRunError({ code, message }: { code: RunErrorCode; message: string }): RegistryError {
+  const nextAction = nextActions[code];
+  return { code, message, ...(nextAction ? { nextAction } : {}) };
+}
+
+/** A test passes only when the site was read successfully and showed what the author expected. */
+export function judgeTest(view: RunView, expected: FieldValues): TestVerdict | null {
+  if (!view.finished) return null;
+  if (!view.result) {
+    const code = view.error?.code ?? 'INTERNAL';
+    return {
+      verdict: INCONCLUSIVE.has(code) || view.status === 'canceled' ? 'inconclusive' : 'failed',
+      problems: [{ message: view.error?.message ?? 'The run ended without a verified result.' }],
+    };
+  }
+  const { outcome, output } = view.result;
+  if (outcome === 'not_found' || !output) {
+    return {
+      verdict: 'failed',
+      problems: [{ message: 'The website said that nothing was found.' }],
+    };
+  }
+  const problems = Object.entries(expected)
+    .filter(([name, value]) => output[name] !== value)
+    .map(([field, value]) => ({
+      field,
+      message: `expected “${value}”, but found “${output[field] ?? 'nothing'}”`,
+    }));
+  return { verdict: problems.length ? 'failed' : 'passed', problems };
+}
+
+function describe(view: RunView, skillName: string): string {
+  if (!view.finished) return `“${skillName}” is still running. There is no result yet.`;
+  if (!view.result) return `“${skillName}” did not return a verified result.`;
+  return view.result.outcome === 'not_found'
+    ? `“${skillName}” finished. The website itself reported that nothing matches.`
+    : `“${skillName}” finished with a verified result.`;
+}
+
+export function createRuns({
+  store,
+  registry,
+  runner,
+  workItems,
+  now = () => new Date(),
+  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+}: Dependencies) {
+  async function start(
+    actor: RegistryActor,
+    { contract, contractHash }: RegisteredSkill,
+    inputs: FieldValues,
+    purpose: SkillRun['purpose'],
+    expected?: FieldValues,
+  ): Promise<SkillRunReport> {
+    const response = await runner.start({
+      skill: contract,
+      contract_hash: contractHash,
+      inputs,
+      idempotency_key: randomUUID(),
+      actor_account_id: actor.accountId,
+    });
+    if (!response.ok) {
+      const error = toRunError(response.error);
+      throw new RegistryFailure({ ...error, details: { runStarted: false } });
+    }
+    const run: SkillRun = {
+      runId: response.run.run_id,
+      skillId: contract.skill_id,
+      versionId: contract.version_id,
+      contractHash,
+      skillName: contract.title,
+      actorAccountId: actor.accountId,
+      purpose,
+      ...(expected ? { expected } : {}),
+      startedAt: now().toISOString(),
+      revision: 1,
+    };
+    await store.insertRun(run);
+    return report(run, response.run);
+  }
+
+  async function getOwnRun(actor: RegistryActor, runId: string): Promise<SkillRun> {
+    const run = await store.getRun(runId);
+    // The runtime only knows the site, so this is where one person's run stays theirs.
+    if (run?.actorAccountId !== actor.accountId) throw runNotFound();
+    return run;
+  }
+
+  async function readView(runId: string): Promise<RunView> {
+    const response = await runner.status(runId);
+    if (!response.ok) throw new RegistryFailure(toRunError(response.error));
+    return response.run;
+  }
+
+  /** Saves the verdict once, and only on the exact draft that was tested. */
+  async function saveTest(run: SkillRun, view: RunView, status: 'passed' | 'failed') {
+    for (let attempt = 0; attempt < MAX_TEST_SAVES; attempt++) {
+      const skill = await store.get(run.skillId);
+      if (skill?.status !== 'draft' || skill.contractHash !== run.contractHash) return;
+      const testedAt = view.updated_at;
+      // Reading an old test again must not replace a newer one.
+      if (skill.test.status !== 'untested' && skill.test.testedAt >= testedAt) return;
+      const saved = await store.replace(
+        {
+          ...skill,
+          test: { status, contractHash: run.contractHash, runId: run.runId, testedAt },
+          revision: skill.revision + 1,
+          updatedAt: now().toISOString(),
+        },
+        skill.revision,
+      );
+      if (saved) return;
+    }
+    throw new RegistryFailure({
+      code: 'RESOURCE_CONFLICT',
+      message: 'The skill kept changing, so its test result was not saved.',
+      nextAction: 'Open the test again.',
+    });
+  }
+
+  async function report(run: SkillRun, view: RunView): Promise<SkillRunReport> {
+    const test = run.purpose === 'test' ? judgeTest(view, run.expected ?? {}) : null;
+    if (test && test.verdict !== 'inconclusive') await saveTest(run, view, test.verdict);
+    return {
+      runId: run.runId,
+      skillId: run.skillId,
+      versionId: run.versionId,
+      skillName: run.skillName,
+      purpose: run.purpose,
+      status: view.status,
+      finished: view.finished,
+      result: view.result,
+      error: view.error ? toRunError(view.error) : null,
+      test,
+      addedTo: run.delivery?.status === 'posted' ? run.delivery.issueKey : null,
+      message: describe(view, run.skillName),
+    };
+  }
+
+  async function check(actor: RegistryActor, runId: string): Promise<SkillRunReport> {
+    const run = await getOwnRun(actor, runId);
+    return report(run, await readView(runId));
+  }
+
+  const requirePublished = (skill: RegisteredSkill) => {
+    if (skill.status === 'published') return;
+    throw new RegistryFailure({
+      code: 'TEST_REQUIRED',
+      message: `“${skill.contract.title}” is a draft, so nothing was run.`,
+      nextAction: 'Test and publish it on the Taughtly page in Jira first.',
+      details: { runStarted: false },
+    });
+  };
+
+  /** An agent must never mistake a failed run for an answer, so failures leave the success path. */
+  function forAgent(current: SkillRunReport): SkillRunReport {
+    if (!current.error) return current;
+    throw new RegistryFailure({
+      ...current.error,
+      message: `${current.message} ${current.error.message}`,
+      details: { runId: current.runId, status: current.status },
+    });
+  }
+
+  async function waitForAgent(actor: RegistryActor, first: SkillRunReport) {
+    let current = first;
+    for (let waited = 0; !current.finished && waited < AGENT_WAIT_MS; waited += POLL_MS) {
+      await wait(POLL_MS);
+      current = await check(actor, current.runId);
+    }
+    return forAgent(current);
+  }
+
+  return {
+    /** Tests a draft against a value the author looked up themselves. */
+    async test(actor: RegistryActor, input: unknown): Promise<SkillRunReport> {
+      const { skillId, expectedRevision, inputs, expected } =
+        startSkillTestInputSchema.parse(input);
+      const skill = await registry.getOwned(actor, skillId, expectedRevision);
+      if (skill.status !== 'draft') {
+        throw new RegistryFailure({
+          code: 'RESOURCE_CONFLICT',
+          message: 'This version is already tested and published.',
+        });
+      }
+      const { input_schema, output_schema } = skill.contract;
+      const values = checkFields(input_schema, inputs, 'inputs');
+      return start(
+        actor,
+        skill,
+        values,
+        'test',
+        checkFields(output_schema, expected, 'expected results'),
+      );
+    },
+
+    /** Starts a published skill from the page, which then reads the run until it finishes. */
+    async start(actor: RegistryActor, input: unknown): Promise<SkillRunReport> {
+      const { skillId, inputs } = startSkillRunInputSchema.parse(input);
+      const skill = await registry.getVisible(actor, skillId);
+      requirePublished(skill);
+      return start(actor, skill, checkFields(skill.contract.input_schema, inputs, 'inputs'), 'use');
+    },
+
+    check: (actor: RegistryActor, input: unknown) =>
+      check(actor, runIdInputSchema.parse(input).runId),
+
+    /** Runs a published skill for an agent and waits as long as one call allows. */
+    async runForAgent(actor: RegistryActor, skillId: unknown, inputsJson: unknown) {
+      const skill = await registry.getVisible(actor, skillId);
+      requirePublished(skill);
+      const inputs = checkFields(skill.contract.input_schema, parseInputs(inputsJson), 'inputs');
+      return waitForAgent(actor, await start(actor, skill, inputs, 'use'));
+    },
+
+    async checkForAgent(actor: RegistryActor, runId: unknown) {
+      const parsed = runIdInputSchema.safeParse({ runId });
+      if (!parsed.success) throw runNotFound();
+      return waitForAgent(actor, await check(actor, parsed.data.runId));
+    },
+
+    /** Adds one verified result to one work item, once. */
+    async addResult(
+      actor: RegistryActor,
+      input: unknown,
+    ): Promise<{ issueKey: string; runId: string }> {
+      const parsed = addResultInputSchema.safeParse(input);
+      const issueKey = parsed.success ? parsed.data.issueKey.trim().toUpperCase() : '';
+      if (!parsed.success || !/^[A-Z][A-Z0-9_]*-[0-9]+$/.test(issueKey)) {
+        throw new RegistryFailure({
+          code: 'INPUT_INVALID',
+          message: 'Give a run ID and a work item key such as SUP-12.',
+        });
+      }
+      const { runId } = parsed.data;
+      const run = await getOwnRun(actor, runId);
+      if (run.delivery?.status === 'posted') {
+        if (run.delivery.issueKey === issueKey) return { issueKey, runId };
+        throw new RegistryFailure({
+          code: 'RESOURCE_CONFLICT',
+          message: `This result was already added to ${run.delivery.issueKey}.`,
+        });
+      }
+      if (run.delivery) throw unknownDelivery(run.delivery.issueKey);
+      const { result } = await readView(runId);
+      if (run.purpose !== 'use' || !result) {
+        throw new RegistryFailure({
+          code: 'RESULT_NOT_VERIFIED',
+          message: 'Only a verified result can be added to a work item. Nothing was added.',
+        });
+      }
+      const skill = await store.get(run.skillId);
+      const fields = Object.entries(skill?.contract.output_schema.properties ?? {});
+      const titles = Object.fromEntries(fields.map(([name, { title }]) => [name, title ?? name]));
+
+      // Claim first, so two calls at the same time can never add two comments.
+      const claimed: SkillRun = {
+        ...run,
+        delivery: { status: 'claimed', issueKey, at: now().toISOString() },
+        revision: run.revision + 1,
+      };
+      if (!(await store.replaceRun(claimed, run.revision))) throw unknownDelivery(issueKey);
+      const release = () =>
+        store.replaceRun({ ...run, revision: claimed.revision + 1 }, claimed.revision);
+
+      let added: boolean;
+      try {
+        const comment = { skillName: run.skillName, runId, result, titles };
+        ({ added } = await workItems.addComment(issueKey, comment));
+      } catch (error) {
+        // Forge stopped the call to ask for consent, so nothing reached Jira.
+        if (error instanceof Error && error.name === 'NEEDS_AUTHENTICATION_ERR') {
+          await release();
+          throw error;
+        }
+        console.error(
+          JSON.stringify({ event: 'delivery.unconfirmed', runId, error: String(error) }),
+        );
+        throw unknownDelivery(issueKey);
+      }
+      if (!added) {
+        await release();
+        throw new RegistryFailure({
+          code: 'ACCESS_DENIED',
+          message: `Jira did not accept the comment on ${issueKey}. Nothing was added.`,
+          nextAction: 'Check that the work item exists and that you can comment on it.',
+        });
+      }
+      const posted: SkillRun = {
+        ...claimed,
+        delivery: { status: 'posted', issueKey, at: now().toISOString() },
+        revision: claimed.revision + 1,
+      };
+      if (!(await store.replaceRun(posted, claimed.revision))) {
+        console.error(JSON.stringify({ event: 'delivery.not_recorded', runId }));
+      }
+      return { issueKey, runId };
+    },
+  };
+}
+
+const unknownDelivery = (issueKey: string) =>
+  new RegistryFailure({
+    code: 'UNKNOWN_OUTCOME',
+    message: `The result may already be on ${issueKey}, but Jira did not confirm it.`,
+    nextAction: `Check the comments on ${issueKey}. To add it again, run the skill again.`,
+  });
+
+export type Runs = ReturnType<typeof createRuns>;
