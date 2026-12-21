@@ -5,13 +5,12 @@ vi.mock('cloudflare:workers', () => ({ DurableObject: class {} }));
 vi.mock('@cloudflare/playwright', () => ({}));
 const { default: app } = await import('./index.js');
 
-const ctx = {
   waitUntil() {},
   passThroughOnException() {},
   props: {},
 } as unknown as ExecutionContext;
 const get = async (path: string, env = {}) =>
-  app.fetch(new Request(`http://localhost${path}`), env as Env, ctx);
+  app.fetch(new Request(`http://localhost${path}`), env as Env);
 
 test('reports health and rejects unknown paths', async () => {
   const health = await (await get('/health')).json();

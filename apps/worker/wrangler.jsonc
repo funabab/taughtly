@@ -27,9 +27,15 @@
         }
       ],
       "durable_objects": {
-        "bindings": [{ "name": "BROWSER_SESSION", "class_name": "BrowserSession" }]
+        "bindings": [
+          { "name": "BROWSER_SESSION", "class_name": "BrowserSession" },
+          { "name": "RUN_STARTER", "class_name": "RunStarter" }
+        ]
       },
-      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BrowserSession"] }],
+      "migrations": [
+        { "tag": "v1", "new_sqlite_classes": ["BrowserSession"] },
+        { "tag": "v2", "new_sqlite_classes": ["RunStarter"] }
+      ],
       "queues": {
         "producers": [{ "binding": "RUN_QUEUE", "queue": "taughtly-dev-runs" }],
         "consumers": [

@@ -74,7 +74,10 @@ export class BrowserSession extends DurableObject<Env> {
       reason = failure.kind === 'failed' ? failure.code : failure.kind;
       return failure;
     } finally {
-      await this.#close(reason);
+      // The result stands even if closing fails: the alarm stays set and closes the browser.
+      await this.#close(reason, session.usageId).catch((error) =>
+        console.error(JSON.stringify({ event: 'close_failed', text: String(error).slice(0, 300) })),
+      );
     }
   }
 
@@ -113,11 +116,11 @@ export class BrowserSession extends DurableObject<Env> {
     return null;
   }
 
-  async #close(reason: string): Promise<void> {
+  /** With `usageId`, does nothing once a newer attempt has replaced that session. */
+  async #close(reason: string, usageId?: string): Promise<void> {
     const session = await this.ctx.storage.get<OpenSession>('session');
-    if (!session) return;
+    if (!session || (usageId && session.usageId !== usageId)) return;
     if (session.providerId) {
-      // On failure the alarm stays set, so the close is tried again.
       await closeProviderSession(this.env.BROWSER, session.providerId);
       const durationMs = await this.#budget.closed(session.usageId, reason);
       console.log(JSON.stringify({ event: 'browser_closed', reason, durationMs }));

@@ -1,3 +1,4 @@
+import { DurableObject } from 'cloudflare:workers';
 import { D1SqlDatabase } from '@taughtly/adapters/cloudflare';
 import { verifyForgeInvocation } from '@taughtly/adapters/forge';
 import { SqlRunCoordinator } from '@taughtly/adapters/sql';
@@ -32,12 +33,8 @@ interface ApiResult {
 }
 
 /** The Forge entry point. Other callers need their own way to prove a tenant before the same calls. */
-export async function handleRuns(
-  request: Request,
-  env: Env,
-  ctx: ExecutionContext,
-): Promise<Response> {
-  const result = await route(request, env, ctx);
+export async function handleRuns(request: Request, env: Env): Promise<Response> {
+  const result = await route(request, env);
   const body: RunResponse = { request_id: crypto.randomUUID(), ...result.body };
   return Response.json(body, {
     status: result.httpStatus,
@@ -45,7 +42,7 @@ export async function handleRuns(
   });
 }
 
-async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<ApiResult> {
+async function route(request: Request, env: Env): Promise<ApiResult> {
   const identity = await verifyForgeInvocation(request.headers.get('authorization'), {
     appId: env.FORGE_APP_ID,
     developmentJwks: env.DEVELOPMENT_JWKS,
@@ -56,7 +53,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   const runId = /^\/v1\/runs\/([0-9a-f-]{36})$/.exec(pathname)?.[1];
   if (runId && request.method === 'GET') return readRun(env, identity.tenantId, runId);
   if (pathname === '/v1/runs' && request.method === 'POST') {
-    return startRun(env, ctx, identity.tenantId, await readJson(request));
+    // Checking a contract takes more than the 10 ms of CPU a Free plan Worker call gets.
+    return env.RUN_STARTER.getByName(identity.tenantId).start(
+      identity.tenantId,
+      await readBody(request),
+    );
   }
   return refuse(404, 'RUN_NOT_FOUND', 'No such endpoint.');
 }
@@ -71,7 +72,7 @@ export async function readRun(env: Env, tenantId: string, runId: string): Promis
 /** `tenantId` must come from verified credentials, never from the request body. */
 export async function startRun(
   env: Env,
-  ctx: ExecutionContext,
+  ctx: Pick<ExecutionContext, 'waitUntil'>,
   tenantId: string,
   body: unknown,
 ): Promise<ApiResult> {
@@ -124,14 +125,23 @@ function refuse(httpStatus: number, code: RunErrorCode, message: string): ApiRes
   return { httpStatus, body: { ok: false, error: { code, message } } };
 }
 
-async function readJson(request: Request): Promise<unknown> {
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return undefined;
+/** Returns nothing for a body that is too large. */
+async function readBody(request: Request): Promise<string> {
+  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return '';
   const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) return undefined;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
+  return text.length > MAX_BODY_BYTES ? '' : text;
+}
+
+/** Runs `startRun` with a Durable Object's CPU limit. Keeps no state of its own. */
+export class RunStarter extends DurableObject<Env> {
+  start(tenantId: string, text: string): Promise<ApiResult> {
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      // Left undefined, so validation reports it.
+    }
+    return startRun(this.env, this.ctx, tenantId, body);
   }
 }
 

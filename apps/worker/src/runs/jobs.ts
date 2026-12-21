@@ -24,11 +24,16 @@ export async function consumeRuns(batch: MessageBatch<OutboxMessage>, env: Env):
       message.ack();
       continue;
     }
-    const result = await processRun(coordinator, message.body, (run) => execute(env, run), {
-      owner: message.id,
-      leaseMs: LEASE_MS,
-      timeoutMs: TIMEOUT_MS,
-    });
+    const result = await processRun(
+      coordinator,
+      message.body,
+      (run, signal) => execute(env, run, signal),
+      {
+        owner: message.id,
+        leaseMs: LEASE_MS,
+        timeoutMs: TIMEOUT_MS,
+      },
+    );
     if (result.kind === 'done') message.ack();
     else message.retry({ delaySeconds: Math.ceil(result.afterMs / 1000) });
   }
@@ -41,15 +46,18 @@ export async function recoverRuns(env: Env): Promise<void> {
   await flushOutbox(env, coordinator);
 }
 
-async function execute(env: Env, run: RunRecord): Promise<RunOutcome> {
+async function execute(env: Env, run: RunRecord, signal: AbortSignal): Promise<RunOutcome> {
   const { skill, inputs } = run.payload as RunPayload;
   const ref = { tenantId: run.tenantId, runId: run.runId };
   const session = env.BROWSER_SESSION.getByName(`${run.tenantId}:${run.runId}`);
   let outcome: Awaited<ReturnType<typeof session.runSkill>>;
   try {
-    outcome = await session.runSkill(ref, skill, inputs);
+    const stopped = new Promise<never>((_, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+    });
+    outcome = await Promise.race([session.runSkill(ref, skill, inputs), stopped]);
   } catch (error) {
-    // The session object crashed. Skills are read-only today, so running again is safe.
+    // The session object crashed or stopped answering. Skills are read-only today, so running again is safe.
     console.error(JSON.stringify({ event: 'session_crashed', text: String(error).slice(0, 300) }));
     return { kind: 'retry', afterMs: 5_000 };
   }

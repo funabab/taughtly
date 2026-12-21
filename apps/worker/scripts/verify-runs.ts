@@ -60,7 +60,7 @@ async function request(orderId: string, version: Json = skill, key: string = cry
 
 async function finish(runId: string, owner = tenant): Promise<Json> {
   const started = Date.now();
-  while (Date.now() - started < 170_000) {
+  while (Date.now() - started < 300_000) {
     const { body } = await call(`/v1/runs/${runId}`, { tenant: owner });
     if (body.run?.finished) return { ...body.run, waited_ms: Date.now() - started };
     await new Promise((resolve) => setTimeout(resolve, 1500));

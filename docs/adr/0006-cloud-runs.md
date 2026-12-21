@@ -1,0 +1,64 @@
+# 0006: Cloud runs: run API, state and the browser
+
+- Status: accepted for read-only skills; operator takeover and writes follow in a later record
+- Date: 2026-12-21
+- Affects: SF-16, SF-17, SF-18, SF-19, SF-48, V03, V04, A07
+
+## Context
+
+A published skill must run in a cloud browser when Forge asks, once per request, with a result that was checked. The development account has no Workers Paid subscription, and the owner wants to stay on Workers Free for now. That plan shapes the design:
+
+| Limit on Workers Free | Value | Source |
+|---|---|---|
+| Browser time | 10 minutes a day for the whole account | [Browser Run limits](https://developers.cloudflare.com/browser-run/limits/) |
+| New browsers | 1 every 20 seconds, 3 open at once | same |
+| CPU per Worker call | 10 ms | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) |
+| CPU per Durable Object call | 30 s | [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/) |
+| Queue operations | 10,000 a day, messages kept 24 hours | [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) |
+
+## Decision
+
+**API.** `POST /v1/runs` stores the run and returns at once. `GET /v1/runs/{id}` reads it. Shared Zod schemas are in `packages/contracts/src/run-api.ts`. The caller sends the whole immutable skill version and its hash, so the runtime never reads the Forge registry.
+
+**Identity.** The endpoint verifies the [Forge Invocation Token](https://developer.atlassian.com/platform/forge/remote/essentials/): signature against Atlassian's keys, issuer, our own app ID as audience, and age. The tenant is the installation in that token, and a request that names a tenant is refused. `startRun` and `readRun` take a tenant that is already verified, so another caller, such as the MCP server, can use them behind its own authentication.
+
+**State.** D1 is the only authority. One transaction per change, a unique idempotency key, a lease with a fence number that rises on every takeover, and an outbox row written with the run. Cloudflare Queues only carries "look at this run". A scheduled job each minute resends lost messages and requeues crashed runs. The SQL also runs on Node's built-in SQLite, which the unit tests use.
+
+**Browser.** One `BrowserSession` Durable Object per run owns the browser. It uses `@cloudflare/playwright`, a new isolated context, and [guardrails](https://developers.cloudflare.com/browser-run/features/guardrails/) that limit the browser to the hosts in the contract. Recording is off. It closes the browser on every path, and an alarm closes it if the code crashes.
+
+**Budget.** Three caps, each reserved in D1 before a browser opens: 45 seconds per run, 570 seconds per day, and the provider's own count of time used. When a cap is reached the run fails with `BROWSER_ALLOWANCE_USED` and no browser opens.
+
+**Result.** `succeeded` means the record matched the request and every assertion passed. A page that reports no matching record gives a verified `not_found`. Everything else is a typed failure.
+
+### Contract details settled here
+
+- `fill` works on text fields, on lists by exact visible label, and on checkboxes and switches with a boolean. Anything else fails with `UNSUPPORTED_OPERATION`.
+- A role locator may add `within`, the name of the surrounding section. It follows the recorder's rule first, then rows, list items and groups.
+- A locator that matches more than one visible element fails. The runtime never picks the first.
+
+### What "read-only" guarantees
+
+`declared_effect` is only the author's claim, so the runtime does not trust it.
+
+| Enforced | Not enforced |
+|---|---|
+| Requests other than GET, HEAD and OPTIONS are blocked, and the run fails with `EFFECT_BLOCKED` | A site that changes data on a GET request |
+| A POST search works only when the contract lists its exact path in `lookup_requests` | What the server does with a listed POST path |
+| Page analytics beacons and WebSockets are blocked without failing the run | WebRTC and WebTransport are not blocked by our code. Guardrails cover HTTP and HTTPS only |
+| Service workers are off, so they cannot send requests unseen | |
+
+Review of the contract before publication therefore still matters, above all for click targets and `lookup_requests`.
+
+## Evidence
+
+EVIDENCE
+
+## Consequences
+
+- The Free plan starts one browser every 20 seconds, so runs that arrive together queue. The second of two runs took about 31 seconds.
+- The whole account shares 10 browser minutes a day. The owner decides about Workers Paid later ([#17](https://github.com/funabab/taughtly/issues/17)).
+- `actor_account_id` is what our Forge app says. For calls from a Forge function, the token itself does not name the user. Forge must check the user's grant before calling.
+- A token can be replayed until it expires. A replayed start returns the same run because of the idempotency key.
+- Finished runs are not deleted yet. The retention limits in [security](../security.md) still need a cleanup job.
+- The development deployment accepts test tokens from one developer key. They only reach `development:` tenants. A production deployment must not set `DEVELOPMENT_JWKS`.
+- If Browser Run becomes unsuitable, another provider implements `SkillPagePort` and a new session owner. The interpreter and the coordinator do not change.
