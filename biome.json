@@ -50,7 +50,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["@cloudflare/*", "cloudflare:*", "@forge/*", "@skillforge/adapters"],
+                    "group": ["@cloudflare/*", "cloudflare:*", "@forge/*", "@taughtly/adapters"],
                     "message": "Core packages stay provider-neutral. Put provider code in packages/adapters or an app."
                   }
                 ]

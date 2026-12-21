@@ -1,5 +1,5 @@
 {
-  "name": "@skillforge/shared-ui",
+  "name": "@taughtly/shared-ui",
   "version": "0.0.0",
   "private": true,
   "description": "React components shared by the Forge UI, companion and extension. See docs/design.md.",

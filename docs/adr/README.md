@@ -6,6 +6,7 @@ One file per decision, named `NNNN-short-title.md`. Spikes V01 to V14 in [feasib
 | -------------------------------- | ---------------- | -------- |
 | [0001](0001-baseline-tooling.md) | Baseline tooling | Accepted |
 | [0002](0002-local-checks.md) | Local checks instead of CI during initial development | Accepted |
+| [0003](0003-product-name.md) | Rename SkillForge to Taughtly | Accepted |
 
 ## Template
 

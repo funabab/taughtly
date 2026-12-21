@@ -1,6 +1,6 @@
 # Quality, metrics and QA
 
-> Engineering targets, metering, product metrics, reference workflows W1-W5, test matrix E01-E18. Part of the [SkillForge docs](README.md).
+> Engineering targets, metering, product metrics, reference workflows W1-W5, test matrix E01-E18. Part of the [Taughtly docs](README.md).
 
 ## 12. Performance, quality, observability and success metrics
 

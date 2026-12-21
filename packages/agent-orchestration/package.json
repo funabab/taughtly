@@ -1,5 +1,5 @@
 {
-  "name": "@skillforge/agent-orchestration",
+  "name": "@taughtly/agent-orchestration",
   "version": "0.0.0",
   "private": true,
   "description": "Discovery, composition, repair and verification. See docs/skill-spec.md.",
@@ -12,8 +12,8 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@skillforge/contracts": "workspace:*",
-    "@skillforge/skill-schema": "workspace:*"
+    "@taughtly/contracts": "workspace:*",
+    "@taughtly/skill-schema": "workspace:*"
   },
   "devDependencies": {
     "typescript": "catalog:"

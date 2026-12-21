@@ -1,7 +1,7 @@
 modules:
   jira:globalPage:
-    - key: skillforge-home
-      title: SkillForge
+    - key: taughtly-home
+      title: Taughtly
       resource: ui
       resolver:
         function: resolver

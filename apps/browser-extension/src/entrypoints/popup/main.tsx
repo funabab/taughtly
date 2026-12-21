@@ -6,6 +6,6 @@ if (!root) throw new Error('Missing #root element');
 
 createRoot(root).render(
   <main className="w-72 p-4">
-    <h1 className="text-lg font-semibold">SkillForge Recorder</h1>
+    <h1 className="text-lg font-semibold">Taughtly Recorder</h1>
   </main>,
 );

@@ -1,6 +1,6 @@
 # Roles, trust and governance
 
-> Roles and grants, credential lifecycle, risk levels, approvals, authorization precedence. Part of the [SkillForge docs](README.md).
+> Roles and grants, credential lifecycle, risk levels, approvals, authorization precedence. Part of the [Taughtly docs](README.md).
 
 ## 5. Roles, trust model, authentication and governance
 

@@ -1,6 +1,6 @@
 # Roadmap and definition of done
 
-> Milestones M0-M10, release gates, done criteria and status vocabulary. Part of the [SkillForge docs](README.md).
+> Milestones M0-M10, release gates, done criteria and status vocabulary. Part of the [Taughtly docs](README.md).
 
 ## 15. Milestones and release gates (review-aware)
 

@@ -1,6 +1,6 @@
 # UX and design
 
-> Onboarding, product surfaces, primary journeys, accessibility and localization. Part of the [SkillForge docs](README.md).
+> Onboarding, product surfaces, primary journeys, accessibility and localization. Part of the [Taughtly docs](README.md).
 
 ## 4. User experience and product surfaces
 
@@ -8,7 +8,7 @@
 
 Managed users authenticate through Atlassian installation identity. Tenant boundary is the verified Forge installation/site, not email domain; teams/projects and private libraries within it. No separate signup required. Cross-product installation access is explicitly verified; avoid merging tenants based on email. Companion and extension use short-lived pairing from the currently authenticated Forge UI, tenant/actor scoped and revocable. Independent linked identities may be supported later; APIs and remote sessions use scoped tokens, not ambient browser cookies or shared global account IDs.
 
-Managed onboarding: Install app → open native SkillForge → try safe sample or Create skill → choose method and authorize relevant domain → record using extension or teach through SOP/chat → review result → test → publish to Me or explicit team/project → Try in Rovo. The extension is necessary only to demonstrate in existing browser; exploration runs through cloud worker; ordinary execution needs neither extension nor recording browser open. Self-hosted onboarding: Deploy to Cloudflare → guided resource/migration and secret setup → register own Forge app and configure authorized remote/MCP connection → validate permissions and provider/health → install → sample. Document any manual approval step rather than promising a one-step Atlassian install. No card necessary to try managed sample; self-hosted customers may incur their own provider costs.
+Managed onboarding: Install app → open native Taughtly → try safe sample or Create skill → choose method and authorize relevant domain → record using extension or teach through SOP/chat → review result → test → publish to Me or explicit team/project → Try in Rovo. The extension is necessary only to demonstrate in existing browser; exploration runs through cloud worker; ordinary execution needs neither extension nor recording browser open. Self-hosted onboarding: Deploy to Cloudflare → guided resource/migration and secret setup → register own Forge app and configure authorized remote/MCP connection → validate permissions and provider/health → install → sample. Document any manual approval step rather than promising a one-step Atlassian install. No card necessary to try managed sample; self-hosted customers may incur their own provider costs.
 
 ### 4.2 Information architecture
 

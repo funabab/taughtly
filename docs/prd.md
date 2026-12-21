@@ -1,10 +1,10 @@
-# SkillForge — Product Requirements Document
+# Taughtly — Product Requirements Document
 
 **Version:** 2.0 — Confirmed product baseline
 
 **Date:** 21 December 2026
 
-**Product:** SkillForge — Teach your AI agents by doing.
+**Product:** Taughtly — Teach your AI agents by doing.
 
 **Category:** Atlassian-first, open-source agent capability platform for general business teams, SMEs and solo entrepreneurs.
 
@@ -16,7 +16,7 @@
 
 ## 1. Executive summary and product direction
 
-SkillForge converts human demonstrations, written procedures and conversational instructions into governed, reusable skills that AI agents can discover, compose and execute. A person can demonstrate a browser workflow using a lightweight extension, describe a procedure or collaborate with an exploration agent. SkillForge infers a typed contract, generates a bounded execution plan, asks about ambiguity, lets the user test and correct it, and publishes an immutable approved version. Rovo and compatible external agents can then use the capability with fresh inputs and authorized organizational context, even after the teaching browser is closed. Results are verified against explicit checks, reported with supporting evidence and optionally written back to Jira.
+Taughtly converts human demonstrations, written procedures and conversational instructions into governed, reusable skills that AI agents can discover, compose and execute. A person can demonstrate a browser workflow using a lightweight extension, describe a procedure or collaborate with an exploration agent. Taughtly infers a typed contract, generates a bounded execution plan, asks about ambiguity, lets the user test and correct it, and publishes an immutable approved version. Rovo and compatible external agents can then use the capability with fresh inputs and authorized organizational context, even after the teaching browser is closed. Results are verified against explicit checks, reported with supporting evidence and optionally written back to Jira.
 
 **Product promise:** Teach a task once by showing or explaining it. Let authorized agents perform it repeatedly, independently, with control and verifiable outcomes.
 
@@ -32,7 +32,7 @@ The product starts with browser-based work across authorized business websites, 
 
 AI agents can understand business information but cannot reliably execute every procedure a team relies on. Many operational tools lack practical integrations, or their API-only approach requires technical setup. Teams resort to manual steps, instructions, repeated prompts, screenshots and brittle scripts. General browser agents can adapt but often need to rediscover the procedure, have uncertain effects, and provide weak evidence. A small company cannot maintain bespoke integrations for every task.
 
-SkillForge closes the knowledge-to-execution gap: the person who understands the task teaches it, the platform converts it into a capability, and agents carry out approved work with the right inputs, constraints and evidence. External competition is market validation, not categorical disqualification. Do not claim that RPA, browser agents, workflow platforms or native Atlassian agents lack similar capabilities; audit current products before comparative marketing. The differentiation hypothesis is teaching simplicity, verified reuse, dynamic skill distribution, contextual agent delegation and deep Atlassian integration.
+Taughtly closes the knowledge-to-execution gap: the person who understands the task teaches it, the platform converts it into a capability, and agents carry out approved work with the right inputs, constraints and evidence. External competition is market validation, not categorical disqualification. Do not claim that RPA, browser agents, workflow platforms or native Atlassian agents lack similar capabilities; audit current products before comparative marketing. The differentiation hypothesis is teaching simplicity, verified reuse, dynamic skill distribution, contextual agent delegation and deep Atlassian integration.
 
 ### 2.2 Target customers and jobs
 
@@ -57,7 +57,7 @@ General business teams are the primary market, regardless of department or team 
 - G6: Support broad legitimate business actions (read, extract, download/upload/generate files, fill/submit forms, create/update records, communicate under approval). Expand supported operations progressively; no unrestricted risky effects.
 - G7: Deliver an original working Codegeist submission with meaningful Forge/Rovo/MCP/graph integration and an early compliant Marketplace review path.
 
-**Non-goals for the first release:** general desktop/mobile OS control; uploaded screen recordings and Loom import; persistent video/audio recording or centralized audio transcription; ACP; arbitrary unrestricted browser autonomy, model-generated executable code in the hosted product, CAPTCHA/MFA bypass, destructive/high-critical financial or security actions; training on another tenant's private data; claiming universal website compatibility, unlimited free runs, or a production SLA before measurement. SkillForge complements, not replaces, native/API actions; use authorized API-backed operations where appropriate as the platform expands.
+**Non-goals for the first release:** general desktop/mobile OS control; uploaded screen recordings and Loom import; persistent video/audio recording or centralized audio transcription; ACP; arbitrary unrestricted browser autonomy, model-generated executable code in the hosted product, CAPTCHA/MFA bypass, destructive/high-critical financial or security actions; training on another tenant's private data; claiming universal website compatibility, unlimited free runs, or a production SLA before measurement. Taughtly complements, not replaces, native/API actions; use authorized API-backed operations where appropriate as the platform expands.
 
 **Product and design rules:** Show, teach, test, publish, execute and verify. Prefer a name/intent, inputs and outcome over technical selectors. Context informs selection, not authorization. Test before autonomous execution. Evidence beats fluent guesses. Pin versions and grants. No hidden monitoring. All irreversible effects require explicit policies; use progressive disclosure. Use legitimate authorized websites and licensed content only. Design for self-service and cost transparency.
 

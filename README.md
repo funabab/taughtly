@@ -1,10 +1,10 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# SkillForge
+# Taughtly
 
 **Teach your AI agents by doing.**
 
-SkillForge is an open-source, Atlassian-first platform that turns the way people already work into skills AI agents can run. You show or describe a task once. SkillForge turns it into a typed, tested and versioned skill. Rovo and other authorized agents can then run it with new inputs and return results that have been checked.
+Taughtly is an open-source, Atlassian-first platform that turns the way people already work into skills AI agents can run. You show or describe a task once. Taughtly turns it into a typed, tested and versioned skill. Rovo and other authorized agents can then run it with new inputs and return results that have been checked.
 
 > **Status: project setup.** The workspace, tooling and documentation are in place. No product features are implemented yet. Progress is tracked against the [roadmap](docs/roadmap.md).
 
@@ -12,12 +12,12 @@ SkillForge is an open-source, Atlassian-first platform that turns the way people
 
 Agents understand business information but often can't carry out the procedures a team depends on. Many tools have no practical integration, and small teams can't build one for every task. General browser agents have to rediscover the procedure each time and offer weak proof of what they did.
 
-SkillForge lets the person who knows the task teach it, while the business keeps control of who can run it, where and with what approval.
+Taughtly lets the person who knows the task teach it, while the business keeps control of who can run it, where and with what approval.
 
 ## How it works
 
 1. **Teach.** Record a workflow with the Chromium extension, paste a written procedure, or describe the goal in chat.
-2. **Compile.** SkillForge drafts a typed contract with inputs, outputs, steps, allowed sites and checks, and asks about anything unclear.
+2. **Compile.** Taughtly drafts a typed contract with inputs, outputs, steps, allowed sites and checks, and asks about anything unclear.
 3. **Test.** Run the draft with inputs that differ from the example. Autonomous skills must pass this step.
 4. **Publish.** Release an immutable version, private by default. New skills need no app redeployment.
 5. **Run.** An agent finds the skill and runs it in a temporary cloud browser. The browser used for teaching can be closed.
@@ -98,15 +98,15 @@ CI does not run automatically during initial development, so run `pnpm check` an
 `apps/forge/manifest.yml` contains the maintainer's app ID, which only the maintainer can deploy. To work on your own copy, register a new app, which replaces the ID:
 
 ```sh
-pnpm --filter @skillforge/forge forge login
-pnpm --filter @skillforge/forge forge register
+pnpm --filter @taughtly/forge forge login
+pnpm --filter @taughtly/forge forge register
 ```
 
 This needs an Atlassian account, an API token and a Developer Space. Then build and deploy:
 
 ```sh
-pnpm --filter @skillforge/forge build
-pnpm --filter @skillforge/forge forge deploy -e development
+pnpm --filter @taughtly/forge build
+pnpm --filter @taughtly/forge forge deploy -e development
 ```
 
 ### Connecting Cloudflare

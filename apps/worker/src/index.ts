@@ -1,4 +1,4 @@
-import type { Health } from '@skillforge/contracts';
+import type { Health } from '@taughtly/contracts';
 
 export default {
   fetch(request: Request): Response {

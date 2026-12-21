@@ -1,5 +1,5 @@
 {
-  "name": "@skillforge/browser-extension",
+  "name": "@taughtly/browser-extension",
   "version": "0.0.0",
   "private": true,
   "description": "Chromium recorder with local redaction.",
@@ -12,8 +12,8 @@
     "typecheck": "wxt prepare && tsc"
   },
   "dependencies": {
-    "@skillforge/contracts": "workspace:*",
-    "@skillforge/shared-ui": "workspace:*",
+    "@taughtly/contracts": "workspace:*",
+    "@taughtly/shared-ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

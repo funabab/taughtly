@@ -1,6 +1,6 @@
 # Feasibility gates
 
-> External approval gates A01-A08 and technical spikes V01-V14. Part of the [SkillForge docs](README.md).
+> External approval gates A01-A08 and technical spikes V01-V14. Part of the [Taughtly docs](README.md).
 
 ## 14. Critical-path feasibility and external approval register
 
@@ -10,7 +10,7 @@ Owner explicitly requested approval-dependent blockers be cleared early. Start a
 
 | Gate | Start immediately / prerequisite | Proof, fallback or parallel work |
 |---|---|---|
-| A01 Name and identity | Check SkillForge domain, Marketplace name, extension stores, GitHub and trademarks before public branding; register required publisher accounts, organization/identity checks | Working name until verified; document conflicts; use owner-approved rename if needed. Continue internal code. |
+| A01 Name and identity | Check Taughtly domain, Marketplace name, extension stores, GitHub and trademarks before public branding; register required publisher accounts, organization/identity checks | Working name until verified; document conflicts; use owner-approved rename if needed. Continue internal code. |
 | A02 Forge install and distribution | Developer site/entitlements, supported product modules/app.rovo, scopes/egress and test distribution; native Jira shell and actual action proof | Independent install link verified, entitlement/access documented. Fix blocker before native release. Continue portable core. |
 | A03 Rovo/MCP/A2A/graph access | Request/enable supported product capabilities, Preview scopes and graph persisted/curated query as needed, agent assignment and action proof | Actual supported tests; documented absent support and fallback; no bonus claim if missing. Continue library/compiler. |
 | A04 Browser extension | Register Chrome Web Store (Edge Add-ons subsequently), check policies/restricted permissions and privacy disclosures; build pairing/per-origin capture/redaction with real functionality | Submit compliant minimal capture extension as soon as ready, monitor ticket/status/review feedback; internal unpacked extension only documented developer/judge fallback, not official listing. Continue executor/editor. |

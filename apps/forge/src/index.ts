@@ -1,5 +1,5 @@
 import Resolver from '@forge/resolver';
-import type { Health } from '@skillforge/contracts';
+import type { Health } from '@taughtly/contracts';
 
 const resolver = new Resolver();
 

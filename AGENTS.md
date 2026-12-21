@@ -1,4 +1,4 @@
-# SkillForge
+# Taughtly
 
 Atlassian-first platform that turns human demonstrations, SOPs and chat into tested, versioned skills that agents can run.
 
@@ -15,7 +15,7 @@ Atlassian-first platform that turns human demonstrations, SOPs and chat into tes
 
 ### Issue tracker
 
-GitHub Issues in `funabab/skillforge`, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+GitHub Issues in `funabab/taughtly`, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

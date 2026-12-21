@@ -1,6 +1,6 @@
 # Execution and failure semantics
 
-> Hybrid runtime, run states, evidence, retries, file handling, error codes. Part of the [SkillForge docs](README.md).
+> Hybrid runtime, run states, evidence, retries, file handling, error codes. Part of the [Taughtly docs](README.md).
 
 ## 8. Execution architecture and failure semantics
 

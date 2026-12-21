@@ -1,4 +1,4 @@
-import { healthSchema } from '@skillforge/contracts';
+import { healthSchema } from '@taughtly/contracts';
 import { expect, test } from 'vitest';
 import app from './index.js';
 

@@ -1,6 +1,6 @@
-# SkillForge docs
+# Taughtly docs
 
-These documents are PRD v2.0 split by topic. The wording and section numbers are unchanged, so a reference such as "section 5.3" or "SF-22" still resolves through the tables below. Each document is the only home for its sections: edit it there, and do not restate it elsewhere.
+These documents are PRD v2.0 split by topic. The product was renamed from SkillForge to Taughtly ([ADR 0003](adr/0003-product-name.md)). Otherwise the wording and section numbers are unchanged, so a reference such as "section 5.3" or "SF-22" still resolves through the tables below. Each document is the only home for its sections: edit it there, and do not restate it elsewhere.
 
 | Document | PRD sections | Read it for |
 |---|---|---|

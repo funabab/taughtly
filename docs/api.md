@@ -1,6 +1,6 @@
 # API procedures and events
 
-> Shared oRPC procedures, event catalogue and response conventions. Part of the [SkillForge docs](README.md).
+> Shared oRPC procedures, event catalogue and response conventions. Part of the [Taughtly docs](README.md).
 
 ### 10.5 Shared oRPC/API procedures and events
 

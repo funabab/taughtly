@@ -1,8 +1,8 @@
 {
-  "name": "@skillforge/adapters",
+  "name": "@taughtly/adapters",
   "version": "0.0.0",
   "private": true,
-  "description": "Provider implementations of the ports in @skillforge/contracts. The only package that may import provider SDKs.",
+  "description": "Provider implementations of the ports in @taughtly/contracts. The only package that may import provider SDKs.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@cloudflare/playwright": "^1.5.0",
-    "@skillforge/contracts": "workspace:*"
+    "@taughtly/contracts": "workspace:*"
   },
   "devDependencies": {
     "typescript": "catalog:"

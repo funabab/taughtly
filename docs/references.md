@@ -1,6 +1,6 @@
 # References
 
-> Official documentation links and PRD version history. Part of the [SkillForge docs](README.md).
+> Official documentation links and PRD version history. Part of the [Taughtly docs](README.md).
 
 ## Appendix — Official references and version history
 
@@ -18,3 +18,4 @@ Documentation checked 21 December 2026 where cited; API/Preview behavior, limits
 |---|---|
 | 1.0 | Proposed original browser-focused PRD, 34 functional requirements; product/architecture assumptions open. |
 | 2.0 | Owner-confirmed rounds Q01–Q99, 62 requirements (original IDs preserved), clarified complete product roadmap, Chromium capture and hybrid Cloudflare execution, typed oRPC/TanStack stack, security/portability/OSS, 95% release benchmark and approval-first critical path. All implementation status remains planned. |
+| 2.0, renamed | Product renamed from SkillForge to Taughtly on 21 December 2026. No other product change. |

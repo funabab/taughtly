@@ -1,6 +1,6 @@
 # Architecture
 
-> Service responsibilities, trust boundaries, data authority, provider ports and package layout. Part of the [SkillForge docs](README.md).
+> Service responsibilities, trust boundaries, data authority, provider ports and package layout. Part of the [Taughtly docs](README.md).
 
 ### 10.3 Service responsibility and trust boundaries
 
@@ -45,7 +45,7 @@ All indexed queries include tenant and actor/resource grant. No cross-tenant dir
 Core contracts (logical TypeScript interfaces): BrowserProvider (capabilities, start/close, observe sanitized, act typed, extract, takeover grant/revoke and checkpoint), AiProvider (structured completion with privacy/budget, model metadata, token usage), RegistryPort (read immutable and current grants via auth), RunCoordinatorPort (atomic reserve/lease/effect/state/lock/outbox), QueuePort/scheduler (enqueue/dedupe/ack/dead-letter), VaultPort (put/lease/revoke/rotate/delete, no secret export), EvidencePort (put/get signed ACL/delete), ContextProvider (authorized Jira/Confluence/graph context), AuditPort, MeteringPort and Clock. Capability negotiation prevents unsupported actions; adapters return typed error and actual outcome. Core domain reusable in Workers and Node; no Cloudflare globals outside adapters. DRY: one canonical schema, policy check, action result envelope, migration model and testing fixture for all integrations; do not duplicate business rules in extension, companion, Forge or MCP. No Turborepo; pnpm workspace scripts with shared TypeScript config and strict lint/test.
 
 ```text
-skillforge/
+taughtly/
   apps/
     forge/              # manifest, native UI, resolver/actions/registry
     web/                # TanStack Start, oRPC companion on Workers

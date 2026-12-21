@@ -1,5 +1,5 @@
 {
-  "name": "skillforge",
+  "name": "taughtly",
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
@@ -9,11 +9,11 @@
     "node": "^22.23.4 || ^24.22.1 || >=26.12.1"
   },
   "scripts": {
-    "dev": "pnpm --filter @skillforge/web dev",
-    "dev:worker": "pnpm --filter @skillforge/worker dev",
-    "dev:mcp": "pnpm --filter @skillforge/mcp-server dev",
-    "dev:extension": "pnpm --filter @skillforge/browser-extension dev",
-    "dev:forge-ui": "pnpm --filter @skillforge/forge dev",
+    "dev": "pnpm --filter @taughtly/web dev",
+    "dev:worker": "pnpm --filter @taughtly/worker dev",
+    "dev:mcp": "pnpm --filter @taughtly/mcp-server dev",
+    "dev:extension": "pnpm --filter @taughtly/browser-extension dev",
+    "dev:forge-ui": "pnpm --filter @taughtly/forge dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "biome check .",

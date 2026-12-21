@@ -1,5 +1,5 @@
 {
-  "name": "@skillforge/skill-schema",
+  "name": "@taughtly/skill-schema",
   "version": "0.0.0",
   "private": true,
   "description": "Canonical declarative skill contract and its validation. See docs/skill-spec.md.",

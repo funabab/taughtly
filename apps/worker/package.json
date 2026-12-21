@@ -1,5 +1,5 @@
 {
-  "name": "@skillforge/worker",
+  "name": "@taughtly/worker",
   "version": "0.0.0",
   "private": true,
   "description": "Cloudflare job runtime: queue consumers, run dispatch and browser execution.",
@@ -11,9 +11,9 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@skillforge/adapters": "workspace:*",
-    "@skillforge/contracts": "workspace:*",
-    "@skillforge/execution-engine": "workspace:*"
+    "@taughtly/adapters": "workspace:*",
+    "@taughtly/contracts": "workspace:*",
+    "@taughtly/execution-engine": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",

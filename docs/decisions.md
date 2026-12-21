@@ -1,6 +1,6 @@
 # Decision register
 
-> Confirmed owner decisions Q01-Q99. Part of the [SkillForge docs](README.md).
+> Confirmed owner decisions Q01-Q99. Part of the [Taughtly docs](README.md).
 
 ## 19. Decision register — confirmed Q01–Q99
 
@@ -122,7 +122,7 @@ This is the traceability record of the owner's answers across eight rounds. “C
 | Q80 Testing | Unit/contract/integration/E2E/AI eval/regression/security/performance/fresh install and extension tests. | 13.2 |
 | Q81 Docs | User/admin/dev/contributor, ADR, schema/API/deploy/troubleshooting/security version controlled. | 16; SF-58 |
 | Q82 International | i18n, locale/date/currency/time/Unicode, English initially; privacy regions verified. | 4; SF-60 |
-| Q83 Name | SkillForge working name; availability/trademark check before branding. | A01/16 |
+| Q83 Name | Taughtly, chosen by the owner on 21 December 2026 to replace the working name SkillForge ([ADR 0003](adr/0003-product-name.md)). Trademark check before public branding. | A01/16 |
 | Q84 Milestones | Quality-gated milestones with **external review and critical blockers prioritized**; submit compliant early, continue independent work while reviews pending. | 14/15; SF-62 |
 
 ### Round 8 — Edge cases and final release

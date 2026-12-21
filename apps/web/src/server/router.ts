@@ -1,5 +1,5 @@
 import { implement } from '@orpc/server';
-import { systemContract } from '@skillforge/contracts';
+import { systemContract } from '@taughtly/contracts';
 
 const os = implement(systemContract);
 

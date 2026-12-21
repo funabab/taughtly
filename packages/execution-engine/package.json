@@ -1,5 +1,5 @@
 {
-  "name": "@skillforge/execution-engine",
+  "name": "@taughtly/execution-engine",
   "version": "0.0.0",
   "private": true,
   "description": "Contract interpreter, run lifecycle, effects and approvals. See docs/execution.md.",
@@ -12,8 +12,8 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@skillforge/contracts": "workspace:*",
-    "@skillforge/skill-schema": "workspace:*"
+    "@taughtly/contracts": "workspace:*",
+    "@taughtly/skill-schema": "workspace:*"
   },
   "devDependencies": {
     "typescript": "catalog:"

@@ -254,10 +254,10 @@ importers:
 
   apps/browser-extension:
     dependencies:
-      '@skillforge/contracts':
+      '@taughtly/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@skillforge/shared-ui':
+      '@taughtly/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       react:
@@ -306,10 +306,10 @@ importers:
       '@forge/resolver':
         specifier: ^2.0.2
         version: 2.0.2(typescript@7.1.2)
-      '@skillforge/contracts':
+      '@taughtly/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@skillforge/shared-ui':
+      '@taughtly/shared-ui':
         specifier: workspace:*
         version: link:../../packages/shared-ui
       react:
@@ -349,7 +349,7 @@ importers:
       '@modelcontextprotocol/server':
         specifier: ^2.6.0
         version: 2.6.0
-      '@skillforge/contracts':
+      '@taughtly/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
     devDependencies:
@@ -371,18 +371,18 @@ importers:
       '@orpc/server':
         specifier: 'catalog:'
         version: 1.17.4(@opentelemetry/api@1.10.0)(ws@8.23.4)
-      '@skillforge/contracts':
-        specifier: workspace:*
-        version: link:../../packages/contracts
-      '@skillforge/shared-ui':
-        specifier: workspace:*
-        version: link:../../packages/shared-ui
       '@tanstack/react-router':
         specifier: ^1.171.0
         version: 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-start':
         specifier: ^1.170.1
         version: 1.170.1(@types/react@19.3.4)(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.5.1)(supports-color@10.2.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(webpack@5.109.2(clean-css@5.3.3)(esbuild@0.28.2)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.35)(sharp@0.35.5(@types/node@26.6.12)))
+      '@taughtly/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@taughtly/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -420,13 +420,13 @@ importers:
 
   apps/worker:
     dependencies:
-      '@skillforge/adapters':
+      '@taughtly/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
-      '@skillforge/contracts':
+      '@taughtly/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@skillforge/execution-engine':
+      '@taughtly/execution-engine':
         specifier: workspace:*
         version: link:../../packages/execution-engine
     devDependencies:
@@ -445,7 +445,7 @@ importers:
       '@cloudflare/playwright':
         specifier: ^1.5.0
         version: 1.5.0(playwright-core@1.66.1)
-      '@skillforge/contracts':
+      '@taughtly/contracts':
         specifier: workspace:*
         version: link:../contracts
     devDependencies:
@@ -455,10 +455,10 @@ importers:
 
   packages/agent-orchestration:
     dependencies:
-      '@skillforge/contracts':
+      '@taughtly/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@skillforge/skill-schema':
+      '@taughtly/skill-schema':
         specifier: workspace:*
         version: link:../skill-schema
     devDependencies:
@@ -471,7 +471,7 @@ importers:
       '@orpc/contract':
         specifier: 'catalog:'
         version: 1.17.4(@opentelemetry/api@1.10.0)
-      '@skillforge/skill-schema':
+      '@taughtly/skill-schema':
         specifier: workspace:*
         version: link:../skill-schema
       zod:
@@ -484,10 +484,10 @@ importers:
 
   packages/execution-engine:
     dependencies:
-      '@skillforge/contracts':
+      '@taughtly/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@skillforge/skill-schema':
+      '@taughtly/skill-schema':
         specifier: workspace:*
         version: link:../skill-schema
     devDependencies:
@@ -540,10 +540,10 @@ importers:
 
   packages/skill-compiler:
     dependencies:
-      '@skillforge/contracts':
+      '@taughtly/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@skillforge/skill-schema':
+      '@taughtly/skill-schema':
         specifier: workspace:*
         version: link:../skill-schema
     devDependencies:

@@ -1,6 +1,6 @@
 # Tech stack
 
-> Confirmed stack, portability boundary and Cloudflare platform facts. Part of the [SkillForge docs](README.md).
+> Confirmed stack, portability boundary and Cloudflare platform facts. Part of the [Taughtly docs](README.md).
 
 ## 10. Cloudflare-first, portable technical architecture
 

@@ -1,6 +1,6 @@
 # Security, privacy and retention
 
-> Threats with their negative tests, retention defaults, uninstall and deletion. Part of the [SkillForge docs](README.md).
+> Threats with their negative tests, retention defaults, uninstall and deletion. Part of the [Taughtly docs](README.md).
 
 ## 11. Security, privacy, lifecycle and operational policies
 

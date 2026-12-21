@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues in `funabab/skillforge`. Use the `gh` CLI (2.94 or newer) for all operations.
+Issues and specs for this repo live as GitHub issues in `funabab/taughtly`. Use the `gh` CLI (2.94 or newer) for all operations.
 
 ## Conventions
 

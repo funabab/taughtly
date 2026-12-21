@@ -5,7 +5,7 @@ export const Route = createFileRoute('/')({ component: Home });
 function Home() {
   return (
     <main className="p-8">
-      <h1 className="text-2xl font-semibold">SkillForge</h1>
+      <h1 className="text-2xl font-semibold">Taughtly</h1>
     </main>
   );
 }

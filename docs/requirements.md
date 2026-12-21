@@ -1,6 +1,6 @@
 # Functional requirements
 
-> Implementation checklist: SF-01 to SF-62 with priorities and acceptance criteria. Part of the [SkillForge docs](README.md).
+> Implementation checklist: SF-01 to SF-62 with priorities and acceptance criteria. Part of the [Taughtly docs](README.md).
 
 ## 6. Functional requirements and acceptance criteria
 
