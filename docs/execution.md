@@ -45,6 +45,8 @@ Files are scoped object references, not raw paths. Validate approved media type,
 | INPUT_INVALID / INPUT_REQUIRED | Typed field validation and trusted input prompt; no invented data. |
 | AUTH_REQUIRED / SESSION_EXPIRED | Reconnect securely, manual challenge, no credentials in chat; safe expiry. |
 | APPROVAL_REQUIRED / EXPIRED / DENIED | Exact effect preview, one-use token hash, no effect without valid approval. |
+| TEST_REQUIRED | No passed test of this exact contract, so publishing is refused; run the test, then publish. |
+| EXECUTION_UNAVAILABLE | No runner is connected, so nothing was started and no run ID exists; tell the caller plainly and never report a result. |
 | SELECTOR_CHANGED / PAGE_CHANGED | Bounded equivalent alternative only; significant change → repair draft and retest. |
 | ASSERTION_FAILED / OUTPUT_INVALID | Record actual observations; not verified success; return mismatch/negative branch if defined. |
 | PARTIAL / UNKNOWN_OUTCOME / RESOURCE_CONFLICT | Show verified/uncertain effects, no duplicate write retry; reconcile/manual review; scoped lock/optimistic check. |

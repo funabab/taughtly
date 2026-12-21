@@ -2,13 +2,14 @@
 
 One file per decision, named `NNNN-short-title.md`. Spikes V01 to V14 in [feasibility.md](../feasibility.md) each end in a record here.
 
-| ADR                              | Decision                                            | Status   |
-| -------------------------------- | --------------------------------------------------- | -------- |
-| [0001](0001-baseline-tooling.md) | Baseline tooling                                    | Accepted |
-| [0002](0002-local-checks.md)     | Local checks instead of CI during initial development | Accepted |
-| [0003](0003-product-name.md)     | Rename SkillForge to Taughtly                       | Accepted |
+| ADR                              | Decision         | Status   |
+| -------------------------------- | ---------------- | -------- |
+| [0001](0001-baseline-tooling.md) | Baseline tooling | Accepted |
+| [0002](0002-local-checks.md) | Local checks instead of CI during initial development | Accepted |
+| [0003](0003-product-name.md) | Rename SkillForge to Taughtly | Accepted |
 | [0004](0004-external-mcp-server.md) | External MCP server: transport, scoped tokens, dynamic tools | Accepted |
-| [0005](0005-recording-compiler.md) | Recording compiler (deterministic first slice)     | Accepted |
+| [0005](0005-forge-skill-registry.md) | Skill registry in Forge, reached through fixed Rovo and MCP tools | Accepted |
+| [0007](0007-recording-compiler.md) | Compile recordings into draft skills without AI | Accepted |
 
 ## Template
 
