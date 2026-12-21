@@ -12,8 +12,10 @@ import {
   newInput,
   newResult,
   newStep,
+  SAMPLE_KEYS,
   type SkillDraft,
   type StepDraft,
+  sampleDraft,
   toContract,
 } from './skill-draft.js';
 
@@ -220,8 +222,21 @@ export function SkillForm({
     <form ref={formRef} onSubmit={save} noValidate className="mx-auto max-w-3xl">
       <h1 className="text-2xl leading-7">Create skill</h1>
       <p className="mt-2 text-subtle">
-        This saves a draft that only you can see. A skill needs a passed test before you can publish
-        it, and Taughtly can’t run tests yet.
+        This saves a draft that only you can see. Next, you test it, and then you can publish it.
+        Skills can only read public websites that need no sign-in.
+      </p>
+      <Button
+        className="mt-4"
+        onClick={() => {
+          setDraft(sampleDraft());
+          setErrors({});
+          nextKey.current = SAMPLE_KEYS;
+        }}
+      >
+        Fill in a sample skill
+      </Button>
+      <p className="mt-1 text-subtlest text-xs">
+        Uses Northwind Supply, a made-up supplier website. Replaces what you have entered.
       </p>
 
       <div className="mt-6 space-y-5">
@@ -524,7 +539,7 @@ export function SkillForm({
         )}
         <div className="flex gap-2">
           <Button type="submit" appearance="primary" disabled={saving}>
-            {saving ? 'Saving…' : 'Save draft'}
+            {saving ? 'Saving…' : 'Save and test'}
           </Button>
           <Button appearance="subtle" onClick={onCancel}>
             Cancel

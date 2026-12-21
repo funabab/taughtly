@@ -217,3 +217,32 @@ export function toContract(
     },
   };
 }
+
+/** Keys below this number belong to the sample. */
+export const SAMPLE_KEYS = 100;
+
+/** A skill for our own demo website, so anyone can try testing and publishing. */
+export function sampleDraft(): SkillDraft {
+  const result = (key: number, title: string, testId: string): ResultDraft => ({
+    ...newResult(key),
+    title,
+    locator: { by: 'test_id', text: testId },
+  });
+  return {
+    title: 'Check supplier order status',
+    intent: 'Look up the delivery status of a supplier order by its order number.',
+    site: 'https://taughtly-dev-portal.cskwasu2019.workers.dev',
+    inputs: [{ ...newInput(1), title: 'Order number' }],
+    steps: [
+      { ...newStep(2, 'navigate'), path: '/orders' },
+      { ...newStep(3, 'fill'), locator: { by: 'label', text: 'Order number' }, inputKey: 1 },
+      { ...newStep(4, 'click'), locator: { by: 'button', text: 'Find order' } },
+    ],
+    results: [
+      { ...result(5, 'Order number', 'order-id'), mustMatch: 1 },
+      result(6, 'Delivery status', 'order-status'),
+      result(7, 'Expected delivery', 'order-expected'),
+    ],
+    notFound: { by: 'test_id', text: 'no-order' },
+  };
+}

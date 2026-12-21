@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { messageOf, registry } from './api.js';
 import { Button, ConfirmDialog, Message } from './components.js';
 import { AgentCallTable, EmptyLibrary, LibrarySkeleton, SkillTable } from './library.js';
+import { RunPanel } from './run-panel.js';
 import { SkillForm } from './skill-form.js';
 
 interface Library {
@@ -15,6 +16,7 @@ interface Library {
 
 export function App() {
   const [view, setView] = useState<'library' | 'create'>('library');
+  const [open, setOpen] = useState<RegisteredSkill>();
   const [library, setLibrary] = useState<Library>();
   const [calls, setCalls] = useState<AgentCall[]>([]);
   const [error, setError] = useState<{ title: string; message: string }>();
@@ -70,9 +72,34 @@ export function App() {
         <SkillForm
           onCancel={() => setView('library')}
           onSaved={(skill) => {
-            setNotice(`Saved “${skill.contract.title}” as a draft.`);
+            // A draft is only useful once it is tested, so go straight there.
             setView('library');
-            void load();
+            setOpen(skill);
+          }}
+        />
+      </main>
+    );
+  }
+
+  if (open) {
+    const close = () => {
+      setOpen(undefined);
+      void load();
+    };
+    return (
+      <main className="p-6">
+        <RunPanel
+          skill={open}
+          onClose={close}
+          onPublish={async () => {
+            // The test changed the record, so publish the revision that holds its result.
+            const { skills } = await registry.list();
+            const current = skills.find(
+              ({ contract }) => contract.skill_id === open.contract.skill_id,
+            );
+            await registry.publish(current ?? open);
+            setNotice(`Published “${open.contract.title}”. Rovo can run it now.`);
+            close();
           }}
         />
       </main>
@@ -113,7 +140,11 @@ export function App() {
           <SkillTable
             {...library}
             rovoEnabled={rovoEnabled}
-            onTry={({ contract }) => askRovo(`Tell me about the skill “${contract.title}”.`)}
+            onTry={({ contract }) => askRovo(`Run the skill “${contract.title}”.`)}
+            onRun={(skill) => {
+              setNotice('');
+              setOpen(skill);
+            }}
             onDelete={setToDelete}
           />
         )}

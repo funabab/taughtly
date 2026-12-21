@@ -1,4 +1,5 @@
 export * from './browser.js';
+export * from './capture.js';
 export type { AccessTokenStorePort, SkillRegistryPort } from './mcp.js';
 export {
   type AccessGrant,
@@ -26,6 +27,7 @@ export {
   skillTestStatusSchema,
   systemClock,
 } from './mcp.js';
+export * from './pairing.js';
 export * from './registry.js';
 export * from './run-api.js';
 export * from './runs.js';

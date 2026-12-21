@@ -1,9 +1,11 @@
 import { Filter, FilterConditions, kvs, Sort } from '@forge/kvs';
-import type { AgentCall, RegistryStore } from '@taughtly/contracts';
+import type { AgentCall, RegistryStore, SkillRun } from '@taughtly/contracts';
 import { type RegisteredSkill, registeredSkillSchema } from '@taughtly/skill-schema';
 
 const SKILL = 'skill';
 const AGENT_CALL = 'agent-call';
+const SKILL_RUN = 'skill-run';
+const KEEP_30_DAYS = { ttl: { unit: 'DAYS', value: 30 } } as const;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
 const RECENT_CALLS = 20;
@@ -53,12 +55,14 @@ async function get(skillId: string): Promise<RegisteredSkill | undefined> {
   return row ? registeredSkillSchema.parse(row.record) : undefined;
 }
 
-const atRevision = (revision: number) =>
-  new Filter<SkillRow>().and('revision', FilterConditions.equalTo(revision));
+const atRevision = <T extends { revision: number }>(revision: number) =>
+  new Filter<T>().and('revision', FilterConditions.equalTo(revision));
+
+const getRun = (runId: string) => kvs.entity<SkillRun>(SKILL_RUN).get(runId);
 
 /** Forge does not document an error code for a failed condition, so check what is stored instead. */
 async function commitIfUnchanged(
-  skillId: string,
+  read: () => Promise<{ revision: number } | undefined>,
   expectedRevision: number,
   commit: () => Promise<void>,
 ): Promise<boolean> {
@@ -66,7 +70,7 @@ async function commitIfUnchanged(
     await commit();
     return true;
   } catch (error) {
-    if ((await get(skillId))?.revision !== expectedRevision) return false;
+    if ((await read())?.revision !== expectedRevision) return false;
     throw error;
   }
 }
@@ -82,31 +86,35 @@ export const forgeStore: RegistryStore = {
   },
 
   replace: (record, expectedRevision) =>
-    commitIfUnchanged(record.contract.skill_id, expectedRevision, () =>
-      kvs
-        .transact()
-        .set(record.contract.skill_id, toRow(record), {
-          entityName: SKILL,
-          conditions: atRevision(expectedRevision),
-        })
-        .execute(),
+    commitIfUnchanged(
+      () => get(record.contract.skill_id),
+      expectedRevision,
+      () =>
+        kvs
+          .transact()
+          .set(record.contract.skill_id, toRow(record), {
+            entityName: SKILL,
+            conditions: atRevision(expectedRevision),
+          })
+          .execute(),
     ),
 
   remove: (skillId, expectedRevision) =>
-    commitIfUnchanged(skillId, expectedRevision, () =>
-      kvs
-        .transact()
-        .delete<SkillRow>(skillId, {
-          entityName: SKILL,
-          conditions: atRevision(expectedRevision),
-        })
-        .execute(),
+    commitIfUnchanged(
+      () => get(skillId),
+      expectedRevision,
+      () =>
+        kvs
+          .transact()
+          .delete<SkillRow>(skillId, {
+            entityName: SKILL,
+            conditions: atRevision(expectedRevision),
+          })
+          .execute(),
     ),
 
   async recordAgentCall(call) {
-    await kvs
-      .entity<AgentCall>(AGENT_CALL)
-      .set(call.requestId, call, { ttl: { unit: 'DAYS', value: 30 } });
+    await kvs.entity<AgentCall>(AGENT_CALL).set(call.requestId, call, KEEP_30_DAYS);
   },
 
   async listAgentCalls(accountId) {
@@ -119,4 +127,26 @@ export const forgeStore: RegistryStore = {
       .getMany();
     return results.map(({ value }) => value);
   },
+
+  getRun,
+
+  async insertRun(run) {
+    await kvs.entity<SkillRun>(SKILL_RUN).set(run.runId, run, KEEP_30_DAYS);
+  },
+
+  replaceRun: (run, expectedRevision) =>
+    commitIfUnchanged(
+      () => getRun(run.runId),
+      expectedRevision,
+      () =>
+        kvs
+          .transact()
+          .set(
+            run.runId,
+            run,
+            { entityName: SKILL_RUN, conditions: atRevision<SkillRun>(expectedRevision) },
+            KEEP_30_DAYS,
+          )
+          .execute(),
+    ),
 };

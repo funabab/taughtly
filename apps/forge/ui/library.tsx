@@ -1,6 +1,6 @@
 import type { AgentCall, AgentTool } from '@taughtly/contracts';
 import type { RegisteredSkill } from '@taughtly/skill-schema';
-import { MessageSquare, Plus, Trash2 } from 'lucide-react';
+import { FlaskConical, MessageSquare, Play, Plus, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button, IconButton, Lozenge } from './components.js';
 
@@ -9,7 +9,9 @@ const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeS
 const toolLabels: Record<AgentTool, string> = {
   'discover-skills': 'Searched for skills',
   'get-skill-details': 'Read skill details',
-  'run-skill': 'Tried to run a skill',
+  'run-skill': 'Asked to run a skill',
+  'check-run': 'Checked a run',
+  'add-result-to-work-item': 'Asked to add a result to a work item',
   'check-identity': 'Checked who you are',
 };
 
@@ -20,7 +22,22 @@ const outcomeLabels: Record<AgentCall['outcome'], string> = {
   INPUT_INVALID: 'Inputs not valid',
   INPUT_REQUIRED: 'Inputs missing',
   TEST_REQUIRED: 'Test needed',
-  EXECUTION_UNAVAILABLE: 'Not run',
+  RUN_NOT_FOUND: 'Run not found',
+  RESULT_NOT_VERIFIED: 'No verified result',
+  BROWSER_ALLOWANCE_USED: 'Browser time used up',
+  UNAUTHENTICATED: 'Failed',
+  CONTRACT_INVALID: 'Skill not valid',
+  IDEMPOTENCY_CONFLICT: 'Failed',
+  DOMAIN_BLOCKED: 'Website blocked',
+  AUTH_REQUIRED: 'Sign-in needed',
+  SELECTOR_CHANGED: 'Website changed',
+  UNSUPPORTED_OPERATION: 'Step not supported',
+  EFFECT_BLOCKED: 'Change blocked',
+  OUTPUT_INVALID: 'Result not valid',
+  ASSERTION_FAILED: 'Check failed',
+  UNKNOWN_OUTCOME: 'Not confirmed',
+  TIMEOUT: 'Timed out',
+  INTERNAL: 'Failed',
   RESOURCE_CONFLICT: 'Skill changed',
   QUOTA: 'Limit reached',
   PROVIDER_UNAVAILABLE: 'Failed',
@@ -56,17 +73,27 @@ function Table({
   );
 }
 
+function SkillStatus({ skill: { status, test } }: { skill: RegisteredSkill }) {
+  if (status === 'published') return <Lozenge appearance="success">Published</Lozenge>;
+  if (test.status === 'passed') return <Lozenge appearance="information">Test passed</Lozenge>;
+  if (test.status === 'failed') return <Lozenge appearance="danger">Test failed</Lozenge>;
+  return <Lozenge>Draft, untested</Lozenge>;
+}
+
 export function SkillTable({
   skills,
   accountId,
   rovoEnabled,
   onTry,
+  onRun,
   onDelete,
 }: {
   skills: RegisteredSkill[];
   accountId: string;
   rovoEnabled: boolean;
   onTry: (skill: RegisteredSkill) => void;
+  /** Opens the test for a draft, or the run form for a published skill. */
+  onRun: (skill: RegisteredSkill) => void;
   onDelete: (skill: RegisteredSkill) => void;
 }) {
   return (
@@ -87,18 +114,25 @@ export function SkillTable({
             </td>
             <td className={`${cell} min-w-32 text-subtle`}>{inputs.join(', ') || 'None'}</td>
             <td className={cell}>
-              {skill.status === 'published' ? (
-                <Lozenge appearance="success">Published</Lozenge>
-              ) : (
-                <Lozenge>{skill.test.status === 'untested' ? 'Draft, untested' : 'Draft'}</Lozenge>
-              )}
+              <SkillStatus skill={skill} />
             </td>
             <td className={`${cell} whitespace-nowrap text-subtle`}>
               {dateTime.format(new Date(skill.updatedAt))}
             </td>
             <td className={cell}>
               <div className="flex justify-end gap-1">
-                {rovoEnabled && (
+                <Button
+                  aria-label={`${skill.status === 'published' ? 'Run' : 'Test'} ${name}`}
+                  onClick={() => onRun(skill)}
+                >
+                  {skill.status === 'published' ? (
+                    <Play aria-hidden="true" size={16} />
+                  ) : (
+                    <FlaskConical aria-hidden="true" size={16} />
+                  )}
+                  {skill.status === 'published' ? 'Run' : 'Test'}
+                </Button>
+                {rovoEnabled && skill.status === 'published' && (
                   <Button aria-label={`Ask Rovo about ${name}`} onClick={() => onTry(skill)}>
                     <MessageSquare aria-hidden="true" size={16} />
                     Ask Rovo

@@ -16,7 +16,6 @@ import {
   type ObjectSchema,
   type RegisteredSkill,
   skillContractSchema,
-  validateFields,
 } from '@taughtly/skill-schema';
 import { rankSkills } from './rank.js';
 import { isPublicSite } from './sites.js';
@@ -68,7 +67,7 @@ function summarize({ contract, status, test }: RegisteredSkill): RegistrySkillSu
     results: describeFields(contract.output_schema),
     status,
     testStatus: test.status,
-    canRun: false,
+    canRun: status === 'published',
   };
 }
 
@@ -76,7 +75,7 @@ function text(value: unknown, maxLength: number): string {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 }
 
-function parseInputs(raw: unknown): Record<string, unknown> {
+export function parseInputs(raw: unknown): Record<string, unknown> {
   // Forge actions only take flat values, so an agent sends the skill's inputs as JSON text.
   const source = raw === undefined || raw === null || raw === '' ? '{}' : raw;
   if (typeof source === 'string' && source.length <= MAX_INPUTS_JSON_LENGTH) {
@@ -130,6 +129,8 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
 
   return {
     list: visibleTo,
+    getVisible,
+    getOwned,
 
     async create(actor: RegistryActor, input: unknown): Promise<RegisteredSkill> {
       const { contract: draft } = createSkillInputSchema.parse(input);
@@ -181,7 +182,7 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
       return record;
     },
 
-    /** Publishing needs a passed test of this exact contract (Q19). Nothing can record one yet. */
+    /** Publishing needs a passed test of this exact contract (Q19). */
     async publish(actor: RegistryActor, input: unknown): Promise<RegisteredSkill> {
       const { skillId, expectedRevision } = skillRevisionInputSchema.parse(input);
       const record = await getOwned(actor, skillId, expectedRevision);
@@ -220,7 +221,7 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
         message:
           matches.length === 0
             ? 'No matching skill is available to this person. Do not invent one.'
-            : `Showing ${matches.length} of ${ranked.length} matching skills. Taughtly cannot run skills yet.`,
+            : `Showing ${matches.length} of ${ranked.length} matching skills.`,
       };
     },
 
@@ -232,37 +233,6 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
         ownedByCaller: record.ownerAccountId === actor.accountId,
         updatedAt: record.updatedAt,
       };
-    },
-
-    /**
-     * Resolves the skill and checks the inputs as a real run will. No runner exists yet, so the
-     * only possible outcomes are failures, and no run ID is ever returned.
-     */
-    async run(actor: RegistryActor, skillId: unknown, inputsJson: unknown): Promise<never> {
-      const record = await getVisible(actor, skillId);
-      const { skill_id: id, version_id: versionId, title, input_schema } = record.contract;
-      const checked = validateFields(input_schema, parseInputs(inputsJson));
-      if (!checked.ok) {
-        const onlyMissing = checked.problems.every((problem) => problem.endsWith(': required'));
-        throw new RegistryFailure({
-          code: onlyMissing ? 'INPUT_REQUIRED' : 'INPUT_INVALID',
-          message: `"${title}" was not run because its inputs are not complete and valid.`,
-          nextAction: 'Ask the person for the listed inputs. Do not guess values.',
-          details: { skillId: id, versionId, problems: checked.problems },
-        });
-      }
-      throw new RegistryFailure({
-        code: 'EXECUTION_UNAVAILABLE',
-        message: `"${title}" was not run. The inputs are valid, but Taughtly cannot run skills yet.`,
-        nextAction: 'Tell the person that nothing was run. Do not estimate or invent a result.',
-        details: {
-          skillId: id,
-          versionId,
-          contractHash: record.contractHash,
-          runStarted: false,
-          testStatus: record.test.status,
-        },
-      });
     },
   };
 }
@@ -277,6 +247,8 @@ export async function toResult<T>(
   try {
     return { ok: true, requestId, data: await useCase() };
   } catch (error) {
+    // Forge answers this one itself by asking the person for consent, so it must get through.
+    if (error instanceof Error && error.name === 'NEEDS_AUTHENTICATION_ERR') throw error;
     if (error instanceof RegistryFailure) return { ok: false, requestId, error: error.detail };
     console.error(
       JSON.stringify({ event: 'registry.unexpected_error', requestId, error: String(error) }),
@@ -286,7 +258,7 @@ export async function toResult<T>(
       requestId,
       error: {
         code: 'PROVIDER_UNAVAILABLE',
-        message: 'Taughtly could not reach the skill library. Nothing was run or changed.',
+        message: 'Taughtly could not finish this request.',
         nextAction: 'Try again in a moment.',
       },
     };

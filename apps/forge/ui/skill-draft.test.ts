@@ -5,6 +5,7 @@ import {
   newResult,
   newStep,
   type SkillDraft,
+  sampleDraft,
   toContract,
   toOrigin,
 } from './skill-draft.js';
@@ -81,4 +82,11 @@ it('keeps only the origin of a public https address', () => {
   for (const site of ['', 'http://a.example', 'https://localhost', '192.168.0.1', 'a b']) {
     expect(toOrigin(site)).toBeUndefined();
   }
+});
+
+it('offers a sample that can be saved as it is', () => {
+  const built = toContract(sampleDraft());
+  if (!built.ok) throw new Error(JSON.stringify(built.errors));
+  const ids = { skill_id: 'a', version_id: 'v1' };
+  expect(skillContractSchema.safeParse({ ...built.contract, ...ids }).success).toBe(true);
 });

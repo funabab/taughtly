@@ -1,0 +1,374 @@
+import type { SkillRunReport } from '@taughtly/contracts';
+import type { ObjectSchema, RegisteredSkill } from '@taughtly/skill-schema';
+import { ArrowLeft, LoaderCircle } from 'lucide-react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { messageOf, registry } from './api.js';
+import { Button, Field, Message } from './components.js';
+import { type FieldTexts, toFieldValues } from './field-values.js';
+
+const POLL_MS = 2_000;
+const MAX_READ_FAILURES = 3;
+const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function SchemaFields({
+  schema,
+  texts,
+  errors,
+  onChange,
+}: {
+  schema: ObjectSchema;
+  texts: FieldTexts;
+  errors: Record<string, string>;
+  onChange: (name: string, text: string) => void;
+}) {
+  return Object.entries(schema.properties).map(([name, field]) => {
+    const choices = field.type === 'boolean' ? ['true', 'false'] : field.enum;
+    return (
+      <Field
+        key={name}
+        label={field.title ?? name}
+        required={schema.required.includes(name)}
+        error={errors[name]}
+        {...(field.description ? { hint: field.description } : {})}
+      >
+        {(control) =>
+          choices ? (
+            <select
+              {...control}
+              value={texts[name] ?? ''}
+              onChange={({ target }) => onChange(name, target.value)}
+            >
+              <option value="">Choose a value</option>
+              {choices.map((choice) => (
+                <option key={choice} value={choice}>
+                  {field.type === 'boolean' ? (choice === 'true' ? 'Yes' : 'No') : choice}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              {...control}
+              value={texts[name] ?? ''}
+              autoComplete="off"
+              inputMode={field.type === 'string' ? 'text' : 'decimal'}
+              maxLength={2000}
+              onChange={({ target }) => onChange(name, target.value)}
+            />
+          )
+        }
+      </Field>
+    );
+  });
+}
+
+const show = (value: string | number | boolean | undefined) =>
+  value === undefined || value === ''
+    ? 'Empty'
+    : value === true
+      ? 'Yes'
+      : value === false
+        ? 'No'
+        : value;
+
+function Result({ report, schema }: { report: SkillRunReport; schema: ObjectSchema }) {
+  if (!report.result) return null;
+  const { output, evidence } = report.result;
+  return (
+    <div className="mt-4 rounded-xl border border-line">
+      {output && (
+        <dl className="divide-y divide-line">
+          {Object.entries(output).map(([name, value]) => (
+            <div key={name} className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
+              <dt className="text-subtle">{schema.properties[name]?.title ?? name}</dt>
+              <dd className="min-w-0 break-words font-medium">{show(value)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="break-words border-line border-t px-4 py-3 text-subtlest text-xs first:border-t-0">
+        Read from {evidence.source_url} on {dateTime.format(new Date(evidence.observed_at))}
+      </p>
+    </div>
+  );
+}
+
+function AddToWorkItem({ report }: { report: SkillRunReport }) {
+  const [issueKey, setIssueKey] = useState('');
+  const [state, setState] = useState<{ busy?: boolean; error?: string; addedTo?: string }>({});
+
+  async function add(event: FormEvent) {
+    event.preventDefault();
+    if (!/^[a-z][a-z0-9_]*-\d+$/i.test(issueKey.trim())) {
+      setState({ error: 'Enter a work item key, such as SUP-12.' });
+      return;
+    }
+    setState({ busy: true });
+    try {
+      setState({ addedTo: (await registry.addResult(report.runId, issueKey)).issueKey });
+    } catch (error) {
+      setState({ error: messageOf(error) });
+    }
+  }
+
+  if (state.addedTo) {
+    return (
+      <div className="mt-6">
+        <Message appearance="success" title={`Added to ${state.addedTo}`}>
+          The result is now an internal comment from you.
+        </Message>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={add} noValidate className="mt-6 flex max-w-md items-start gap-2">
+      <div className="min-w-0 flex-1">
+        <Field
+          label="Add this result to a work item"
+          hint="Adds an internal comment in your name."
+          error={state.error}
+        >
+          {(control) => (
+            <input
+              {...control}
+              value={issueKey}
+              maxLength={64}
+              placeholder="SUP-12"
+              autoComplete="off"
+              onChange={({ target }) => setIssueKey(target.value)}
+            />
+          )}
+        </Field>
+      </div>
+      <Button type="submit" className="mt-5" disabled={state.busy ?? false}>
+        {state.busy ? 'Adding…' : 'Add'}
+      </Button>
+    </form>
+  );
+}
+
+/** Tests a draft against a known answer, or runs a published skill. */
+export function RunPanel({
+  skill,
+  onPublish,
+  onClose,
+}: {
+  skill: RegisteredSkill;
+  /** Publishes the tested draft. Rejects with a reason to show. */
+  onPublish: () => Promise<void>;
+  onClose: () => void;
+}) {
+  const isTest = skill.status === 'draft';
+  const { title, intent, input_schema, output_schema } = skill.contract;
+  const formRef = useRef<HTMLFormElement>(null);
+  const isOpen = useRef(true);
+  const [inputs, setInputs] = useState<FieldTexts>({});
+  const [expected, setExpected] = useState<FieldTexts>({});
+  const [errors, setErrors] = useState<{
+    inputs?: Record<string, string>;
+    expected?: Record<string, string>;
+  }>({});
+  const [report, setReport] = useState<SkillRunReport>();
+  const [failure, setFailure] = useState('');
+  const [phase, setPhase] = useState<'idle' | 'running' | 'publishing'>('idle');
+
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
+
+  async function follow(first: SkillRunReport) {
+    let current = first;
+    let readFailures = 0;
+    while (!current.finished && isOpen.current) {
+      await wait(POLL_MS);
+      if (!isOpen.current) return;
+      try {
+        current = await registry.checkRun(current.runId);
+        readFailures = 0;
+      } catch (error) {
+        // The run continues without this page, so one failed read is not a failed run.
+        if (++readFailures >= MAX_READ_FAILURES) throw error;
+      }
+    }
+    setReport(current);
+  }
+
+  async function start(event: FormEvent) {
+    event.preventDefault();
+    const typedInputs = toFieldValues(input_schema, inputs);
+    const typedExpected = toFieldValues(output_schema, isTest ? expected : {});
+    if (!typedInputs.ok || (isTest && !typedExpected.ok)) {
+      setErrors({
+        inputs: typedInputs.ok ? {} : typedInputs.errors,
+        expected: !isTest || typedExpected.ok ? {} : typedExpected.errors,
+      });
+      requestAnimationFrame(() =>
+        formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
+      return;
+    }
+    setErrors({});
+    setFailure('');
+    setReport(undefined);
+    setPhase('running');
+    try {
+      await follow(
+        isTest && typedExpected.ok
+          ? await registry.test(skill, typedInputs.values, typedExpected.values)
+          : await registry.run(skill, typedInputs.values),
+      );
+    } catch (error) {
+      setFailure(messageOf(error));
+    } finally {
+      setPhase('idle');
+    }
+  }
+
+  async function publish() {
+    setFailure('');
+    setPhase('publishing');
+    try {
+      await onPublish();
+    } catch (error) {
+      setFailure(messageOf(error));
+      setPhase('idle');
+    }
+  }
+
+  const busy = phase !== 'idle';
+  // A draft that passed earlier can still be published without another test.
+  const passed = report
+    ? report.test?.verdict === 'passed'
+    : isTest && skill.test.status === 'passed';
+  return (
+    <div className="mx-auto max-w-3xl">
+      <Button appearance="subtle" className="-ml-3" onClick={onClose}>
+        <ArrowLeft aria-hidden="true" size={16} />
+        Skill library
+      </Button>
+      <h1 className="mt-3 break-words text-2xl leading-7">
+        {isTest ? 'Test' : 'Run'} “{title}”
+      </h1>
+      <p className="mt-2 break-words text-subtle">{intent}</p>
+
+      <form ref={formRef} onSubmit={start} noValidate className="mt-6">
+        <fieldset disabled={busy} className="space-y-5">
+          {Object.keys(input_schema.properties).length === 0 && (
+            <p className="text-subtle">This skill needs no inputs.</p>
+          )}
+          <SchemaFields
+            schema={input_schema}
+            texts={inputs}
+            errors={errors.inputs ?? {}}
+            onChange={(name, text) => setInputs((current) => ({ ...current, [name]: text }))}
+          />
+          {isTest && (
+            <section className="pt-4">
+              <h2 className="text-base leading-5">Expected results</h2>
+              <p className="mt-1 mb-4 text-subtle">
+                Look these up on the website yourself. The test passes only if the skill finds
+                exactly the same values. Use a different example from the one you taught.
+              </p>
+              <div className="space-y-5">
+                <SchemaFields
+                  schema={output_schema}
+                  texts={expected}
+                  errors={errors.expected ?? {}}
+                  onChange={(name, text) =>
+                    setExpected((current) => ({ ...current, [name]: text }))
+                  }
+                />
+              </div>
+            </section>
+          )}
+        </fieldset>
+        <Button
+          type="submit"
+          appearance={passed ? 'default' : 'primary'}
+          className="mt-6"
+          disabled={busy}
+        >
+          {phase === 'running' && (
+            <LoaderCircle aria-hidden="true" size={16} className="motion-safe:animate-spin" />
+          )}
+          {isTest ? 'Run test' : 'Run skill'}
+        </Button>
+      </form>
+
+      <div role="status" className="mt-6">
+        {phase === 'running' && (
+          <p className="text-subtle">
+            A cloud browser is opening the website. This usually takes 10 to 40 seconds.
+          </p>
+        )}
+        {report?.finished && <Outcome report={report} schema={output_schema} />}
+      </div>
+      {failure && (
+        <div className="mt-4">
+          <Message title={isTest && passed ? 'The skill wasn’t published' : 'No result'}>
+            {failure}
+          </Message>
+        </div>
+      )}
+      {passed && (
+        <Button
+          appearance="primary"
+          className="mt-6"
+          disabled={busy}
+          onClick={() => void publish()}
+        >
+          {phase === 'publishing' ? 'Publishing…' : 'Publish to this site'}
+        </Button>
+      )}
+      {!isTest && report?.result && <AddToWorkItem key={report.runId} report={report} />}
+    </div>
+  );
+}
+
+const testTitles = {
+  passed: 'Test passed',
+  failed: 'Test failed',
+  inconclusive: 'The test couldn’t finish',
+};
+
+function Outcome({ report, schema }: { report: SkillRunReport; schema: ObjectSchema }) {
+  const { error, result, test } = report;
+  const reason = [error?.message, error?.nextAction].filter(Boolean).join(' ');
+  if (test) {
+    return (
+      <>
+        <Message
+          appearance={test.verdict === 'passed' ? 'success' : 'danger'}
+          title={testTitles[test.verdict]}
+        >
+          {test.verdict === 'passed'
+            ? 'The website showed exactly what you expected. You can publish this skill now.'
+            : reason ||
+              test.problems
+                .map(({ field, message }) =>
+                  field ? `${schema.properties[field]?.title ?? field}: ${message}` : message,
+                )
+                .join('. ')}
+        </Message>
+        <Result report={report} schema={schema} />
+      </>
+    );
+  }
+  if (!result) return <Message title="No verified result">{reason}</Message>;
+  return (
+    <>
+      <Message
+        appearance="success"
+        title={result.outcome === 'not_found' ? 'Nothing found' : 'Verified result'}
+      >
+        {result.outcome === 'not_found'
+          ? 'The website itself reported that nothing matches.'
+          : 'Every check in this skill passed.'}
+      </Message>
+      <Result report={report} schema={schema} />
+    </>
+  );
+}

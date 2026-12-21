@@ -1,12 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import Resolver, { type Request } from '@forge/resolver';
-import type { Health, RegistryActor, RegistryResult, RegistryStore } from '@taughtly/contracts';
+import type { Health, RegistryActor, RegistryResult } from '@taughtly/contracts';
 import { actorFrom } from './actor.js';
+import { createRuns } from './registry/runs.js';
 import { createRegistry, RegistryFailure, toResult } from './registry/service.js';
 
+type ResolverDependencies = Omit<Parameters<typeof createRuns>[0], 'registry'>;
+
 /** Resolvers behind the native Taughtly page. */
-export function createResolver(store: RegistryStore) {
+export function createResolver(dependencies: ResolverDependencies) {
+  const { store } = dependencies;
   const registry = createRegistry(store);
+  const runs = createRuns({ ...dependencies, registry });
   const resolver = new Resolver();
 
   function define<T>(
@@ -35,6 +40,10 @@ export function createResolver(store: RegistryStore) {
   define('skills.create', (actor, payload) => registry.create(actor, payload));
   define('skills.publish', (actor, payload) => registry.publish(actor, payload));
   define('skills.delete', (actor, payload) => registry.remove(actor, payload));
+  define('skills.test', (actor, payload) => runs.test(actor, payload));
+  define('skills.run', (actor, payload) => runs.start(actor, payload));
+  define('runs.check', (actor, payload) => runs.check(actor, payload));
+  define('runs.addResult', (actor, payload) => runs.addResult(actor, payload));
   define('agentCalls.list', (actor) => store.listAgentCalls(actor.accountId));
 
   return resolver.getDefinitions();

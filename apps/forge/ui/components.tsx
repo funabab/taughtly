@@ -69,16 +69,24 @@ export function Lozenge({
 }
 
 export function Message({
+  appearance = 'danger',
   title,
   children,
   action,
 }: {
+  appearance?: 'danger' | 'success';
   title: string;
   children: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <div role="alert" className="flex items-start gap-4 rounded-lg bg-danger-soft px-4 py-3">
+    <div
+      role={appearance === 'danger' ? 'alert' : undefined}
+      className={cn(
+        'flex items-start gap-4 rounded-lg px-4 py-3',
+        appearance === 'danger' ? 'bg-danger-soft' : 'bg-success-soft',
+      )}
+    >
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{title}</p>
         <p className="mt-1 max-w-prose">{children}</p>
