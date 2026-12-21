@@ -214,27 +214,28 @@ function Meeting({ from }: { from: number }) {
   );
 }
 
-/** From the answer to everyone who can ask. */
-function openPath(points: Point[], { width, height }: { width: number; height: number }): Curve[] {
-  const [answer] = points;
-  if (!answer) return [];
-  const wide = width >= 1024;
-  const end = wide
-    ? { x: width + 360, y: answer.y - height * 0.3 }
-    : { x: width + 60, y: height - 150 };
-  return [
-    {
-      from: answer,
-      out: wide
-        ? { x: answer.x + (width - answer.x) * 0.45, y: answer.y + 40 }
-        : { x: answer.x, y: height + 20 },
-      in: wide ? { x: width - 40, y: height * 1.12 } : { x: width * 0.5, y: height - 10 },
-      to: end,
-      loose: wide ? 420 : 130,
-      draw: 1.6,
-      open: true,
-    },
-  ];
+/** From behind the comment to the right edge, below the text. */
+function openPath(
+  [comment]: Point[],
+  { width, height }: { width: number; height: number },
+): Curve | null {
+  if (!comment) return null;
+  if (width < 1024) {
+    return {
+      from: { x: width * 0.1, y: comment.y },
+      out: { x: width * 0.15, y: height - 20 },
+      in: { x: width * 0.7, y: height + 10 },
+      to: { x: width + 80, y: height - 150 },
+      loose: 40,
+    };
+  }
+  return {
+    from: { x: comment.x - 180, y: comment.y + 30 },
+    out: { x: comment.x + 60, y: comment.y + 260 },
+    in: { x: width - 120, y: comment.y + 260 },
+    to: { x: width + 260, y: comment.y - 20 },
+    loose: 110,
+  };
 }
 
 export function Ask() {
@@ -244,7 +245,7 @@ export function Ask() {
       aria-labelledby="ask-title"
       className="relative isolate scroll-mt-10 overflow-x-clip pb-40 lg:pb-48"
     >
-      <div className="wrap relative z-10 grid gap-x-14 gap-y-12 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[36rem_1fr] xl:gap-x-20 lg:grid-rows-[auto_1fr]">
+      <div className="wrap grid gap-x-14 gap-y-12 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[36rem_1fr] xl:gap-x-20 lg:grid-rows-[auto_1fr]">
         <div className="lg:col-start-2 lg:pt-10">
           <Title id="ask-title">Now anyone on your site can ask</Title>
           <p className="mt-6 max-w-[42ch] text-lg text-ink-soft">
@@ -279,19 +280,19 @@ export function Ask() {
             </div>
             <Said className="mt-7">Add that result to MOBL-57</Said>
           </div>
+          {/* The result travels to the work item. */}
           <span
-            data-strand=""
             aria-hidden="true"
-            className="absolute z-20 size-4 rounded-full bg-accent ring-6 ring-canvas max-lg:-bottom-2 max-lg:left-5 lg:-right-2 lg:bottom-28"
+            className="absolute bg-trail max-lg:top-full max-lg:left-7 max-lg:h-12 max-lg:w-0.5 lg:bottom-32 lg:left-full lg:h-0.5 lg:w-14 xl:w-20"
           />
           <figcaption className="mt-6 max-w-[34rem] text-[0.9375rem] text-ink-soft max-lg:pl-14">
-            A real run on 21 December 2026, redrawn here. Northwind Supply is our practice site, and
-            its orders are invented.
+            A real run on 21 December 2026, redrawn here with a changed address. Northwind Supply is
+            our practice site, and its orders are invented.
           </figcaption>
         </figure>
         <Comment />
       </div>
-      <Strands curves={openPath} strands={90} className="z-0" />
+      <Strands curve={openPath} />
     </section>
   );
 }
@@ -299,7 +300,10 @@ export function Ask() {
 /** The comment a run leaves on a work item, word for word. */
 function Comment() {
   return (
-    <div className="lifted max-w-[27rem] self-start rounded-card border border-line bg-surface">
+    <div
+      data-strand=""
+      className="lifted relative max-w-[27rem] self-start rounded-card border border-line bg-surface"
+    >
       <p className="flex items-center justify-between gap-4 border-b border-line px-5 py-3 text-[0.9375rem]">
         <span className="font-semibold">MOBL-57</span>
         <span className="text-ink-soft">New comment</span>

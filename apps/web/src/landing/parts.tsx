@@ -12,7 +12,6 @@ export function Step({
   detail,
   value,
   result,
-  strand,
   className,
 }: {
   number: number;
@@ -21,8 +20,6 @@ export function Step({
   detail?: string;
   value?: ReactNode;
   result?: boolean;
-  /** The strands end at this step. */
-  strand?: boolean;
   className?: string;
 }) {
   return (
@@ -41,7 +38,6 @@ export function Step({
           className="absolute top-6.5 left-(--trail-x) h-0.5 w-[calc(var(--step-room)-var(--trail-x))] bg-accent"
         />
       )}
-      {strand && <i data-strand="" className="absolute top-[1.6875rem] left-(--trail-x) size-px" />}
       <TrailDot
         kind={result ? 'main' : 'step'}
         className={result ? 'top-[1.6875rem]' : 'top-4.75'}

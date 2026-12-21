@@ -225,6 +225,36 @@
   }
 }
 
+/* The window carries the first screen: a lit top edge and a little light behind it in dark. */
+@utility stage {
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0 8% auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--tl-ink) 68%, transparent);
+    opacity: 0;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -4.5rem 0 auto 30%;
+    height: 16rem;
+    background: radial-gradient(closest-side, var(--tl-ink), transparent);
+    opacity: 0;
+  }
+  @media (prefers-color-scheme: dark) {
+    &::before {
+      opacity: 0.75;
+    }
+    &::after {
+      opacity: 0.13;
+    }
+  }
+}
+
 /* The install steps hang on a trail that runs across, or down on a small screen. */
 @utility install-step {
   &:not(:last-child)::before {
@@ -241,30 +271,31 @@
   }
 }
 
-/* The dot at the end of the page is lit, like the strands. */
+/* The dot at the end of the page is lit. */
 @utility end-dot {
   @media (prefers-color-scheme: dark) {
     box-shadow: 0 0 60px 6px color-mix(in srgb, var(--tl-accent) 45%, transparent);
   }
 }
 
-/* The light the strands give off in dark, and the shade they leave in light. */
-@utility strand-light {
-  filter: blur(18px);
-  opacity: 0.3;
-  @media (prefers-color-scheme: dark) {
-    opacity: 1;
+/* A background: noticed after the words and the product. It fades in once and stays still. */
+@utility strands {
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  &[data-ready] {
+    /* The same value reads heavier in light. */
+    opacity: 0.26;
+    @media (prefers-color-scheme: dark) {
+      opacity: 0.34;
+    }
   }
 }
 
 /*
- * The hero plays once: the hand moves, the page answers and the recorder writes it down. The
- * drawing reads its time from the clock, so both stay together. Without motion it is all there.
+ * The hero plays once: the page is filled in and the recorder writes it down. Without motion it
+ * is all there.
  */
 @media (prefers-reduced-motion: no-preference) {
-  .hero-clock {
-    animation: hero-clock 4s linear both;
-  }
   .hero-type {
     animation: hero-type 260ms steps(7) var(--at) both;
   }
@@ -282,13 +313,6 @@
 
 .hero-ring {
   box-shadow: 0 0 0 2px var(--tl-ink);
-}
-
-@keyframes hero-clock {
-  from,
-  to {
-    visibility: visible;
-  }
 }
 
 @keyframes hero-type {

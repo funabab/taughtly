@@ -8,7 +8,7 @@ Every value lives in [`packages/shared-ui/src/brand.css`](../packages/shared-ui/
 
 The Taughtly mark is a T whose stem ends in a record dot. The product draws the same shape. In the recorder, the solid header is the crossbar, the trail runs down through the steps, and the live dot sits at its tip. While something loads, the dot runs along a short trail.
 
-The landing page tells the product's story with the same line. **A loose line becomes a straight one.** It starts at the full stop of the headline, which is the record dot. From there it follows a person's hand over a web page as a bundle of fine strands, closes on every step, and ends as the recorder's straight trail. That trail then runs down the page from the steps to the skill, the test and the answer. The strands open again only where everyone can ask. The top of the footer draws the mark: a bar, a stem and the dot.
+The landing page tells the product's story with the same line. The recorder's straight trail runs down the page from the steps to the skill, the test and the answer, and the top of the footer draws the mark: a bar, a stem and the dot. Behind that, in two places, a faint bundle of loose strands recalls the movement of a hand before it becomes a straight line.
 
 This is the only signature. Don't add a second one.
 
@@ -17,7 +17,7 @@ This is the only signature. Don't add a second one.
 | Didit | Layered cards with fine borders, pill-shaped status, calm large headings, small mono labels, a connected list of steps, a dotted texture used rarely |
 | Vercel | High-contrast single-colour actions, hairlines instead of shadows, tight and consistent corners, a strict spacing grid, visible structure lines |
 | Resend, opencode | True black behind one lit object, large calm type, dense product detail |
-| Ours | The dot and trail, the header that turns solid while recording, the strands, the solid bar over hidden values, the two typefaces |
+| Ours | The dot and trail, the header that turns solid while recording, the faint strands, the solid bar over hidden values, the two typefaces |
 | Avoided | Either company's logo, artwork, palette or typeface (so no Geist), pill-shaped buttons, coloured gradients, glows behind text or buttons |
 
 The test: beside a screenshot of Didit or Vercel, nobody should mistake ours for either.
@@ -45,7 +45,7 @@ Light and dark follow the person's system setting and get equal care. Text needs
 ### Light and depth
 
 - `lifted` makes a card stand off the page: a soft shadow in light, a lit top edge in dark. Use it for one or two large pictures of the product on a screen, not for ordinary cards.
-- In dark, only the strands and the dot that ends the page give off light, because both are the record dot. In light, the strands cast a faint shade instead.
+- In dark, only two things give off light, and only a little: the top edge of the product window that opens the landing page (`stage`), and the dot that ends the page.
 
 ## States
 
@@ -100,7 +100,6 @@ From `@taughtly/shared-ui`: `Button`, `IconButton`, `Card`, `Badge`, `Field` wit
 - Build them as live HTML and SVG from the product's own words, never as stretched screenshots. If the recorder or the Jira page changes, change the picture too.
 - Show only what has happened for real, and say where. Practice data is named as practice data.
 - Never copy Atlassian's logo or interface. Chat and work items stay generic.
-- The strands (`Strands` in `apps/web/src/landing`) follow elements marked `data-strand`, so they fit every width. They must not cover words that matter.
 
 ## Landing page
 
@@ -112,12 +111,21 @@ From `@taughtly/shared-ui`: `Button`, `IconButton`, `Card`, `Badge`, `Field` wit
 
 [Hugeicons](https://hugeicons.com) free set (MIT), always through `Icon`. Import icons by name from `@hugeicons/core-free-icons` so only those are bundled. Icons are decoration: the words beside them, or the button's label, carry the meaning. The recording dot and the stop square are drawn shapes, so they stay solid.
 
+## Strands
+
+Strands (`Strands` in `apps/web/src/landing`) are background only. People should notice them after the words and the product.
+
+- They sit behind everything. Windows and cards in front are opaque, and the curve keeps clear of headings, text and buttons at every width.
+- Thin lines, low contrast, no glow. Both ends fade out.
+- They fade in once and then stay still.
+- At most two on a page. Don't use them in the recorder.
+
 ## Motion
 
 - Buttons shrink slightly when pressed (140 ms). New steps slide in 6 px (220 ms).
 - Only the recording dot and the loading dot move on their own.
 - Use `ease-snap`, and animate only opacity, transform and colour.
-- The landing page plays one sequence when it opens: the hand moves, the page answers, the recorder writes it down. The strands of the "ask" section draw once when they come into view. Nothing else moves on scroll.
+- The landing page plays one short sequence when it opens: the page is filled in and the recorder writes it down. Nothing moves on scroll.
 - Reduced motion turns all of it off and shows the end state. The dot stays, and so does the word beside it.
 
 ## Do and don't
