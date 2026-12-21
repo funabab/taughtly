@@ -1,0 +1,114 @@
+import { oc } from '@orpc/contract';
+import { skillContractSchema } from '@taughtly/skill-schema';
+import { z } from 'zod';
+
+/**
+ * Run API: POST /v1/runs starts a run, GET /v1/runs/{run_id} reads it.
+ *
+ * Every request carries `Authorization: Bearer <Forge Invocation Token>`. The tenant is the
+ * installation in the verified token. Callers never send a tenant.
+ */
+
+export const startRunRequestSchema = z.strictObject({
+  /** The full immutable published version. Forge owns the registry, so the runtime never looks it up. */
+  skill: skillContractSchema,
+  /** `contractHash(skill)` recorded at publication. A mismatch is refused. */
+  contract_hash: z.string().regex(/^[0-9a-f]{64}$/),
+  inputs: z.record(z.string(), z.unknown()),
+  /** Same key and same request returns the original run. Same key, different request is a conflict. */
+  idempotency_key: z.string().min(8).max(200),
+  /** Atlassian account the app acted for. Recorded for audit; it grants nothing by itself. */
+  actor_account_id: z.string().min(1).max(128),
+});
+export type StartRunRequest = z.input<typeof startRunRequestSchema>;
+
+/** Only `succeeded` means the result was verified. */
+export const runStatusSchema = z.enum([
+  'queued',
+  'running',
+  'waiting_input',
+  'waiting_auth',
+  'waiting_approval',
+  'waiting_human',
+  'succeeded',
+  'partially_succeeded',
+  'needs_review',
+  'failed',
+  'timed_out',
+  'canceled',
+]);
+
+export const runErrorCodeSchema = z.enum([
+  // Request refused, no run created.
+  'UNAUTHENTICATED',
+  'ACCESS_DENIED',
+  'INPUT_INVALID',
+  'CONTRACT_INVALID',
+  'IDEMPOTENCY_CONFLICT',
+  'QUOTA',
+  'RUN_NOT_FOUND',
+  // Run ended without a verified result.
+  'DOMAIN_BLOCKED',
+  'AUTH_REQUIRED',
+  'SELECTOR_CHANGED',
+  'OUTPUT_INVALID',
+  'ASSERTION_FAILED',
+  'UNKNOWN_OUTCOME',
+  'TIMEOUT',
+  'PROVIDER_UNAVAILABLE',
+  'INTERNAL',
+]);
+export type RunErrorCode = z.infer<typeof runErrorCodeSchema>;
+
+export const runErrorSchema = z.object({
+  code: runErrorCodeSchema,
+  /** Safe to show to a person. Never contains page content or secrets. */
+  message: z.string(),
+});
+
+export const runResultSchema = z.object({
+  /** `not_found`: the site itself reported that no record matches. Verified, with no output. */
+  outcome: z.enum(['completed', 'not_found']),
+  output: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).nullable(),
+  evidence: z.object({
+    /** Origin and path only. */
+    source_url: z.string(),
+    observed_at: z.string(),
+    checks: z.array(z.object({ check: z.string(), passed: z.boolean() })),
+  }),
+});
+export type RunResult = z.infer<typeof runResultSchema>;
+
+export const runViewSchema = z.object({
+  run_id: z.string(),
+  skill_id: z.string(),
+  version_id: z.string(),
+  contract_hash: z.string(),
+  status: runStatusSchema,
+  /** True once the status can no longer change. */
+  finished: z.boolean(),
+  /** Set only when status is `succeeded`. */
+  result: runResultSchema.nullable(),
+  /** Set only when the run finished without success. */
+  error: runErrorSchema.nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+export type RunView = z.infer<typeof runViewSchema>;
+
+export const runResponseSchema = z.discriminatedUnion('ok', [
+  z.object({
+    ok: z.literal(true),
+    request_id: z.string(),
+    /** True when the idempotency key matched an earlier request. */
+    duplicate: z.boolean(),
+    run: runViewSchema,
+  }),
+  z.object({ ok: z.literal(false), request_id: z.string(), error: runErrorSchema }),
+]);
+export type RunResponse = z.infer<typeof runResponseSchema>;
+
+export const runsContract = {
+  start: oc.input(startRunRequestSchema).output(runResponseSchema),
+  status: oc.input(z.strictObject({ run_id: z.string() })).output(runResponseSchema),
+};
