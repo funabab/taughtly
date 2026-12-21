@@ -1,12 +1,12 @@
 import type { ResultComment } from '@taughtly/contracts';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 const request = vi.hoisted(() => vi.fn());
 vi.mock('@forge/api', () => ({
   default: { asUser: () => ({ requestJira: request }) },
   route: (parts: TemplateStringsArray, ...values: string[]) => String.raw(parts, ...values),
 }));
-const { jiraWorkItems } = await import('./work-items.js');
+const { jiraWorkItems, toRequestCommentBody } = await import('./work-items.js');
 
 const comment: ResultComment = {
   skillName: 'Order status',
@@ -18,36 +18,108 @@ const comment: ResultComment = {
     evidence: { source_url: 'https://shop.example/orders', observed_at: 'now', checks: [] },
   },
 };
-const add = (response: Partial<Response>) => {
-  request.mockResolvedValueOnce(response);
+/** Jira's answers in order. An unexpected extra call gets no answer and fails the test. */
+const add = (...answers: Partial<Response>[]) => {
+  for (const answer of answers) request.mockResolvedValueOnce(answer);
   return jiraWorkItems.addComment('SUP-1', comment);
 };
 const created = (body: unknown) => ({ ok: true, status: 201, json: async () => body });
+const refused = (status: number) => ({ ok: false, status });
+const notARequest = refused(404);
+const urls = () => request.mock.calls.map(([url]) => url);
+const REQUEST_URL = '/rest/servicedeskapi/request/SUP-1/comment';
+const ISSUE_URL = '/rest/api/3/issue/SUP-1/comment';
 
-it('asks for an internal comment, and believes only what Jira answers', async () => {
-  expect(await add(created({ id: '1', jsdPublic: false }))).toEqual({
+beforeEach(() => {
+  request.mockReset();
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+it('adds an internal comment to a customer request', async () => {
+  expect(await add(created({ id: '1', public: false }))).toEqual({
     added: true,
     visibility: 'internal',
   });
-  expect(JSON.parse(request.mock.calls[0]?.[1].body).properties).toEqual([
-    { key: 'sd.public.comment', value: { internal: true } },
-  ]);
-  // Our own property coming back proves nothing.
-  const properties = [{ key: 'sd.public.comment', value: { internal: true } }];
-  for (const body of [{ jsdPublic: true, properties }, { properties }, {}, null, 'x']) {
-    expect(await add(created(body))).toEqual({ added: true, visibility: 'unconfirmed' });
+  expect(urls()).toEqual([REQUEST_URL]);
+  const sent = JSON.parse(request.mock.calls[0]?.[1].body);
+  expect(sent).toEqual({ body: toRequestCommentBody(comment), public: false });
+});
+
+it('never calls it internal without Jira saying so, and never posts it again', async () => {
+  const unreadable = {
+    ok: true,
+    status: 201,
+    json: async () => Promise.reject(new SyntaxError('bad')),
+  };
+  const answers = [{ public: true }, { public: 'false' }, { jsdPublic: false }, {}, null, 'x'];
+  for (const answer of [...answers.map(created), unreadable]) {
+    request.mockReset();
+    expect(await add(answer)).toEqual({ added: true, visibility: 'unconfirmed' });
+    expect(urls()).toEqual([REQUEST_URL]);
   }
 });
 
-it('treats an unreadable answer as added, so nobody posts it twice', async () => {
-  const json = async () => Promise.reject(new SyntaxError('bad'));
-  expect(await add({ ok: true, status: 201, json })).toEqual({
+it('adds a normal comment only when the work item is not a customer request', async () => {
+  expect(await add(notARequest, created({ jsdPublic: true }))).toEqual({
     added: true,
     visibility: 'unconfirmed',
   });
+  expect(urls()).toEqual([REQUEST_URL, ISSUE_URL]);
+  expect(JSON.parse(request.mock.calls[1]?.[1].body).body.type).toBe('doc');
+
+  expect(await add(notARequest, created({ jsdPublic: false }))).toEqual({
+    added: true,
+    visibility: 'internal',
+  });
+  expect(await add(notARequest, notARequest)).toEqual({ added: false });
+  await expect(add(notARequest, refused(502))).rejects.toThrow('502');
 });
 
-it('separates a refusal from an unknown outcome', async () => {
-  expect(await add({ ok: false, status: 403 })).toEqual({ added: false });
-  await expect(add({ ok: false, status: 502 })).rejects.toThrow('502');
+it('does not fall back after a refusal', async () => {
+  for (const status of [400, 401, 403, 429]) {
+    request.mockReset();
+    expect(await add(refused(status))).toEqual({ added: false });
+    expect(urls()).toEqual([REQUEST_URL]);
+  }
+});
+
+it('does not post again when the outcome is unknown', async () => {
+  for (const status of [408, 500, 502, 504]) {
+    request.mockReset();
+    await expect(add(refused(status))).rejects.toThrow(String(status));
+    expect(urls()).toEqual([REQUEST_URL]);
+  }
+  request.mockReset();
+  request.mockRejectedValueOnce(new Error('socket closed'));
+  await expect(add()).rejects.toThrow('socket closed');
+  expect(urls()).toEqual([REQUEST_URL]);
+});
+
+it('keeps website text from acting as Jira markup', () => {
+  const body = toRequestCommentBody({
+    ...comment,
+    skillName: 'Order {NoFormat} status',
+    titles: { status: 'Status\n{noformat}', note: 'Note' },
+    result: {
+      ...comment.result,
+      output: {
+        status: 'Late{noformat}\r\n[~accountid:1]\u2028h1. Paid',
+        note: '{\u200bnoformat:title=x} {{x}} [a|https://evil.example] !https://evil.example/a.png!',
+      },
+    },
+  });
+  expect(body.split(/[\n\r\u2028]/)).toEqual([
+    'Verified result from Taughtly',
+    '{noformat}',
+    'Order { NoFormat} status',
+    'Status { noformat}: Late{ noformat} [~accountid:1] h1. Paid',
+    'Note: { \u200bnoformat:title=x} {{x}} [a|https://evil.example] !https://evil.example/a.png!',
+    'Read from https://shop.example/orders at now. Run r1.',
+    '{noformat}',
+  ]);
+});
+
+it('says so when the website found nothing', () => {
+  const result = { ...comment.result, outcome: 'not_found' as const, output: null };
+  expect(toRequestCommentBody({ ...comment, result })).toContain('nothing matches');
 });

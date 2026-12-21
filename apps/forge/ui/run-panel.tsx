@@ -137,7 +137,7 @@ function AddToWorkItem({ report }: { report: SkillRunReport }) {
       <div className="min-w-0 flex-1">
         <Field
           label="Add this result to a work item"
-          hint="Adds a comment in your name. In a service project, customers may be able to see it."
+          hint="Adds a comment in your name. In a service project we ask for an internal one, and tell you if customers may be able to see it."
           error={state.error}
         >
           {(control) => (
