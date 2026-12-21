@@ -47,6 +47,8 @@ export default defineBackground(() => {
     if (tab.active && (change.url !== undefined || change.status !== undefined)) {
       void refreshCandidate(tabId);
     }
+    // The script can miss a page that was still opening. It does nothing where it already runs.
+    if (change.status === 'complete') void enqueue(() => ensureScript(tabId));
     if (change.url === undefined && change.status !== 'loading') return;
     void update(async (recording) => {
       if (recording?.tabId !== tabId) return recording;
@@ -260,6 +262,12 @@ async function approvedUrl(tabId: number): Promise<string | null> {
   if (!url || !page) return null;
   const granted = await browser.permissions.contains({ origins: [`${page.origin}/*`] });
   return granted ? url : null;
+}
+
+async function ensureScript(tabId: number): Promise<void> {
+  const recording = await read();
+  if (recording?.tabId !== tabId || recording.hold === 'other-site') return;
+  if (modeFor(recording) !== 'off') await inject(tabId);
 }
 
 async function inject(tabId: number): Promise<void> {
