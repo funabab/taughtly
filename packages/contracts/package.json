@@ -1,0 +1,22 @@
+{
+  "name": "@skillforge/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Provider ports, shared API schemas and events. See docs/api.md and docs/architecture.md.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@orpc/contract": "catalog:",
+    "zod": "catalog:",
+    "@skillforge/skill-schema": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

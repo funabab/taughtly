@@ -1,0 +1,17 @@
+{
+  "name": "@skillforge/shared-utils",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Small dependency-free helpers shared across the workspace.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

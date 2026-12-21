@@ -1,0 +1,29 @@
+packages:
+  - apps/*
+  - packages/*
+
+# One version per shared dependency across the workspace.
+catalog:
+  "@orpc/client": ^1.17.4
+  "@orpc/contract": ^1.17.4
+  "@orpc/server": ^1.17.4
+  "@tailwindcss/vite": ^4.3.5
+  "@types/node": ^26.6.12
+  "@types/react": ^19.3.4
+  "@types/react-dom": ^19.3.0
+  "@vitejs/plugin-react": ^6.3.1
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  tailwindcss: ^4.3.5
+  typescript: ^7.1.2
+  vite: ^8.4.0
+  # Held on 4.x: @cloudflare/vitest-pool-workers does not support Vitest 5 yet.
+  vitest: ^4.1.0
+  wrangler: ^4.170.0
+  zod: ^4.6.7
+
+# Dependency install scripts run only when allowed here.
+allowBuilds:
+  esbuild: true
+  iframe-resizer: false
+  workerd: true

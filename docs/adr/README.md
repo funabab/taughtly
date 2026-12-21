@@ -1,0 +1,34 @@
+# Architecture decision records
+
+One file per decision, named `NNNN-short-title.md`. Spikes V01 to V14 in [feasibility.md](../feasibility.md) each end in a record here.
+
+| ADR                              | Decision         | Status   |
+| -------------------------------- | ---------------- | -------- |
+| [0001](0001-baseline-tooling.md) | Baseline tooling | Accepted |
+| [0002](0002-local-checks.md) | Local checks instead of CI during initial development | Accepted |
+
+## Template
+
+```markdown
+# NNNN: Title
+
+- Status: proposed | accepted | superseded by NNNN
+- Date: YYYY-MM-DD
+- Affects: SF-xx, Vxx
+
+## Context
+
+What forced a decision, with links to official documentation.
+
+## Decision
+
+The chosen option and its limits.
+
+## Evidence
+
+Commands, environment and actual results. No secrets.
+
+## Consequences
+
+Trade-offs and the fallback if this stops working.
+```
