@@ -26,6 +26,22 @@ export function Button({ appearance = 'default', className, ...props }: ButtonPr
   );
 }
 
+export function IconButton({
+  label,
+  className,
+  ...props
+}: Omit<ButtonProps, 'aria-label' | 'appearance'> & { label: string }) {
+  return (
+    <Button
+      appearance="subtle"
+      aria-label={label}
+      title={label}
+      className={cn('w-8 px-0', className)}
+      {...props}
+    />
+  );
+}
+
 const lozengeStyles = {
   neutral: 'bg-neutral text-ink',
   success: 'bg-success-soft text-success-ink',

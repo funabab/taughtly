@@ -49,7 +49,7 @@ export function App() {
     setDeleting(true);
     try {
       await registry.remove(skill);
-      setNotice(`Deleted “${skill.contract.name}”.`);
+      setNotice(`Deleted “${skill.contract.title}”.`);
       await load();
     } catch (failure) {
       setError({ title: 'The skill wasn’t deleted', message: messageOf(failure) });
@@ -70,7 +70,7 @@ export function App() {
         <SkillForm
           onCancel={() => setView('library')}
           onSaved={(skill) => {
-            setNotice(`Saved “${skill.contract.name}” as a draft.`);
+            setNotice(`Saved “${skill.contract.title}” as a draft.`);
             setView('library');
             void load();
           }}
@@ -113,7 +113,7 @@ export function App() {
           <SkillTable
             {...library}
             rovoEnabled={rovoEnabled}
-            onTry={({ contract }) => askRovo(`Tell me about the skill “${contract.name}”.`)}
+            onTry={({ contract }) => askRovo(`Tell me about the skill “${contract.title}”.`)}
             onDelete={setToDelete}
           />
         )}
@@ -132,7 +132,7 @@ export function App() {
 
       {toDelete && (
         <ConfirmDialog
-          title={`Delete “${toDelete.contract.name}”?`}
+          title={`Delete “${toDelete.contract.title}”?`}
           confirmLabel={deleting ? 'Deleting…' : 'Delete'}
           busy={deleting}
           onConfirm={() => void confirmDelete(toDelete)}

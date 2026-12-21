@@ -16,7 +16,8 @@ beforeEach(async () => {
   memory = createMemoryStore();
   jiraUser = { accountId: 'ada', displayName: 'Ada' };
   const contract = orderStatusContract;
-  ({ skillId } = await createRegistry(memory.store).create({ accountId: 'ada' }, { contract }));
+  const record = await createRegistry(memory.store).create({ accountId: 'ada' }, { contract });
+  skillId = record.contract.skill_id;
 });
 afterEach(() => vi.restoreAllMocks());
 

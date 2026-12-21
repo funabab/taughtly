@@ -1,4 +1,4 @@
-import { type SkillRecord, skillContractSchema, skillRecordSchema } from '@taughtly/skill-schema';
+import type { SkillContract, SkillRecord } from '@taughtly/skill-schema';
 import { z } from 'zod';
 
 /** Stable codes from docs/execution.md, section 8.4, that the registry can return today. */
@@ -29,17 +29,22 @@ export interface RegistryActor {
   accountId: string;
 }
 
-export const createSkillInputSchema = z.strictObject({ contract: skillContractSchema });
+/** A contract before the registry gives it an identity. The registry assigns both IDs. */
+export type NewSkillContract = Omit<SkillContract, 'skill_id' | 'version_id'>;
+
+export const createSkillInputSchema = z.strictObject({
+  /** Checked against the canonical contract once the registry has added the IDs. */
+  contract: z.record(z.string(), z.unknown()),
+});
 /** Names a skill and the revision the caller saw, for every change to an existing skill. */
 export const skillRevisionInputSchema = z.strictObject({
-  skillId: skillRecordSchema.shape.skillId,
-  expectedRevision: skillRecordSchema.shape.revision,
+  skillId: z.string().min(1).max(128),
+  expectedRevision: z.int().min(1),
 });
 
-export type CreateSkillInput = z.infer<typeof createSkillInputSchema>;
 export type SkillRevisionInput = z.infer<typeof skillRevisionInputSchema>;
 
-export interface SkillInputSummary {
+export interface SkillFieldSummary {
   name: string;
   title: string;
   type: string;
@@ -52,8 +57,10 @@ export interface SkillSummary {
   versionId: string;
   name: string;
   intent: string;
-  effect: SkillRecord['contract']['effect'];
-  inputs: SkillInputSummary[];
+  effect: SkillContract['effect'];
+  sites: string[];
+  inputs: SkillFieldSummary[];
+  results: SkillFieldSummary[];
   status: SkillRecord['status'];
   testStatus: SkillRecord['test']['status'];
   /** False while no runner is connected. An agent must not promise a run. */

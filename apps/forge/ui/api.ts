@@ -1,6 +1,11 @@
 import { invoke } from '@forge/bridge';
-import type { AgentCall, RegistryError, RegistryResult } from '@taughtly/contracts';
-import type { SkillContract, SkillRecord } from '@taughtly/skill-schema';
+import type {
+  AgentCall,
+  NewSkillContract,
+  RegistryError,
+  RegistryResult,
+} from '@taughtly/contracts';
+import type { SkillRecord } from '@taughtly/skill-schema';
 
 export class RegistryRequestError extends Error {
   constructor(readonly detail: RegistryError) {
@@ -15,14 +20,14 @@ async function call<T>(name: string, payload?: Record<string, unknown>): Promise
   return result.data;
 }
 
-const revisionOf = ({ skillId, revision }: SkillRecord) => ({
-  skillId,
+const revisionOf = ({ contract, revision }: SkillRecord) => ({
+  skillId: contract.skill_id,
   expectedRevision: revision,
 });
 
 export const registry = {
   list: () => call<{ accountId: string; skills: SkillRecord[] }>('skills.list'),
-  create: (contract: SkillContract) => call<SkillRecord>('skills.create', { contract }),
+  create: (contract: NewSkillContract) => call<SkillRecord>('skills.create', { contract }),
   remove: (skill: SkillRecord) => call<void>('skills.delete', revisionOf(skill)),
   agentCalls: () => call<AgentCall[]>('agentCalls.list'),
 };

@@ -36,7 +36,12 @@ async function listBy(index: 'by-owner' | 'by-status', value: string): Promise<S
       .sort(Sort.DESC)
       .limit(PAGE_SIZE);
     const { results, nextCursor } = await (cursor ? query.cursor(cursor) : query).getMany();
-    records.push(...results.map((result) => skillRecordSchema.parse(result.value.record)));
+    for (const { key, value } of results) {
+      // One record saved by an older schema must not take the whole library down.
+      const parsed = skillRecordSchema.safeParse(value.record);
+      if (parsed.success) records.push(parsed.data);
+      else console.warn(JSON.stringify({ event: 'registry.unreadable_record', skillId: key }));
+    }
     if (!nextCursor) break;
     cursor = nextCursor;
   }
@@ -73,14 +78,14 @@ export const forgeStore: RegistryStore = {
   listPublished: () => listBy('by-status', 'published'),
 
   async insert(record) {
-    await kvs.entity<SkillRow>(SKILL).set(record.skillId, toRow(record));
+    await kvs.entity<SkillRow>(SKILL).set(record.contract.skill_id, toRow(record));
   },
 
   replace: (record, expectedRevision) =>
-    commitIfUnchanged(record.skillId, expectedRevision, () =>
+    commitIfUnchanged(record.contract.skill_id, expectedRevision, () =>
       kvs
         .transact()
-        .set(record.skillId, toRow(record), {
+        .set(record.contract.skill_id, toRow(record), {
           entityName: SKILL,
           conditions: atRevision(expectedRevision),
         })

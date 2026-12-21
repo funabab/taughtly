@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
   createSkillInputSchema,
   type DiscoverSkillsData,
@@ -7,11 +7,19 @@ import {
   type RegistryResult,
   type RegistryStore,
   type SkillDetailsData,
+  type SkillFieldSummary,
   type SkillSummary,
   skillRevisionInputSchema,
 } from '@taughtly/contracts';
-import { canonicalJson, type SkillRecord, validateInputs } from '@taughtly/skill-schema';
+import {
+  contractHash,
+  type ObjectSchema,
+  type SkillRecord,
+  skillContractSchema,
+  validateFields,
+} from '@taughtly/skill-schema';
 import { rankSkills } from './rank.js';
+import { isPublicSite } from './sites.js';
 
 export const MAX_SKILLS_PER_OWNER = 100;
 const MAX_MATCHES = 5;
@@ -39,23 +47,27 @@ const conflict = () =>
     nextAction: 'Reload the library and try again.',
   });
 
-function summarize({ contract, ...record }: SkillRecord): SkillSummary {
-  const { properties, required } = contract.input_schema;
+const describeFields = ({ properties, required }: ObjectSchema): SkillFieldSummary[] =>
+  Object.entries(properties).map(([name, field]) => ({
+    name,
+    title: field.title ?? name,
+    type: field.type,
+    required: required.includes(name),
+    ...(field.description ? { description: field.description } : {}),
+  }));
+
+function summarize({ contract, status, test }: SkillRecord): SkillSummary {
   return {
-    skillId: record.skillId,
-    versionId: record.versionId,
-    name: contract.name,
+    skillId: contract.skill_id,
+    versionId: contract.version_id,
+    name: contract.title,
     intent: contract.intent,
     effect: contract.effect,
-    inputs: Object.entries(properties).map(([name, property]) => ({
-      name,
-      title: property.title,
-      type: property.format ?? property.type,
-      required: required.includes(name),
-      ...(property.description ? { description: property.description } : {}),
-    })),
-    status: record.status,
-    testStatus: record.test.status,
+    sites: contract.allowed_origins,
+    inputs: describeFields(contract.input_schema),
+    results: describeFields(contract.output_schema),
+    status,
+    testStatus: test.status,
     canRun: false,
   };
 }
@@ -90,7 +102,7 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
       store.listOwnedBy(actor.accountId),
       store.listPublished(),
     ]);
-    const byId = new Map([...owned, ...shared].map((record) => [record.skillId, record]));
+    const byId = new Map([...owned, ...shared].map((record) => [record.contract.skill_id, record]));
     return [...byId.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
@@ -120,7 +132,12 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
     list: visibleTo,
 
     async create(actor: RegistryActor, input: unknown): Promise<SkillRecord> {
-      const parsed = createSkillInputSchema.safeParse(input);
+      const { contract: draft } = createSkillInputSchema.parse(input);
+      const parsed = skillContractSchema.safeParse({
+        ...draft,
+        skill_id: randomUUID(),
+        version_id: 'v1',
+      });
       if (!parsed.success) {
         throw new RegistryFailure({
           code: 'INPUT_INVALID',
@@ -133,6 +150,14 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
           },
         });
       }
+      const contract = parsed.data;
+      if (!contract.allowed_origins.every(isPublicSite)) {
+        throw new RegistryFailure({
+          code: 'INPUT_INVALID',
+          message: 'Skills can only use public websites, not local or internal addresses.',
+          nextAction: 'Use a public https address.',
+        });
+      }
       const owned = await store.listOwnedBy(actor.accountId);
       if (owned.length >= MAX_SKILLS_PER_OWNER) {
         throw new RegistryFailure({
@@ -141,13 +166,10 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
           nextAction: 'Delete a skill you no longer need.',
         });
       }
-      const { contract } = parsed.data;
       const at = now().toISOString();
       const record: SkillRecord = {
-        skillId: randomUUID(),
-        versionId: 'v1',
-        contractHash: createHash('sha256').update(canonicalJson(contract)).digest('hex'),
         contract,
+        contractHash: await contractHash(contract),
         ownerAccountId: actor.accountId,
         status: 'draft',
         test: { status: 'untested' },
@@ -218,23 +240,24 @@ export function createRegistry(store: RegistryStore, now = () => new Date()) {
      */
     async run(actor: RegistryActor, skillId: unknown, inputsJson: unknown): Promise<never> {
       const record = await getVisible(actor, skillId);
-      const issues = validateInputs(record.contract.input_schema, parseInputs(inputsJson));
-      if (issues.length > 0) {
-        const onlyMissing = issues.every(({ problem }) => problem === 'missing');
+      const { skill_id: id, version_id: versionId, title, input_schema } = record.contract;
+      const checked = validateFields(input_schema, parseInputs(inputsJson));
+      if (!checked.ok) {
+        const onlyMissing = checked.problems.every((problem) => problem.endsWith(': required'));
         throw new RegistryFailure({
           code: onlyMissing ? 'INPUT_REQUIRED' : 'INPUT_INVALID',
-          message: `"${record.contract.name}" was not run because its inputs are not complete and valid.`,
+          message: `"${title}" was not run because its inputs are not complete and valid.`,
           nextAction: 'Ask the person for the listed inputs. Do not guess values.',
-          details: { skillId: record.skillId, versionId: record.versionId, issues },
+          details: { skillId: id, versionId, problems: checked.problems },
         });
       }
       throw new RegistryFailure({
         code: 'EXECUTION_UNAVAILABLE',
-        message: `"${record.contract.name}" was not run. The inputs are valid, but Taughtly cannot run skills yet.`,
+        message: `"${title}" was not run. The inputs are valid, but Taughtly cannot run skills yet.`,
         nextAction: 'Tell the person that nothing was run. Do not estimate or invent a result.',
         details: {
-          skillId: record.skillId,
-          versionId: record.versionId,
+          skillId: id,
+          versionId,
           contractHash: record.contractHash,
           runStarted: false,
           testStatus: record.test.status,

@@ -16,14 +16,14 @@ Taughtly keeps a live library of skills that people on this site taught it. The 
 
 ## Explain a skill
 
-Call `get-skill-details` with the exact `skillId` from `discover-skills`. Report the name, what it is for, its inputs, its effect and its test status. Leave out IDs and hashes unless the person asks for them.
+Call `get-skill-details` with the exact `skillId` from `discover-skills`. Report the name, what it is for, the site it uses, its inputs, the results it returns, and its status and test status. Leave out IDs and hashes unless the person asks for them.
 
 ## Call a skill
 
 1. Collect every required input. Ask the person for anything missing. Never guess or fill in example values.
 2. Call `run-skill` with the `skillId` and `inputsJson`, a JSON object keyed by input name, such as `{"order_id":"A-100"}`.
 3. Read the result before you answer:
-   - `INPUT_REQUIRED` or `INPUT_INVALID`: ask for the inputs listed in `details.issues`.
+   - `INPUT_REQUIRED` or `INPUT_INVALID`: ask for the inputs listed in `details.problems`.
    - `EXECUTION_UNAVAILABLE`: tell the person plainly that nothing was run, because Taughtly cannot run skills yet. Do not estimate or make up what the result would have been.
    - `SKILL_NOT_FOUND`: search again with `discover-skills`.
    - Any other error: share its `message` and `nextAction`.

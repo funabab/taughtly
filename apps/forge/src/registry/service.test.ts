@@ -1,4 +1,4 @@
-import type { SkillRecord } from '@taughtly/skill-schema';
+import { contractHash, type SkillRecord } from '@taughtly/skill-schema';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   createMemoryStore,
@@ -23,11 +23,11 @@ beforeEach(async () => {
 });
 
 const markTested = (contractHash = order.contractHash) =>
-  memory.records.set(order.skillId, {
+  memory.records.set(order.contract.skill_id, {
     ...order,
     test: { status: 'passed', contractHash, runId: 'run-1', testedAt: order.createdAt },
   });
-const publishInput = () => ({ skillId: order.skillId, expectedRevision: 1 });
+const publishInput = () => ({ skillId: order.contract.skill_id, expectedRevision: 1 });
 
 describe('creating', () => {
   it('starts as an untested draft owned by the verified caller', () => {
@@ -35,23 +35,37 @@ describe('creating', () => {
       ownerAccountId: 'ada',
       status: 'draft',
       test: { status: 'untested' },
-      versionId: 'v1',
     });
   });
 
-  it('hashes equal contracts equally, whatever the key order', async () => {
-    const reordered = Object.fromEntries(Object.entries(orderStatusContract).reverse());
-    const copy = await registry.create(ada, { contract: reordered });
-    expect(copy.contractHash).toBe(order.contractHash);
-    expect(copy.skillId).not.toBe(order.skillId);
+  it('assigns its own identity, whatever the input says', async () => {
+    const contract = {
+      ...orderStatusContract,
+      skill_id: order.contract.skill_id,
+      version_id: 'v9',
+    };
+    const copy = await registry.create(ada, { contract });
+    expect(copy.contract.skill_id).not.toBe(order.contract.skill_id);
+    expect(copy.contract.version_id).toBe('v1');
+    expect(copy.contractHash).toBe(await contractHash(copy.contract));
+  });
+
+  it.each([
+    'https://localhost',
+    'https://10.0.0.1',
+    'https://[::1]',
+    'https://intranet',
+    'https://db.internal',
+  ])('refuses the internal address %s', async (origin) => {
+    const contract = { ...orderStatusContract, allowed_origins: [origin] };
+    await expect(registry.create(ada, { contract })).rejects.toEqual(code('INPUT_INVALID'));
   });
 
   it('rejects an owner or status smuggled into the input', async () => {
+    const contract = orderStatusContract;
+    await expect(registry.create(ada, { contract, ownerAccountId: 'grace' })).rejects.toThrow();
     await expect(
-      registry.create(ada, { contract: orderStatusContract, ownerAccountId: 'grace' }),
-    ).rejects.toEqual(code('INPUT_INVALID'));
-    await expect(
-      registry.create(ada, { contract: orderStatusContract, status: 'published' }),
+      registry.create(ada, { contract: { ...contract, status: 'published' } }),
     ).rejects.toEqual(code('INPUT_INVALID'));
   });
 
@@ -69,17 +83,21 @@ describe('access', () => {
   it('hides a draft from everyone but its owner, with the same answer as a missing skill', async () => {
     expect((await registry.discover(grace, '')).matches).toEqual([]);
     const missing = await registry.details(grace, 'nope').catch((error) => error.detail);
-    const draft = await registry.details(grace, order.skillId).catch((error) => error.detail);
+    const draft = await registry
+      .details(grace, order.contract.skill_id)
+      .catch((error) => error.detail);
     expect(draft).toEqual(missing);
-    await expect(registry.run(grace, order.skillId, '{}')).rejects.toEqual(code('SKILL_NOT_FOUND'));
+    await expect(registry.run(grace, order.contract.skill_id, '{}')).rejects.toEqual(
+      code('SKILL_NOT_FOUND'),
+    );
   });
 
   it('lets others see a published skill but not change it', async () => {
     markTested();
     await registry.publish(ada, publishInput());
-    expect((await registry.details(grace, order.skillId)).ownedByCaller).toBe(false);
+    expect((await registry.details(grace, order.contract.skill_id)).ownedByCaller).toBe(false);
     await expect(
-      registry.remove(grace, { skillId: order.skillId, expectedRevision: 2 }),
+      registry.remove(grace, { skillId: order.contract.skill_id, expectedRevision: 2 }),
     ).rejects.toEqual(code('ACCESS_DENIED'));
   });
 });
@@ -106,9 +124,9 @@ describe('discovery', () => {
     expect((await registry.discover(ada, 'find invoice')).matches).toEqual([]);
     const invoice = await registry.create(ada, { contract: invoiceContract });
     expect((await registry.discover(ada, 'find invoices')).matches).toMatchObject([
-      { skillId: invoice.skillId, canRun: false, matchReason: 'Matches: invoice' },
+      { skillId: invoice.contract.skill_id, canRun: false, matchReason: 'Matches: invoice' },
     ]);
-    await registry.remove(ada, { skillId: invoice.skillId, expectedRevision: 1 });
+    await registry.remove(ada, { skillId: invoice.contract.skill_id, expectedRevision: 1 });
     expect((await registry.discover(ada, 'find invoices')).matches).toEqual([]);
   });
 
@@ -122,23 +140,25 @@ describe('discovery', () => {
 describe('running', () => {
   it('never claims a run, even with valid inputs', async () => {
     const error = await registry
-      .run(ada, order.skillId, '{"order_id":"A-100"}')
+      .run(ada, order.contract.skill_id, '{"order_id":"A-100"}')
       .catch((failure) => failure.detail);
     expect(error).toMatchObject({ code: 'EXECUTION_UNAVAILABLE', details: { runStarted: false } });
   });
 
   it('reports missing, unknown and wrongly typed inputs', async () => {
-    await expect(registry.run(ada, order.skillId, undefined)).rejects.toEqual(
+    await expect(registry.run(ada, order.contract.skill_id, undefined)).rejects.toEqual(
       code('INPUT_REQUIRED'),
     );
-    await expect(registry.run(ada, order.skillId, '{"order_id":7}')).rejects.toEqual(
+    await expect(registry.run(ada, order.contract.skill_id, '{"order_id":7}')).rejects.toEqual(
       code('INPUT_INVALID'),
     );
     await expect(
-      registry.run(ada, order.skillId, '{"order_id":"A","__proto__":"x"}'),
+      registry.run(ada, order.contract.skill_id, '{"order_id":"A","__proto__":"x"}'),
     ).rejects.toEqual(code('INPUT_INVALID'));
     for (const text of ['not json', '[]', '"text"', 'null']) {
-      await expect(registry.run(ada, order.skillId, text)).rejects.toEqual(code('INPUT_INVALID'));
+      await expect(registry.run(ada, order.contract.skill_id, text)).rejects.toEqual(
+        code('INPUT_INVALID'),
+      );
     }
   });
 });

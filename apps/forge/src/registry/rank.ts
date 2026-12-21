@@ -28,11 +28,14 @@ export function rankSkills(records: SkillRecord[], query: string): RankedSkill[]
   }
   return records
     .map((record) => {
-      const { name, intent, input_schema } = record.contract;
-      const nameWords = new Set(words(name));
+      const { title, intent, input_schema } = record.contract;
+      const nameWords = new Set(words(title));
       const otherWords = new Set(
         words(
-          [intent, ...Object.values(input_schema.properties).map(({ title }) => title)].join(' '),
+          [
+            intent,
+            ...Object.values(input_schema.properties).map((field) => field.title ?? ''),
+          ].join(' '),
         ),
       );
       const matched = terms.filter((term) => nameWords.has(term) || otherWords.has(term));

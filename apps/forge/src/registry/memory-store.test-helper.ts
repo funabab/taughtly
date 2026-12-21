@@ -1,4 +1,4 @@
-import type { AgentCall, RegistryStore } from '@taughtly/contracts';
+import type { AgentCall, NewSkillContract, RegistryStore } from '@taughtly/contracts';
 import type { SkillRecord } from '@taughtly/skill-schema';
 
 /** In-memory stand-in for Forge storage, for unit tests only. */
@@ -9,10 +9,10 @@ export function createMemoryStore() {
     get: async (id) => records.get(id),
     listOwnedBy: async (id) => [...records.values()].filter((r) => r.ownerAccountId === id),
     listPublished: async () => [...records.values()].filter((r) => r.status === 'published'),
-    insert: async (record) => void records.set(record.skillId, record),
+    insert: async (record) => void records.set(record.contract.skill_id, record),
     replace: async (record, revision) => {
-      if (records.get(record.skillId)?.revision !== revision) return false;
-      records.set(record.skillId, record);
+      if (records.get(record.contract.skill_id)?.revision !== revision) return false;
+      records.set(record.contract.skill_id, record);
       return true;
     },
     remove: async (id, revision) => records.get(id)?.revision === revision && records.delete(id),
@@ -24,20 +24,33 @@ export function createMemoryStore() {
 
 export const orderStatusContract = {
   schema_version: '1',
-  name: 'Check supplier order status',
+  title: 'Check supplier order status',
   intent: 'Look up the delivery status of a supplier order.',
   effect: 'read_only',
+  allowed_origins: ['https://supplier.example'],
   input_schema: {
     type: 'object',
     additionalProperties: false,
     required: ['order_id'],
     properties: { order_id: { type: 'string', title: 'Order ID' } },
   },
-} as const;
+  output_schema: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['status'],
+    properties: { status: { type: 'string', title: 'Status' } },
+  },
+  nodes: [
+    { id: 's1', op: 'navigate', path: '/orders' },
+    { id: 's2', op: 'fill', locator: { label: 'Order' }, value: { ref: 'input.order_id' } },
+    { id: 's3', op: 'extract', mapping: { status: { test_id: 'status' } } },
+  ],
+  assertions: [{ op: 'exists', value: { ref: 'output.status' } }],
+} satisfies NewSkillContract;
 
 export const invoiceContract = {
   ...orderStatusContract,
-  name: 'Find an invoice',
+  title: 'Find an invoice',
   intent: 'Find a customer invoice by its number.',
   input_schema: {
     type: 'object',
@@ -45,4 +58,9 @@ export const invoiceContract = {
     required: ['invoice_number'],
     properties: { invoice_number: { type: 'integer', title: 'Invoice number' } },
   },
-} as const;
+  nodes: [
+    { id: 's1', op: 'navigate', path: '/invoices' },
+    { id: 's2', op: 'fill', locator: { label: 'No.' }, value: { ref: 'input.invoice_number' } },
+    { id: 's3', op: 'extract', mapping: { status: { test_id: 'status' } } },
+  ],
+} satisfies NewSkillContract;

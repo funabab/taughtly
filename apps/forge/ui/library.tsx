@@ -2,7 +2,7 @@ import type { AgentCall, AgentTool } from '@taughtly/contracts';
 import type { SkillRecord } from '@taughtly/skill-schema';
 import { MessageSquare, Plus, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Button, Lozenge } from './components.js';
+import { Button, IconButton, Lozenge } from './components.js';
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -39,7 +39,7 @@ function Table({
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-line">
+    <div className="relative overflow-x-auto rounded-xl border border-line">
       <table aria-label={label} className="w-full border-collapse">
         <thead className="bg-sunken">
           <tr>
@@ -72,13 +72,18 @@ export function SkillTable({
   return (
     <Table label="Skills" columns={['Skill', 'Inputs', 'Status', 'Updated', 'Actions']}>
       {skills.map((skill) => {
-        const { name, intent, input_schema } = skill.contract;
-        const inputs = Object.values(input_schema.properties).map(({ title }) => title);
+        const { skill_id, title: name, intent, input_schema, allowed_origins } = skill.contract;
+        const inputs = Object.entries(input_schema.properties).map(
+          ([key, field]) => field.title ?? key,
+        );
         return (
-          <tr key={skill.skillId}>
+          <tr key={skill_id}>
             <td className={`${cell} min-w-64`}>
               <p className="break-words font-medium">{name}</p>
               <p className="mt-0.5 max-w-prose break-words text-subtle">{intent}</p>
+              <p className="mt-0.5 break-all text-subtlest text-xs">
+                {allowed_origins.map((origin) => new URL(origin).host).join(', ')}
+              </p>
             </td>
             <td className={`${cell} min-w-32 text-subtle`}>{inputs.join(', ') || 'None'}</td>
             <td className={cell}>
@@ -100,14 +105,9 @@ export function SkillTable({
                   </Button>
                 )}
                 {skill.ownerAccountId === accountId && (
-                  <Button
-                    appearance="subtle"
-                    className="w-8 px-0"
-                    aria-label={`Delete ${name}`}
-                    onClick={() => onDelete(skill)}
-                  >
+                  <IconButton label={`Delete ${name}`} onClick={() => onDelete(skill)}>
                     <Trash2 aria-hidden="true" size={16} />
-                  </Button>
+                  </IconButton>
                 )}
               </div>
             </td>
@@ -169,8 +169,8 @@ export function EmptyLibrary({ onCreate }: { onCreate: () => void }) {
       <EmptyIllustration />
       <h2 className="mt-6 text-xl leading-6">Teach your first skill</h2>
       <p className="mt-2 max-w-md text-subtle">
-        Describe a task you repeat and the details that change each time. Rovo can then find it when
-        you ask.
+        Describe a task you repeat on a website and the details that change each time. Rovo can then
+        find it when you ask.
       </p>
       <Button appearance="primary" className="mt-6" onClick={onCreate}>
         <Plus aria-hidden="true" size={16} />
