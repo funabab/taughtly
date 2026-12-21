@@ -105,6 +105,18 @@ Deploy only from an up-to-date `main` where `pnpm check` passes. The order matte
 
 7. To let others install it, [turn on sharing](https://developer.atlassian.com/platform/forge/distribute-your-apps/) in the [developer console](https://developer.atlassian.com/console/myapps/): open the app, then **Distribution**, and select **Edit** under **Distribution controls**. Choose **Sharing**, fill in the app details, and save. Select **Jira** as the only app, then copy the installation link. Only an admin of a Jira site can install from it. Do not select **Generate new link** later: that breaks the link you already sent.
 
+## The website
+
+The public website is the Worker `taughtly-web` at [taughtly.devfunsho.me](https://taughtly.devfunsho.me). It deploys with the `cf` CLI, which has its own sign-in: run `pnpm exec cf auth login` in `apps/web` once. Then, in `apps/web`:
+
+```sh
+pnpm deploy:production
+```
+
+This builds the recorder for production, adds its zip to the site as `/taughtly-recorder.zip`, builds the site and deploys it. It replaces a development zip of the same version in `apps/browser-extension/.output`. The owner's facts for the legal pages are in `apps/web/src/site.ts`.
+
+## Undoing a release
+
 To undo a bad Worker release, run `pnpm exec wrangler rollback --env production`. It does not change the databases.
 
 A deployment elsewhere has a different address. Change it in `apps/forge/package.json`, `apps/forge/manifest.yml` and `apps/browser-extension/package.json`. A test in `apps/worker` checks that they agree with the Worker names.

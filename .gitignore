@@ -34,3 +34,6 @@ test-results/
 
 # Pictures for design review
 .output-shots/
+
+# The recorder zip that `deploy:production` adds to the website
+apps/web/public/*.zip
