@@ -14,7 +14,7 @@ import { startShop } from './shop.js';
  * Marking a result the way people do it: early, slowly, clumsily, twice. Runs on the sample shop, or
  * on the public practice portal with PORTAL=1.
  */
-const PORTAL = 'https://taughtly-dev-portal.cskwasu2019.workers.dev';
+const PORTAL = 'https://supplier-demo.devfunsho.me';
 const [SITE, PATH] = process.env.PORTAL
   ? [PORTAL, '/orders']
   : ['http://localhost:4811', '/parcels'];

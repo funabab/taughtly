@@ -16,7 +16,7 @@ import { launchWithExtension } from './harness.js';
  * normally Jira asks for it.
  */
 const ZIP = process.env.LIVE_ZIP;
-const PORTAL = 'https://taughtly-dev-portal.cskwasu2019.workers.dev';
+const PORTAL = 'https://supplier-demo.devfunsho.me';
 const DATABASE = 'taughtly-capture-dev';
 const WORKER = join(import.meta.dirname, '../../../apps/worker');
 

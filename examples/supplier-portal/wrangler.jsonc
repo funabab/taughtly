@@ -3,6 +3,8 @@
   "name": "taughtly-dev-portal",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  // The old workers.dev address stays on, because earlier skills and recordings use it.
   "workers_dev": true,
+  "routes": [{ "pattern": "supplier-demo.devfunsho.me", "custom_domain": true }],
   "preview_urls": false
 }
