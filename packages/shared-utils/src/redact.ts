@@ -75,7 +75,8 @@ const EMAIL = /[\w.!#$%&'*+/=?^`{|}~-]+@[a-z\d-]+(\.[a-z\d-]+)+/gi;
 const CARD = /\b\d(?:[ -]?\d){12,18}\b/g;
 const PHONE = /(?<![\w.])\+\d{1,3}[ .-]?(?:\(?\d{1,4}\)?[ .-]?){2,4}\d{2,4}(?![\w])/g;
 const SSN = /\b\d{3}-\d{2}-\d{4}\b/g;
-const LONG_TOKEN = /[\w\-+/=]{20,}/g;
+// No slash, so an ordinary path is not read as one long token.
+const LONG_TOKEN = /[\w\-+=]{20,}/g;
 
 function passesLuhn(digits: string): boolean {
   let sum = 0;

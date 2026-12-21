@@ -6,5 +6,28 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": {
     "enabled": true
+  },
+  "vars": {
+    // Must match app.id in apps/forge/manifest.yml. It is the audience of Forge tokens, not a secret.
+    "FORGE_APP_ID": "ari:cloud:ecosystem::app/e548f39a-0f03-48a1-94ff-c57feef5a63e"
+  },
+  "d1_databases": [
+    {
+      "binding": "CAPTURE_DB",
+      "database_name": "taughtly-capture-dev",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../infrastructure/migrations/capture"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "PAIRING_LIMITER",
+      "namespace_id": "5401",
+      "simple": { "limit": 10, "period": 60 }
+    }
+  ],
+  // Deletes expired recordings and codes every hour.
+  "triggers": {
+    "crons": ["17 * * * *"]
   }
 }

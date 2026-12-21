@@ -11,12 +11,19 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@orpc/server": "catalog:",
     "@taughtly/adapters": "workspace:*",
     "@taughtly/contracts": "workspace:*",
-    "@taughtly/execution-engine": "workspace:*"
+    "@taughtly/execution-engine": "workspace:*",
+    "@taughtly/shared-utils": "workspace:*",
+    "jose": "^6.3.1",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@types/node": "catalog:",
     "typescript": "catalog:",
     "wrangler": "catalog:"
   }
