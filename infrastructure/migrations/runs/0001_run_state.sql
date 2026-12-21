@@ -1,4 +1,4 @@
--- Run ledger: the only authority for run state, leases, effects and resource locks (ADR 0010).
+-- Run ledger: the only authority for run state, leases, effects and resource locks (ADR 0005).
 -- All times are Unix milliseconds from the database clock.
 
 CREATE TABLE runs (

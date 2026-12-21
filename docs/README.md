@@ -17,6 +17,7 @@ These documents are PRD v2.0 split by topic. The product was renamed from SkillF
 | [security.md](security.md) | 11 | Threats with their negative tests, retention defaults, uninstall and deletion. |
 | [quality.md](quality.md) | 12, 13 | Engineering targets, metering, product metrics, reference workflows W1-W5, test matrix E01-E18. |
 | [feasibility.md](feasibility.md) | 14 | External approval gates A01-A08 and technical spikes V01-V14. |
+| [review-status.md](review-status.md) | 14 | Live status of approval gates A01-A08. |
 | [roadmap.md](roadmap.md) | 15, 18 | Milestones M0-M10, release gates, done criteria and status vocabulary. |
 | [distribution.md](distribution.md) | 16, 17 | Commercial model, licensing, support, contest criteria and demo plan. |
 | [decisions.md](decisions.md) | 19 | Confirmed owner decisions Q01-Q99. |

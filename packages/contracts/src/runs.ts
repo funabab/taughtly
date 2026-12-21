@@ -1,6 +1,6 @@
 /**
  * Durable run coordination. One coordinator owns run state, leases, effect records and resource
- * locks, so every method below is a single atomic operation in the store. See docs/adr/0010.
+ * locks, so every method below is a single atomic operation in the store. See docs/adr/0005.
  */
 
 export const TERMINAL_STATUSES = [
