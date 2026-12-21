@@ -27,6 +27,9 @@ export type PanelMessage =
   | { kind: 'panel:reopen' }
   | { kind: 'panel:discard' }
   | { kind: 'panel:pick'; on: boolean }
+  /** Marks the text that is highlighted on the page, without another click there. */
+  | { kind: 'panel:mark-highlighted' }
+  | { kind: 'panel:show-tab' }
   | { kind: 'panel:delete-event'; id: string }
   | { kind: 'panel:hide-value'; id: string }
   | { kind: 'panel:describe-event'; id: string; note?: string; label?: string }
@@ -45,6 +48,11 @@ export interface ModeMessage {
 /** Background to page script: hand over a half-typed field now. */
 export interface FlushMessage {
   kind: 'flush';
+}
+
+/** Background to page script: mark the highlighted text now. */
+export interface MarkHighlightedMessage {
+  kind: 'mark-highlighted';
 }
 
 /** The page the person last opened the recorder on. Chrome reveals its address only after that click. */

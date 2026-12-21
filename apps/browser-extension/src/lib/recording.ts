@@ -15,6 +15,7 @@ export type Hold = 'sign-in' | 'other-site';
 /** Why marking a result saved nothing. */
 export type MarkProblem =
   | 'no-text'
+  | 'no-highlight'
   | 'too-much'
   | 'private'
   | 'not-recording'
@@ -144,7 +145,8 @@ export function mayShowResult(recording: Recording): boolean {
 
 export function markFailed(recording: Recording, problem: MarkProblem): Recording {
   // Marking stays on when another click can put it right.
-  const picking = recording.picking && ['no-text', 'too-much', 'private'].includes(problem);
+  const picking =
+    recording.picking && ['no-text', 'no-highlight', 'too-much', 'private'].includes(problem);
   return { ...recording, picking, mark: { saved: false, problem } };
 }
 

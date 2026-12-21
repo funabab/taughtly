@@ -1,7 +1,7 @@
 import { CAPTURE_LIMITS } from '@taughtly/contracts';
 import { cn } from '@taughtly/shared-ui';
 import { Check, Copy, Crosshair, Pause, Play, Square, Trash2 } from 'lucide-react';
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { apiErrorCode, recorderApi, type StoredConnection } from '../../lib/api';
 import { MARK_PROBLEMS, stepText, toPlainText } from '../../lib/describe';
 import type { Candidate } from '../../lib/messages';
@@ -143,6 +143,7 @@ function Ready({ candidate }: { candidate: Candidate | null }) {
           ends when you stop.
         </p>
         {problem && <Problem>{problem}</Problem>}
+        <p className="text-ink-soft">Version {browser.runtime.getManifest().version}</p>
       </main>
       <Footer>
         <Button
@@ -204,6 +205,21 @@ function showNewest(list: HTMLElement, end: HTMLElement) {
   list.scrollTop = list.scrollHeight;
 }
 
+/** The tab in front of the person, in the window this panel belongs to. */
+function useActiveTab(): number | undefined {
+  const [tabId, setTabId] = useState<number>();
+  useEffect(() => {
+    const refresh = async () => {
+      const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+      setTabId(tab?.id);
+    };
+    void refresh();
+    browser.tabs.onActivated.addListener(refresh);
+    return () => browser.tabs.onActivated.removeListener(refresh);
+  }, []);
+  return tabId;
+}
+
 function Live({ recording, candidate }: { recording: Recording; candidate: Candidate | null }) {
   const { title, help } = liveStatus(recording);
   const capturing = recording.status === 'recording' && !recording.hold;
@@ -219,6 +235,9 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
   const marked = hasResult(recording);
   // The next step is marking once an answer may be on the page, and stopping once one is marked.
   const askForMark = capturing && !marked && !recording.picking && mayShowResult(recording);
+
+  const activeTab = useActiveTab();
+  const elsewhere = activeTab !== undefined && activeTab !== recording.tabId;
 
   const newSite =
     recording.hold === 'other-site' &&
@@ -277,6 +296,17 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
         <div ref={end} />
       </main>
       <Footer>
+        {elsewhere && (
+          <div
+            role="alert"
+            className="mb-3 space-y-2.5 border-l-4 border-signal bg-wash px-3 py-2.5"
+          >
+            <p>This is not the tab being recorded, so nothing you do here counts.</p>
+            <Button onClick={() => command({ kind: 'panel:show-tab' })}>
+              Go to the recorded tab
+            </Button>
+          </div>
+        )}
         <MarkNews recording={recording} />
         {askForMark && !recording.mark && (
           <p className="mb-2.5">
@@ -297,6 +327,15 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
               ? 'Mark another result'
               : 'Mark the result'}
         </Button>
+        {recording.picking && (
+          <Button
+            tone="ink"
+            className="mb-2 w-full"
+            onClick={() => command({ kind: 'panel:mark-highlighted' })}
+          >
+            Mark the highlighted text
+          </Button>
+        )}
         <div className="grid grid-cols-2 gap-2">
           {recording.status === 'paused' ? (
             <Button onClick={() => command({ kind: 'panel:resume' })}>

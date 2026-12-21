@@ -12,6 +12,8 @@ export const HIDDEN_LABEL: Record<HiddenReason, string> = {
 
 export const MARK_PROBLEMS: Record<MarkProblem, string> = {
   'no-text': 'Nothing marked: there is no text there. Click the value itself.',
+  'no-highlight':
+    'Nothing marked: no text is highlighted. Drag over the value on the page, then try again.',
   'too-much': 'Nothing marked: that is a whole section. Click one value in it.',
   private: 'Nothing marked: that value looks private, so a skill can’t return it. Pick another.',
   'not-recording': 'Nothing marked: this page isn’t being recorded.',
