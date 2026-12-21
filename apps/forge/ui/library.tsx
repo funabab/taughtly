@@ -46,7 +46,7 @@ const outcomeLabels: Record<AgentCall['outcome'], string> = {
 const headerCell = 'px-4 py-2 text-left font-semibold text-subtle text-xs';
 const cell = 'px-4 py-3 align-middle';
 
-function Table({
+export function Table({
   label,
   columns,
   children,

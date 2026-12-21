@@ -152,7 +152,8 @@ permissions:
     - read:jira-user
     - write:jira-work
 remotes:
-  - key: taughtly-runs
+  # Runs skills in a cloud browser, pairs the recorder and keeps recordings for up to 7 days.
+  - key: taughtly-api
     baseUrl: https://taughtly-dev-runs.cskwasu2019.workers.dev
     operations:
       - compute

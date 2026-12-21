@@ -11,6 +11,7 @@ One file per decision, named `NNNN-short-title.md`. Spikes V01 to V14 in [feasib
 | [0005](0005-forge-skill-registry.md) | Skill registry in Forge, reached through fixed Rovo and MCP tools | Accepted |
 | [0006](0006-cloud-runs.md) | Cloud runs: D1 as the only run state, one Browser Run session per run | Accepted |
 | [0007](0007-recording-compiler.md) | Compile recordings into draft skills without AI | Accepted |
+| [0008](0008-capture-extension.md) | Capture extension, pairing and recording storage | Accepted |
 | [0009](0009-forge-runs.md) | Test, publish and run skills from Forge, and write results to Jira | Accepted |
 
 ## Template

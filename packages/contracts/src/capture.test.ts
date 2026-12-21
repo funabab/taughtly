@@ -47,3 +47,15 @@ test('pairing codes accept what people type and nothing else', () => {
     expect(pairingCodeSchema.safeParse(wrong).success).toBe(false);
   }
 });
+
+test('accepts only exact origins', () => {
+  for (const origin of [
+    'https://shop.example/',
+    'https://shop.example/a',
+    'https://u@shop.example',
+  ]) {
+    expect(captureRecordingSchema.safeParse({ ...recording, origins: [origin] }).success).toBe(
+      false,
+    );
+  }
+});

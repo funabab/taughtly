@@ -1,0 +1,81 @@
+/*
+ * Taughtly's own look, shared by the recorder and the public pages. Ink on clean white, with one
+ * signal orange kept for "recording" and the brand mark. Import after styles.css, then the font.
+ */
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@theme inline {
+  --color-paper: var(--tl-paper);
+  --color-wash: var(--tl-wash);
+  --color-line: var(--tl-line);
+  --color-line-strong: var(--tl-line-strong);
+  --color-ink: var(--tl-ink);
+  --color-ink-soft: var(--tl-ink-soft);
+  --color-on-ink: var(--tl-on-ink);
+  --color-signal: var(--tl-signal);
+  --color-signal-text: var(--tl-signal-text);
+  --color-focus: var(--tl-focus);
+}
+
+:root {
+  color-scheme: light dark;
+  --tl-paper: #ffffff;
+  --tl-wash: #f1f4f9;
+  --tl-line: #dbe1eb;
+  --tl-line-strong: #7f8ba3;
+  --tl-ink: #14213d;
+  --tl-ink-soft: #4a5670;
+  --tl-on-ink: #ffffff;
+  --tl-signal: #d13c08;
+  --tl-signal-text: #b83204;
+  --tl-focus: #1f5fd6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tl-paper: #111a2e;
+    --tl-wash: #1a2540;
+    --tl-line: #2b3856;
+    --tl-line-strong: #7485a8;
+    --tl-ink: #edf1f9;
+    --tl-ink-soft: #a9b5cd;
+    --tl-on-ink: #111a2e;
+    --tl-signal: #d13c08;
+    --tl-signal-text: #ff9166;
+    --tl-focus: #8db4ff;
+  }
+}
+
+@layer base {
+  body {
+    background: var(--tl-paper);
+    color: var(--tl-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--tl-focus);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  /* biome-ignore-start lint/complexity/noImportantStyles: a person's motion setting beats every rule */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+  /* biome-ignore-end lint/complexity/noImportantStyles: end */
+}
