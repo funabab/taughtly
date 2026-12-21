@@ -1,4 +1,5 @@
-import { createServer, type Server } from 'node:http';
+import { createServer, type RequestListener, type Server } from 'node:http';
+import { createServer as createSecureServer } from 'node:https';
 
 /** Invented values that must never leave the page. */
 export const SECRETS = {
@@ -22,7 +23,7 @@ const layout = (title: string, body: string) => `<!doctype html><html lang="en">
   header { background: #0f4c4a; color: #fff; padding: 14px 32px; font-weight: 600 }
   header a { color: #fff; margin-left: 20px; font-weight: 400 }
   main { max-width: 640px; margin: 36px auto; background: #fff; padding: 28px 32px; border-radius: 8px }
-  label { display: block; margin: 14px 0 4px } input[type=text], select { font: inherit; padding: 8px; width: 100%; box-sizing: border-box }
+  label { display: block; margin: 14px 0 4px } input[type=text], input[type=password], select { font: inherit; padding: 8px; width: 100%; box-sizing: border-box }
   button { font: inherit; padding: 9px 18px; margin-top: 18px } table { width: 100%; border-collapse: collapse }
   th, td { text-align: left; padding: 10px 0; border-bottom: 1px solid #dde3ea }
 </style>
@@ -76,8 +77,11 @@ const PAGES: Record<string, () => string> = {
     ),
 };
 
-export async function startShop(port: number): Promise<Server> {
-  const server = createServer((request, response) => {
+export async function startShop(
+  port: number,
+  certificate?: { key: string; cert: string },
+): Promise<Server> {
+  const answer: RequestListener = (request, response) => {
     const url = new URL(request.url ?? '/', `http://localhost:${port}`);
     let html = PAGES[url.pathname]?.();
     if (url.pathname === '/order') {
@@ -94,7 +98,8 @@ export async function startShop(port: number): Promise<Server> {
     }
     response.writeHead(html ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' });
     response.end(html ?? 'Not found');
-  });
+  };
+  const server = certificate ? createSecureServer(certificate, answer) : createServer(answer);
   await new Promise<void>((resolve) => server.listen(port, resolve));
   return server;
 }

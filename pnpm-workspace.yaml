@@ -4,6 +4,7 @@ packages:
 
 # One version per shared dependency across the workspace.
 catalog:
+  "@fontsource-variable/atkinson-hyperlegible-next": ^5.3.1
   "@orpc/client": ^1.17.4
   "@orpc/contract": ^1.17.4
   "@orpc/server": ^1.17.4
