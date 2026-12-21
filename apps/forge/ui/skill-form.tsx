@@ -1,0 +1,647 @@
+import type { RegisteredSkill } from '@taughtly/skill-schema';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { type FormEvent, type ReactNode, useRef, useState } from 'react';
+import { messageOf, registry } from './api.js';
+import { Button, Field, IconButton, Message } from './components.js';
+import {
+  type DraftErrors,
+  emptyLocator,
+  type FieldType,
+  type LocatorDraft,
+  type LocatorKind,
+  newInput,
+  newResult,
+  newStep,
+  type SkillDraft,
+  type StepDraft,
+  toContract,
+} from './skill-draft.js';
+
+const typeLabels: Record<FieldType, string> = {
+  string: 'Text',
+  integer: 'Whole number',
+  number: 'Number',
+  boolean: 'Yes or no',
+};
+const locatorLabels: Record<LocatorKind, string> = {
+  label: 'Field label',
+  button: 'Button name',
+  link: 'Link name',
+  test_id: 'Test ID',
+  css: 'CSS selector',
+};
+const actionLabels: Record<StepDraft['action'], string> = {
+  navigate: 'Open a page',
+  fill: 'Fill in a field',
+  click: 'Click',
+};
+const effectLabels: Record<StepDraft['effect'], string> = {
+  lookup: 'Searches or shows data',
+  navigation: 'Opens another page',
+};
+
+const MAX_FIELDS = 20;
+const MAX_STEPS = 25;
+
+function Options<T extends string>({ labels }: { labels: Record<T, string> }) {
+  return Object.entries<string>(labels).map(([value, label]) => (
+    <option key={value} value={value}>
+      {label}
+    </option>
+  ));
+}
+
+function LocatorFields({
+  label,
+  value,
+  error,
+  required = false,
+  hint,
+  onChange,
+}: {
+  label: string;
+  value: LocatorDraft;
+  error?: string | undefined;
+  required?: boolean;
+  hint?: string;
+  onChange: (value: LocatorDraft) => void;
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+      <Field label="Find by">
+        {(control) => (
+          <select
+            {...control}
+            value={value.by}
+            onChange={(event) => onChange({ ...value, by: event.target.value as LocatorKind })}
+          >
+            <Options labels={locatorLabels} />
+          </select>
+        )}
+      </Field>
+      <Field label={label} required={required} error={error} {...(hint ? { hint } : {})}>
+        {(control) => (
+          <input
+            {...control}
+            value={value.text}
+            maxLength={200}
+            onChange={(event) => onChange({ ...value, text: event.target.value })}
+          />
+        )}
+      </Field>
+    </div>
+  );
+}
+
+function Section({
+  title,
+  description,
+  error,
+  children,
+}: {
+  title: string;
+  description: string;
+  error?: string | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <section className="mt-10">
+      <h2 className="text-base leading-5">{title}</h2>
+      <p className="mt-1 mb-3 text-subtle">{description}</p>
+      {children}
+      {error && (
+        <p role="alert" className="mt-2 text-danger-ink text-xs">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+const listStyles = 'mb-3 divide-y divide-line rounded-xl border border-line';
+
+export function SkillForm({
+  onSaved,
+  onCancel,
+}: {
+  onSaved: (skill: RegisteredSkill) => void;
+  onCancel: () => void;
+}) {
+  const nextKey = useRef(1);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [draft, setDraft] = useState<SkillDraft>(() => ({
+    title: '',
+    intent: '',
+    site: '',
+    inputs: [],
+    steps: [newStep(0, 'navigate')],
+    results: [],
+    notFound: { ...emptyLocator(), by: 'test_id' },
+  }));
+  const [errors, setErrors] = useState<DraftErrors>({});
+  const [saving, setSaving] = useState(false);
+
+  const change = (part: Partial<SkillDraft>) => setDraft((current) => ({ ...current, ...part }));
+
+  type ListName = 'inputs' | 'steps' | 'results';
+  type Item<L extends ListName> = SkillDraft[L][number];
+
+  function changeItem<L extends ListName>(list: L, key: number, part: Partial<Item<L>>) {
+    setDraft((current) => ({
+      ...current,
+      [list]: current[list].map((item) => (item.key === key ? { ...item, ...part } : item)),
+    }));
+  }
+
+  function addItem<L extends ListName>(list: L, create: (key: number) => Item<L>) {
+    const key = nextKey.current++;
+    setDraft((current) => ({ ...current, [list]: [...current[list], create(key)] }));
+    // The new row exists after the next render.
+    requestAnimationFrame(() =>
+      formRef.current?.querySelector<HTMLElement>(`[data-key="${key}"] :is(input,select)`)?.focus(),
+    );
+  }
+
+  function removeItem(list: ListName, key: number) {
+    setDraft((current) => ({
+      ...current,
+      [list]: current[list].filter((item) => item.key !== key),
+      // Steps and results that used a removed input must be chosen again.
+      ...(list === 'inputs' && {
+        inputs: current.inputs.filter((item) => item.key !== key),
+        steps: current.steps.map((step) =>
+          step.inputKey === key ? { ...step, inputKey: undefined } : step,
+        ),
+        results: current.results.map((result) =>
+          result.mustMatch === key ? { ...result, mustMatch: undefined } : result,
+        ),
+      }),
+    }));
+  }
+
+  function moveStep(index: number, offset: -1 | 1) {
+    setDraft((current) => {
+      const steps = [...current.steps];
+      const [step] = steps.splice(index, 1);
+      if (step) steps.splice(index + offset, 0, step);
+      return { ...current, steps };
+    });
+  }
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    const built = toContract(draft);
+    if (!built.ok) {
+      setErrors(built.errors);
+      // The invalid marks appear after this render, so focus the first one in the next frame.
+      requestAnimationFrame(() =>
+        formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
+      return;
+    }
+    setErrors({});
+    setSaving(true);
+    try {
+      onSaved(await registry.create(built.contract));
+    } catch (error) {
+      setErrors({ form: messageOf(error) });
+      setSaving(false);
+    }
+  }
+
+  const { inputs, steps, results } = draft;
+  const inputOptions = inputs.map(({ key, title }, index) => (
+    <option key={key} value={key}>
+      {title.trim() || `Input ${index + 1}`}
+    </option>
+  ));
+
+  return (
+    <form ref={formRef} onSubmit={save} noValidate className="mx-auto max-w-3xl">
+      <h1 className="text-2xl leading-7">Create skill</h1>
+      <p className="mt-2 text-subtle">
+        This saves a draft that only you can see. A skill needs a passed test before you can publish
+        it, and Taughtly can’t run tests yet.
+      </p>
+
+      <div className="mt-6 space-y-5">
+        <Field
+          label="Name"
+          required
+          hint="Start with a verb, such as “Check supplier order status”."
+          error={errors.title}
+        >
+          {(control) => (
+            <input
+              {...control}
+              value={draft.title}
+              maxLength={80}
+              onChange={(event) => change({ title: event.target.value })}
+            />
+          )}
+        </Field>
+        <Field
+          label="Purpose"
+          required
+          hint="Say when to use the skill and what it returns. Agents match requests against this text."
+          error={errors.intent}
+        >
+          {(control) => (
+            <textarea
+              {...control}
+              rows={3}
+              value={draft.intent}
+              maxLength={500}
+              onChange={(event) => change({ intent: event.target.value })}
+            />
+          )}
+        </Field>
+        <Field
+          label="Website"
+          required
+          hint="A public https website that works without signing in. The skill can’t leave this site or change anything on it."
+          error={errors.site}
+        >
+          {(control) => (
+            <input
+              {...control}
+              type="url"
+              value={draft.site}
+              maxLength={300}
+              placeholder="https://"
+              onChange={(event) => change({ site: event.target.value })}
+            />
+          )}
+        </Field>
+      </div>
+
+      <Section title="Inputs" description="Values that change each time, such as an order number.">
+        {inputs.length > 0 && (
+          <ul className={listStyles}>
+            {inputs.map(({ key, title, type, required }, index) => (
+              <li key={key} data-key={key} className="flex flex-wrap items-start gap-4 p-4">
+                <div className="min-w-48 flex-1">
+                  <Field label="Label" required error={errors[`input-${key}`]}>
+                    {(control) => (
+                      <input
+                        {...control}
+                        value={title}
+                        maxLength={60}
+                        onChange={(event) =>
+                          changeItem('inputs', key, { title: event.target.value })
+                        }
+                      />
+                    )}
+                  </Field>
+                </div>
+                <div className="w-36">
+                  <Field label="Type">
+                    {(control) => (
+                      <select
+                        {...control}
+                        value={type}
+                        onChange={(event) =>
+                          changeItem('inputs', key, { type: event.target.value as FieldType })
+                        }
+                      >
+                        <Options labels={typeLabels} />
+                      </select>
+                    )}
+                  </Field>
+                </div>
+                <RequiredCheckbox
+                  checked={required}
+                  onChange={(value) => changeItem('inputs', key, { required: value })}
+                />
+                <IconButton
+                  className="mt-5"
+                  label={`Remove input ${title || index + 1}`}
+                  onClick={() => removeItem('inputs', key)}
+                >
+                  <Trash2 aria-hidden="true" size={16} />
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button disabled={inputs.length >= MAX_FIELDS} onClick={() => addItem('inputs', newInput)}>
+          <Plus aria-hidden="true" size={16} />
+          Add input
+        </Button>
+      </Section>
+
+      <Section
+        title="Steps"
+        description="What to do on the website, in order."
+        error={errors.steps}
+      >
+        <ol className={listStyles}>
+          {steps.map((step, index) => (
+            <li key={step.key} data-key={step.key} className="flex gap-4 p-4">
+              <span
+                aria-hidden="true"
+                className="mt-6 flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral font-semibold text-xs"
+              >
+                {index + 1}
+              </span>
+              <div className="min-w-0 flex-1 space-y-4">
+                <div className="flex items-start gap-1">
+                  <div className="mr-3 min-w-0 flex-1 sm:max-w-60">
+                    <Field label={`Step ${index + 1}`}>
+                      {(control) => (
+                        <select
+                          {...control}
+                          value={step.action}
+                          onChange={(event) =>
+                            changeItem(
+                              'steps',
+                              step.key,
+                              newStep(step.key, event.target.value as StepDraft['action']),
+                            )
+                          }
+                        >
+                          <Options labels={actionLabels} />
+                        </select>
+                      )}
+                    </Field>
+                  </div>
+                  <IconButton
+                    className="mt-5 ml-auto"
+                    label={`Move step ${index + 1} up`}
+                    disabled={index === 0}
+                    onClick={() => moveStep(index, -1)}
+                  >
+                    <ArrowUp aria-hidden="true" size={16} />
+                  </IconButton>
+                  <IconButton
+                    className="mt-5"
+                    label={`Move step ${index + 1} down`}
+                    disabled={index === steps.length - 1}
+                    onClick={() => moveStep(index, 1)}
+                  >
+                    <ArrowDown aria-hidden="true" size={16} />
+                  </IconButton>
+                  <IconButton
+                    className="mt-5"
+                    label={`Remove step ${index + 1}`}
+                    disabled={steps.length === 1}
+                    onClick={() => removeItem('steps', step.key)}
+                  >
+                    <Trash2 aria-hidden="true" size={16} />
+                  </IconButton>
+                </div>
+                <StepFields
+                  step={step}
+                  errors={errors}
+                  inputOptions={inputOptions}
+                  onChange={(part) => changeItem('steps', step.key, part)}
+                />
+              </div>
+            </li>
+          ))}
+        </ol>
+        <Button
+          disabled={steps.length >= MAX_STEPS}
+          onClick={() => addItem('steps', (key) => newStep(key, 'fill'))}
+        >
+          <Plus aria-hidden="true" size={16} />
+          Add step
+        </Button>
+      </Section>
+
+      <Section
+        title="Results"
+        description="What to read from the page after the last step. A run only succeeds when every required result is there."
+        error={errors.results}
+      >
+        {results.length > 0 && (
+          <ul className={listStyles}>
+            {results.map(({ key, title, type, required, locator, mustMatch }, index) => (
+              <li key={key} data-key={key} className="space-y-4 p-4">
+                <div className="flex flex-wrap items-start gap-4">
+                  <div className="min-w-48 flex-1">
+                    <Field label="Label" required error={errors[`result-${key}`]}>
+                      {(control) => (
+                        <input
+                          {...control}
+                          value={title}
+                          maxLength={60}
+                          onChange={(event) =>
+                            changeItem('results', key, { title: event.target.value })
+                          }
+                        />
+                      )}
+                    </Field>
+                  </div>
+                  <div className="w-36">
+                    <Field label="Type">
+                      {(control) => (
+                        <select
+                          {...control}
+                          value={type}
+                          onChange={(event) =>
+                            changeItem('results', key, { type: event.target.value as FieldType })
+                          }
+                        >
+                          <Options labels={typeLabels} />
+                        </select>
+                      )}
+                    </Field>
+                  </div>
+                  <RequiredCheckbox
+                    checked={required}
+                    onChange={(value) => changeItem('results', key, { required: value })}
+                  />
+                  <IconButton
+                    className="mt-5"
+                    label={`Remove result ${title || index + 1}`}
+                    onClick={() => removeItem('results', key)}
+                  >
+                    <Trash2 aria-hidden="true" size={16} />
+                  </IconButton>
+                </div>
+                <LocatorFields
+                  label="Where it appears"
+                  required
+                  value={locator}
+                  error={errors[`result-${key}-locator`]}
+                  onChange={(value) => changeItem('results', key, { locator: value })}
+                />
+                {inputs.length > 0 && (
+                  <div className="sm:max-w-60">
+                    <Field
+                      label="Must equal"
+                      hint="Proves that the page shows the record you asked for."
+                    >
+                      {(control) => (
+                        <select
+                          {...control}
+                          value={mustMatch ?? ''}
+                          onChange={({ target }) =>
+                            changeItem('results', key, {
+                              mustMatch: target.value ? Number(target.value) : undefined,
+                            })
+                          }
+                        >
+                          <option value="">No check</option>
+                          {inputOptions}
+                        </select>
+                      )}
+                    </Field>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button
+          disabled={results.length >= MAX_FIELDS}
+          onClick={() => addItem('results', newResult)}
+        >
+          <Plus aria-hidden="true" size={16} />
+          Add result
+        </Button>
+        <div className="mt-6">
+          <LocatorFields
+            label="“Nothing found” message"
+            hint="Optional. The element the site shows when no record matches, so a run can report that instead of failing."
+            value={draft.notFound}
+            onChange={(notFound) => change({ notFound })}
+          />
+        </div>
+      </Section>
+
+      <div className="mt-8 border-line border-t pt-6">
+        {errors.form && (
+          <div className="mb-6">
+            <Message title="The skill wasn’t saved">{errors.form}</Message>
+          </div>
+        )}
+        {!errors.form && Object.keys(errors).length > 0 && (
+          <p role="alert" className="mb-4 text-danger-ink">
+            Fix the fields marked above, then save again.
+          </p>
+        )}
+        <div className="flex gap-2">
+          <Button type="submit" appearance="primary" disabled={saving}>
+            {saving ? 'Saving…' : 'Save draft'}
+          </Button>
+          <Button appearance="subtle" onClick={onCancel}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function RequiredCheckbox({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="mt-5 flex h-8 items-center gap-2">
+      <input
+        type="checkbox"
+        className="size-4 accent-brand"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      Required
+    </label>
+  );
+}
+
+function StepFields({
+  step,
+  errors,
+  inputOptions,
+  onChange,
+}: {
+  step: StepDraft;
+  errors: DraftErrors;
+  inputOptions: ReactNode;
+  onChange: (part: Partial<StepDraft>) => void;
+}) {
+  const { key, action, path, locator, inputKey, text, effect } = step;
+  if (action === 'navigate') {
+    return (
+      <Field
+        label="Page"
+        required
+        hint="The part of the address after the website, such as /orders."
+        error={errors[`step-${key}-path`]}
+      >
+        {(control) => (
+          <input
+            {...control}
+            value={path}
+            maxLength={2000}
+            onChange={(event) => onChange({ path: event.target.value })}
+          />
+        )}
+      </Field>
+    );
+  }
+  const valueError = errors[`step-${key}-value`];
+  return (
+    <>
+      <LocatorFields
+        label={action === 'fill' ? 'Field to fill in' : 'What to click'}
+        required
+        value={locator}
+        error={errors[`step-${key}-locator`]}
+        onChange={(value) => onChange({ locator: value })}
+      />
+      {action === 'click' ? (
+        <div className="sm:max-w-60">
+          <Field label="What the click does">
+            {(control) => (
+              <select
+                {...control}
+                value={effect}
+                onChange={(event) =>
+                  onChange({ effect: event.target.value as StepDraft['effect'] })
+                }
+              >
+                <Options labels={effectLabels} />
+              </select>
+            )}
+          </Field>
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+          <Field label="Value">
+            {(control) => (
+              <select
+                {...control}
+                value={inputKey ?? ''}
+                onChange={({ target }) =>
+                  onChange({ inputKey: target.value ? Number(target.value) : undefined })
+                }
+              >
+                <option value="">Fixed text</option>
+                {inputOptions}
+              </select>
+            )}
+          </Field>
+          {inputKey === undefined && (
+            <Field label="Text to type" required error={valueError}>
+              {(control) => (
+                <input
+                  {...control}
+                  value={text}
+                  maxLength={2000}
+                  onChange={(event) => onChange({ text: event.target.value })}
+                />
+              )}
+            </Field>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
