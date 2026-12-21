@@ -18,7 +18,7 @@ const actions = () =>
   createActions({
     store: memory.store,
     runner: runner.runner,
-    workItems: { addComment: async () => ({ added: true }) },
+    workItems: { addComment: async () => ({ added: true, visibility: 'internal' }) },
     wait: async () => {},
     fetchCurrentUser: async () => jiraUser,
   });
@@ -98,7 +98,7 @@ it('lets the Forge consent request through', async () => {
   const { checkIdentity } = createActions({
     store: memory.store,
     runner: runner.runner,
-    workItems: { addComment: async () => ({ added: true }) },
+    workItems: { addComment: async () => ({ added: true, visibility: 'internal' }) },
     fetchCurrentUser: () => Promise.reject(consent),
   });
   await expect(checkIdentity({}, ada)).rejects.toBe(consent);

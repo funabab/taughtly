@@ -22,7 +22,11 @@ Failures that say nothing about the skill leave its test status unchanged: used-
 
 **Publishing.** The owner can publish a draft after a passed test of the exact contract hash. A published skill is visible to everyone on the site. Drafts cannot run, not even for their owner; they can only be tested.
 
-**Writing to Jira.** `add-result-to-work-item` adds one internal comment, as the user, with Jira's own permission check. It reads the run again and refuses anything without a verified result. Page text becomes plain text only.
+**Writing to Jira.** `add-result-to-work-item` adds one comment, as the user, with Jira's own permission check. It reads the run again and refuses anything without a verified result. Page text becomes plain text only.
+
+**Who sees the comment.** In a service project, a comment is either internal or visible to customers. Jira's [comment API](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-comments/) makes it visible by default. The documented way to make it internal is the [service desk API](https://developer.atlassian.com/cloud/jira/service-desk/rest/api-group-request/), which needs one more scope, `write:servicedesk-request`. We don't have that scope yet.
+
+We still ask for an internal comment with the undocumented `sd.public.comment` property, but don't rely on it. The person is warned before posting. Afterwards we call the comment internal only when Jira's answer has `jsdPublic: false`. Ordinary projects answer `true` as well, so without that the text says that customers may see it if this is a service project.
 
 The registry claims the delivery before calling Jira, so repeated calls add one comment. If Jira never confirms, the answer is `UNKNOWN_OUTCOME` and nothing is retried. One run can be added to one work item.
 

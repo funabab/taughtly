@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
+  type AddedResult,
   addResultInputSchema,
+  type CommentVisibility,
   type RegistryActor,
   type RegistryError,
   type RegistryStore,
@@ -294,10 +296,7 @@ export function createRuns({
     },
 
     /** Adds one verified result to one work item, once. */
-    async addResult(
-      actor: RegistryActor,
-      input: unknown,
-    ): Promise<{ issueKey: string; runId: string }> {
+    async addResult(actor: RegistryActor, input: unknown): Promise<AddedResult> {
       const parsed = addResultInputSchema.safeParse(input);
       const issueKey = parsed.success ? parsed.data.issueKey.trim().toUpperCase() : '';
       if (!parsed.success || !/^[A-Z][A-Z0-9_]*-[0-9]+$/.test(issueKey)) {
@@ -309,7 +308,9 @@ export function createRuns({
       const { runId } = parsed.data;
       const run = await getOwnRun(actor, runId);
       if (run.delivery?.status === 'posted') {
-        if (run.delivery.issueKey === issueKey) return { issueKey, runId };
+        if (run.delivery.issueKey === issueKey) {
+          return addedResult(issueKey, runId, run.delivery.visibility ?? 'unconfirmed');
+        }
         throw new RegistryFailure({
           code: 'RESOURCE_CONFLICT',
           message: `This result was already added to ${run.delivery.issueKey}.`,
@@ -337,10 +338,10 @@ export function createRuns({
       const release = () =>
         store.replaceRun({ ...run, revision: claimed.revision + 1 }, claimed.revision);
 
-      let added: boolean;
+      let answer: Awaited<ReturnType<WorkItemPort['addComment']>>;
       try {
         const comment = { skillName: run.skillName, runId, result, titles };
-        ({ added } = await workItems.addComment(issueKey, comment));
+        answer = await workItems.addComment(issueKey, comment);
       } catch (error) {
         // Forge stopped the call to ask for consent, so nothing reached Jira.
         if (error instanceof Error && error.name === 'NEEDS_AUTHENTICATION_ERR') {
@@ -352,7 +353,7 @@ export function createRuns({
         );
         throw unknownDelivery(issueKey);
       }
-      if (!added) {
+      if (!answer.added) {
         await release();
         throw new RegistryFailure({
           code: 'ACCESS_DENIED',
@@ -362,16 +363,35 @@ export function createRuns({
       }
       const posted: SkillRun = {
         ...claimed,
-        delivery: { status: 'posted', issueKey, at: now().toISOString() },
+        delivery: {
+          status: 'posted',
+          issueKey,
+          at: now().toISOString(),
+          visibility: answer.visibility,
+        },
         revision: claimed.revision + 1,
       };
       if (!(await store.replaceRun(posted, claimed.revision))) {
         console.error(JSON.stringify({ event: 'delivery.not_recorded', runId }));
       }
-      return { issueKey, runId };
+      return addedResult(issueKey, runId, answer.visibility);
     },
   };
 }
+
+const addedResult = (
+  issueKey: string,
+  runId: string,
+  visibility: CommentVisibility,
+): AddedResult => ({
+  issueKey,
+  runId,
+  visibility,
+  message:
+    visibility === 'internal'
+      ? `Added to ${issueKey} as an internal comment. Customers can’t see it.`
+      : `Added to ${issueKey} as a normal comment. If this is a service project, customers may be able to see it.`,
+});
 
 const unknownDelivery = (issueKey: string) =>
   new RegistryFailure({
