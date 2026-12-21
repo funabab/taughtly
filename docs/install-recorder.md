@@ -30,7 +30,7 @@ The connection ends after 24 hours. Get a new code to connect again.
 1. Open the web page where a task starts, for example an order search. Sign in first if the site needs it.
 2. Click the Taughtly icon, then **Start recording**. Choose **Allow** if Chrome asks for access to the site.
 3. Do the task as usual. Each step appears in the side panel.
-4. When you see the answer, choose **Mark the result** and click it on the page.
+4. When you see the answer, choose **Mark the result**, then click it on the page or drag over it. The panel says "Result marked" and shows the value. A recording without a result can't become a skill.
 5. Choose **Stop**. Check the steps, and hide or delete anything you don't want to share.
 6. Give the task a name, then choose **Send to Taughtly**. **Copy** puts the steps on your clipboard instead.
 
@@ -53,4 +53,6 @@ Recordings you sent are deleted from Taughtly 7 days after you sent them.
 | "This page can't be recorded" | Chrome protects its own pages and the Chrome Web Store. Use an ordinary website. |
 | "Not recording" on a sign-in page | This is intended. Sign in and recording continues. |
 | "That code is wrong, already used or older than 5 minutes" | Get a new code in Jira. |
+| "Nothing marked" | The message says why. Marking stays on, so click the value itself. |
+| "No result marked" after you choose Stop | Choose **Mark the result** to go back to the page. Your steps are kept, but its tab must still be open. |
 | A step is missing | Embedded frames, new tabs and other sites are not recorded. The step list says so where it can. |

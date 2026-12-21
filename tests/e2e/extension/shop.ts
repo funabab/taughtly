@@ -66,6 +66,20 @@ const PAGES: Record<string, () => string> = {
         <button id="reveal" onclick="document.querySelector('#pw').type='text'">Show</button>
         <button id="close" onclick="document.querySelector('dialog').close()">Done</button></dialog>`,
     ),
+  // Laid out like the public practice portal: a search form with the answer below it.
+  '/parcels': () =>
+    layout(
+      'Parcels',
+      `<h1>Parcels</h1><form action="/parcels">
+        <label for="parcel">Order number</label><input type="text" id="parcel" name="number">
+        <button>Find order</button></form>
+      <dl aria-label="Order details" style="display:grid;grid-template-columns:180px 1fr;padding:20px">
+        <dt>Order number</dt><dd style="padding:12px 0" data-testid="order-id">PO-1001</dd>
+        <dt>Delivery status</dt><dd style="padding:12px 0" data-testid="order-status">Delivered</dd>
+        <dt>Expected delivery</dt><dd style="padding:12px 0" data-testid="order-expected">2026-12-14</dd>
+        <dt>Items</dt><dd style="padding:12px 0" data-testid="order-items">3</dd>
+      </dl>`,
+    ),
   '/frame': () => '<button id="chat">Chat</button>',
   '/login': () =>
     layout(
@@ -81,7 +95,7 @@ export async function startShop(
   port: number,
   certificate?: { key: string; cert: string },
 ): Promise<Server> {
-  const answer: RequestListener = (request, response) => {
+  const answer: RequestListener = async (request, response) => {
     const url = new URL(request.url ?? '/', `http://localhost:${port}`);
     let html = PAGES[url.pathname]?.();
     if (url.pathname === '/order') {
@@ -96,6 +110,7 @@ export async function startShop(
           : '<h1>No order found</h1>',
       );
     }
+    if (url.pathname === '/parcels' && url.search) await new Promise((r) => setTimeout(r, 400));
     response.writeHead(html ? 200 : 404, { 'content-type': 'text/html; charset=utf-8' });
     response.end(html ?? 'Not found');
   };

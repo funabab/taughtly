@@ -1,15 +1,26 @@
-import type { FlushMessage, Mode, ModeMessage, PageMessage } from '../lib/messages';
+import { MARK_PROBLEMS } from '../lib/describe';
+import type {
+  FlushMessage,
+  MarkAnswer,
+  Mode,
+  ModeMessage,
+  PageMessage,
+  ResultEvent,
+} from '../lib/messages';
 import {
   actedOn,
   describeTarget,
   editableRoot,
+  isInteractive,
   isSignInPage,
   isTextField,
   readValue,
 } from '../lib/page';
-import type { PageEvent } from '../lib/recording';
+import type { MarkProblem, PageEvent } from '../lib/recording';
 
 const MARKER = '__taughtlyRecorder';
+/** CAPTURE_LIMITS.text, copied so that every recorded page does not load the whole contract. */
+const MAX_RESULT = 500;
 
 /**
  * Runs in the recorded tab only, after the person approved the site. It starts silent, asks the
@@ -115,10 +126,12 @@ export default defineUnlistedScript(() => {
   let lastClick = 0;
 
   function onClick(event: MouseEvent): void {
-    if (picking || !mayCapture(event)) return;
+    if (picking || justPicked(event) || !mayCapture(event)) return;
     const source = event.composedPath()[0];
     if (!(source instanceof Element)) return;
     const element = actedOn(source);
+    // Dragging over text to select it also ends in a click, but it is not a step.
+    if (element === source && !isInteractive(source) && !getSelection()?.isCollapsed) return;
     const field = element instanceof HTMLLabelElement ? element.control : element;
     // Fields report through typing and change events, so clicking into one is not a step.
     if (
@@ -173,11 +186,21 @@ export default defineUnlistedScript(() => {
   // --- Marking a result ---
 
   let hovered: Element | null = null;
+  /** Where the press began. A longer drag selects text; anything shorter is a click. */
+  let press: { element: Element | null; x: number; y: number } | null = null;
+  let pickedAt = Number.NEGATIVE_INFINITY;
+
+  /** The second half of a double click belongs to the mark, not to the page. */
+  function justPicked(event: Event): boolean {
+    return event.isTrusted && event.timeStamp - pickedAt < 500;
+  }
 
   function setPicking(on: boolean): void {
     if (on === picking) return;
     picking = on;
     hovered = null;
+    press = null;
+    if (on) badge.say(null);
     badge.outline(null);
     render();
   }
@@ -197,11 +220,31 @@ export default defineUnlistedScript(() => {
   }
 
   /** While choosing a result, the page must not react to the click that chooses it. */
-  function onPickClick(event: Event): void {
-    if (!picking || !event.isTrusted) return;
-    event.preventDefault();
+  function onPickClick(event: MouseEvent): void {
+    if (!event.isTrusted || !(picking || justPicked(event))) return;
     event.stopImmediatePropagation();
-    if (event.type === 'click') pick(pickable(event.composedPath()[0]));
+    const source = pickable(event.composedPath()[0]);
+    // The browser's own text selection stays on, so a value can be marked by dragging over it.
+    // Preventing pointerdown would also drop the mousedown that starts the selection.
+    const selects = event.type.endsWith('down') && !(source instanceof HTMLSelectElement);
+    if (!selects || !picking) event.preventDefault();
+    if (!picking) return;
+
+    if (event.type === 'mousedown') {
+      getSelection()?.removeAllRanges();
+      press = { element: source, x: event.clientX, y: event.clientY };
+    } else if (event.type === 'click') {
+      const moved = press ? Math.hypot(event.clientX - press.x, event.clientY - press.y) : 0;
+      const dragged = moved > 8 ? selectedValue() : null;
+      if (dragged) pick(dragged.element, dragged.text);
+      else pick(press?.element ?? source);
+      press = null;
+    }
+  }
+
+  /** Dragging a link or picture would start a drag instead of marking it. */
+  function onPickDrag(event: DragEvent): void {
+    if (picking && event.isTrusted) event.preventDefault();
   }
 
   function onPickKey(event: KeyboardEvent): void {
@@ -218,14 +261,89 @@ export default defineUnlistedScript(() => {
     }
   }
 
-  function pick(element: Element | null): void {
-    setPicking(false);
-    send({ kind: 'page:picked' });
-    if (element) reportResult(element, readText(element));
+  /** Selected text in whole words, and the smallest element that holds it. */
+  function selectedValue(): { element: Element; text: string } | null {
+    const selection = getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null;
+    const range = selection.getRangeAt(0);
+    const root = range.commonAncestorContainer;
+    const nodes: Text[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (
+      let node: Node | null = root instanceof Text ? root : walker.nextNode();
+      node;
+      node = walker.nextNode()
+    ) {
+      // A drag often ends just inside the next line without selecting anything there.
+      if (node instanceof Text && range.intersectsNode(node) && part(node, range).trim()) {
+        nodes.push(node);
+      }
+    }
+    // A drag past the end of a value also takes the next row's label, which is never the answer.
+    const values = nodes.filter((node) => !node.parentElement?.closest('dt,th'));
+    const chosen = values.length > 0 ? values : nodes;
+    const [first] = chosen;
+    const last = chosen.at(-1);
+    if (!first?.parentElement || !last) return null;
+
+    const whole = document.createRange();
+    whole.setStart(
+      first,
+      wordStart(first.data, first === range.startContainer ? range.startOffset : 0),
+    );
+    whole.setEnd(
+      last,
+      wordEnd(last.data, last === range.endContainer ? range.endOffset : last.length),
+    );
+    const common = whole.commonAncestorContainer;
+    const element = common instanceof Element ? common : common.parentElement;
+    return element && { element, text: whole.toString().trim() };
   }
 
-  function reportResult(element: Element, text: string): void {
-    if (!mayCapture()) return;
+  function part(node: Text, range: Range): string {
+    return node.data.slice(
+      node === range.startContainer ? range.startOffset : 0,
+      node === range.endContainer ? range.endOffset : node.length,
+    );
+  }
+
+  function wordStart(text: string, offset: number): number {
+    let at = offset;
+    if (/\S/.test(text[at] ?? '')) while (at > 0 && /\S/.test(text[at - 1] ?? '')) at--;
+    return at;
+  }
+
+  function wordEnd(text: string, offset: number): number {
+    let at = offset;
+    if (/\S/.test(text[at - 1] ?? '')) while (at < text.length && /\S/.test(text[at] ?? '')) at++;
+    return at;
+  }
+
+  /** Several values at once. A skill needs to know which one is the answer. */
+  function isWholeSection(element: Element): boolean {
+    return (
+      element.matches('main,section,form,table,thead,tbody,tr,dl,ul,ol,nav,header,footer') &&
+      [...element.querySelectorAll('*')].filter(
+        (child) => child.matches(':not(:has(*))') && child.textContent?.trim(),
+      ).length > 1
+    );
+  }
+
+  function pick(element: Element | null, selected?: string): void {
+    const text = element && (selected ?? readText(element)).trim();
+    if (!element || !text) refuse('no-text');
+    else if (isWholeSection(element) || text.length > MAX_RESULT) refuse('too-much');
+    else void saveResult(element, text);
+  }
+
+  /** Marking stays on, so the next click can put it right. */
+  function refuse(problem: MarkProblem): void {
+    badge.say('problem', MARK_PROBLEMS[problem]);
+    send({ kind: 'page:mark-failed', problem });
+  }
+
+  async function saveResult(element: Element, text: string): Promise<void> {
+    if (checkSignIn(element)) return refuse('not-recording');
     const target = describeTarget(element);
     // For a plain element the name is the value itself. Look for the text that labels it instead.
     if (!isTextField(element)) {
@@ -233,7 +351,18 @@ export default defineUnlistedScript(() => {
       if (label) target.name = label;
       else delete target.name;
     }
-    report({ type: 'result', target, value: readValue(element, text) });
+    const event: ResultEvent = { type: 'result', target, value: readValue(element, text) };
+    if (event.value.state === 'hidden') return refuse('private');
+
+    setPicking(false);
+    pickedAt = performance.now();
+    getSelection()?.removeAllRanges();
+    const message: PageMessage = { kind: 'page:mark', event, url: location.href };
+    const answer: MarkAnswer = await browser.runtime
+      .sendMessage(message)
+      .catch(() => ({ saved: false, problem: 'unreachable' }));
+    if (answer.saved) badge.say('marked', `Result marked: ${text}`);
+    else badge.say('problem', MARK_PROBLEMS[answer.problem]);
   }
 
   function resultLabel(element: Element): string | null {
@@ -272,16 +401,10 @@ export default defineUnlistedScript(() => {
     }
     if (message.picking && !picking && mode === 'recording') {
       // Text that is already selected is the quickest, and a keyboard-only, way to mark a result.
-      const selection = getSelection();
-      const text = selection?.toString().trim();
-      const container = selection?.rangeCount
-        ? selection.getRangeAt(0).commonAncestorContainer
-        : null;
-      const element = container instanceof Element ? container : container?.parentElement;
-      if (text && element) {
-        reportResult(element, text);
-        selection?.removeAllRanges();
-        send({ kind: 'page:picked' });
+      const selected = selectedValue();
+      if (selected) {
+        setPicking(true);
+        pick(selected.element, selected.text);
         return;
       }
     }
@@ -327,6 +450,7 @@ export default defineUnlistedScript(() => {
   for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'] as const) {
     addEventListener(type, onPickClick, listen);
   }
+  addEventListener('dragstart', onPickDrag, listen);
   addEventListener('pointermove', onPickMove, { ...listen, passive: true });
   addEventListener('focusin', onPickMove, listen);
   addEventListener('keydown', onPickKey, listen);
@@ -384,6 +508,9 @@ function createBadge() {
     .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #ff6a33; }
     [data-mode=paused] .dot { border-radius: 2px; background: #a9b4c9; }
     [data-mode=picking] .dot { border-radius: 3px; background: #ffd23f; }
+    [data-mode=marked] .dot { background: #4cc38a; }
+    [data-mode=problem] .dot { border-radius: 2px; background: #ffd23f; }
+    .text { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .box {
       position: fixed; z-index: 2147483646; pointer-events: none; border-radius: 5px;
       outline: 3px solid #d13c08; outline-offset: 2px; background: rgb(209 60 8 / .1);
@@ -393,20 +520,39 @@ function createBadge() {
   const text = root.querySelector<HTMLElement>('.text');
   const box = root.querySelector<HTMLElement>('.box');
 
+  type State = 'recording' | 'paused' | 'picking' | 'marked' | 'problem';
+  let usual: [State, string] = ['paused', ''];
+  let news: ReturnType<typeof setTimeout> | undefined;
+
+  function draw([state, words]: [State, string]): void {
+    if (!pill || !text) return;
+    pill.dataset.mode = state;
+    text.textContent = words;
+  }
+
   return {
     show(mode: Mode, picking: boolean, signIn: boolean) {
       if (mode === 'off') return host.remove();
-      if (!pill || !text) return;
-      const state = picking ? 'picking' : mode === 'recording' && !signIn ? 'recording' : 'paused';
-      pill.dataset.mode = state;
-      text.textContent = picking
-        ? 'Click the result, or press Esc to cancel'
+      usual = picking
+        ? ['picking', 'Click the result, or drag over it. Press Esc to cancel']
         : signIn
-          ? 'Sign-in page. Taughtly is not recording'
-          : state === 'recording'
-            ? 'Taughtly is recording this tab'
-            : 'Taughtly is paused';
+          ? ['paused', 'Sign-in page. Taughtly is not recording']
+          : mode === 'recording'
+            ? ['recording', 'Taughtly is recording this tab']
+            : ['paused', 'Taughtly is paused'];
+      if (news === undefined) draw(usual);
       if (!host.isConnected) document.documentElement?.append(host);
+    },
+    /** Shows what came of a mark for a few seconds, then goes back to the usual words. */
+    say(state: 'marked' | 'problem' | null, words = '') {
+      clearTimeout(news);
+      news = undefined;
+      if (!state) return draw(usual);
+      draw([state, words]);
+      news = setTimeout(() => {
+        news = undefined;
+        draw(usual);
+      }, 4000);
     },
     outline(element: Element | null) {
       if (!box) return;

@@ -14,6 +14,8 @@ People teach a skill by doing the task once in their own browser. The recorder m
 
 **Capture.** A page script reports trusted clicks, typing, choices, page changes and marked results from one tab. It stops on sign-in pages and while a password box is visible. Sign-in pages, frames, new tabs and other sites leave a marked gap, never a guess. Each step names the nearest titled section, because two forms on a page can have identical controls.
 
+**Marking a result.** A skill needs a marked result, so the panel asks for one as soon as a result page opens. Every attempt gets a visible answer: the saved value, or the reason nothing was saved. Several values at once are refused rather than guessed. Review can go back to the page and continue the same recording while its tab is open. Sending without a result takes a second press.
+
 **Redaction.** Card numbers, keys, email addresses, phone numbers and query values are covered in the page, before a step is stored. The worker scans again and refuses a recording that still holds a secret. Pattern matching can miss things, so the person reviews every step first.
 
 **One reviewed document.** Steps stay in the browser session until the person presses Send, then arrive as one recording. [api.md](../api.md) describes `capture.start/append/stop` with a recording lease. Sending steps as they happen would put them on the server before anyone had reviewed them, so there is no lease. **This differs from the PRD wording and needs the owner's confirmation.**

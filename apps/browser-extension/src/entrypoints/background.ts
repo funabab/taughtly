@@ -1,6 +1,7 @@
 import { isAuthUrl, sanitizeUrl } from '@taughtly/shared-utils';
 import {
   type Candidate,
+  type MarkAnswer,
   type ModeMessage,
   type PageMessage,
   type PanelMessage,
@@ -14,9 +15,12 @@ import {
   describeEvent,
   finishRecording,
   hideValue,
+  markFailed,
+  markResult,
   modeFor,
   pauseRecording,
   type Recording,
+  reopenRecording,
   resumeRecording,
   setSignIn,
   startRecording,
@@ -67,6 +71,7 @@ export default defineBackground(() => {
   browser.tabs.onRemoved.addListener((tabId) => {
     void update((recording) => {
       if (recording?.tabId !== tabId) return recording;
+      if (recording.status === 'review') return { ...recording, stoppedBy: 'tab-closed' };
       const finished = finishRecording(recording, Date.now());
       return finished === recording ? recording : { ...finished, stoppedBy: 'tab-closed' };
     });
@@ -88,7 +93,7 @@ export default defineBackground(() => {
 async function onPage(
   message: PageMessage,
   sender: Browser.runtime.MessageSender,
-): Promise<ModeMessage | boolean> {
+): Promise<ModeMessage | MarkAnswer | boolean> {
   const source = { tabId: sender.tab?.id, frameId: sender.frameId, url: sender.url };
   const fromRecordedPage = (recording: Recording) =>
     source.tabId === recording.tabId && source.frameId === 0;
@@ -103,11 +108,29 @@ async function onPage(
       await update((recording) => {
         // A single-page app changes address without a new document, so the page reports its own.
         // It may only name a path: the site always comes from Chrome.
-        const site = source.url && sanitizeUrl(source.url)?.origin;
-        if (!recording || sanitizeUrl(message.url)?.origin !== site) return recording;
-        const from = { ...source, url: message.url };
-        return addPageEvent(recording, message.event, from, Date.now());
+        const from = named(source, message.url);
+        return recording && from
+          ? addPageEvent(recording, message.event, from, Date.now())
+          : recording;
       });
+      return true;
+    case 'page:mark': {
+      let answer: MarkAnswer = { saved: false, problem: 'not-recording' };
+      await update((recording) => {
+        if (!recording || !fromRecordedPage(recording)) return recording;
+        const from = named(source, message.url) ?? { ...source, url: undefined };
+        const next = markResult(recording, message.event, from, Date.now());
+        if (next.mark) answer = next.mark.saved ? { saved: true } : next.mark;
+        return next;
+      });
+      return answer;
+    }
+    case 'page:mark-failed':
+      await update((recording) =>
+        recording && fromRecordedPage(recording)
+          ? markFailed(recording, message.problem)
+          : recording,
+      );
       return true;
     case 'page:sign-in':
       await update((recording) =>
@@ -122,6 +145,12 @@ async function onPage(
       );
       return true;
   }
+}
+
+/** The sender under the address the page gave, or null when that names another site. */
+function named<T extends { url: string | undefined }>(source: T, url: string): T | null {
+  const site = source.url && sanitizeUrl(source.url)?.origin;
+  return site && sanitizeUrl(url)?.origin === site ? { ...source, url } : null;
 }
 
 async function onPanel(message: PanelMessage): Promise<boolean> {
@@ -171,15 +200,36 @@ async function onPanel(message: PanelMessage): Promise<boolean> {
     case 'panel:stop':
       await flushPage();
       return edit((recording) => finishRecording(recording, Date.now()));
+    case 'panel:reopen': {
+      let opened = false;
+      await update(async (recording) => {
+        if (recording?.status !== 'review') return recording;
+        const url = await approvedUrl(recording.tabId).catch(() => undefined);
+        if (url === undefined) return markFailed(recording, 'tab-closed');
+        if (url === null) return markFailed(recording, 'tab-moved');
+        const next = reopenRecording(recording, url, Date.now());
+        opened = next.status === 'recording';
+        if (opened) {
+          await inject(recording.tabId);
+          await browser.tabs.update(recording.tabId, { active: true });
+        }
+        return next;
+      });
+      return opened;
+    }
     case 'panel:discard':
       await update(() => null);
       return true;
-    case 'panel:pick':
-      return edit((recording) =>
-        recording.status === 'recording' && !recording.hold
-          ? { ...recording, picking: message.on }
-          : recording,
-      );
+    case 'panel:pick': {
+      // Hands over a half-typed field, and shows whether the page can hear us at all.
+      const reached = !message.on || (await reachPage());
+      return edit((recording) => {
+        if (recording.status !== 'recording' || recording.hold) return recording;
+        return reached
+          ? { ...recording, picking: message.on, mark: null }
+          : markFailed(recording, 'unreachable');
+      });
+    }
     case 'panel:delete-event':
       return edit((recording) => deleteEvent(recording, message.id));
     case 'panel:hide-value':
@@ -224,14 +274,27 @@ async function inject(tabId: number): Promise<void> {
   }
 }
 
-async function flushPage(): Promise<void> {
+/** Asks the page for a half-typed field. False when no page script answered. */
+async function flushPage(): Promise<boolean> {
   const recording = await read();
-  if (recording?.status !== 'recording' || recording.hold) return;
+  if (recording?.status !== 'recording' || recording.hold) return false;
   try {
     await browser.tabs.sendMessage(recording.tabId, { kind: 'flush' }, { frameId: 0 });
+    return true;
   } catch {
-    // No page script to ask.
+    return false;
   }
+}
+
+async function reachPage(): Promise<boolean> {
+  if (await flushPage()) return true;
+  const recording = await read();
+  if (!recording) return false;
+  // The page may still be loading, in which case the script picks up marking when it starts.
+  const tab = await browser.tabs.get(recording.tabId).catch(() => null);
+  if (tab?.status === 'loading') return true;
+  await inject(recording.tabId);
+  return flushPage();
 }
 
 // One change at a time: page events and panel commands arrive concurrently.

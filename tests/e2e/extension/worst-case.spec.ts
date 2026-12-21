@@ -8,6 +8,8 @@ import { startShop } from './shop.js';
 
 const SITE = 'https://procurement-supplier-portal.eu-central-1.northwind-industries.example';
 
+const RESULT_ID = crypto.randomUUID();
+
 /** Long but believable data, up to the limits in the capture contract. */
 function worstCase(status: Recording['status']): Recording {
   const page = {
@@ -53,7 +55,12 @@ function worstCase(status: Recording['status']): Recording {
       type: 'click',
       target: { ...target, name: `Row ${index}` },
     })),
-    { type: 'result', target: { tag: 'td', name: 'Total' }, value: text('−1.284.000,00 €') },
+    {
+      id: RESULT_ID,
+      type: 'result',
+      target: { tag: 'td', name: 'Total' },
+      value: text('−1.284.000,00 €'),
+    },
   ];
   return {
     id: crypto.randomUUID(),
@@ -68,6 +75,7 @@ function worstCase(status: Recording['status']): Recording {
       (step, atMs) => ({ id: crypto.randomUUID(), atMs, page, ...step }) as CaptureEvent,
     ),
     picking: false,
+    mark: status === 'recording' ? { saved: true, id: RESULT_ID } : null,
     stoppedBy: 'limit',
     title: 'Rechnungsempfängerinformationen für Donaudampfschifffahrtsgesellschaft prüfen',
     goal: 'The credit note total, including currency. '.repeat(20),
@@ -131,7 +139,7 @@ test('the panel holds long, foreign and missing text without scrolling sideways'
             return [...document.querySelectorAll('main li')].filter((step) => {
               const box = step.getBoundingClientRect();
               return box.top < top - 1 && box.bottom > top + 1;
-            }).length;
+            }).map((step) => step.getBoundingClientRect().top - top)[0] ?? 0;
           })()`,
         );
         expect(cut, `steps cut by the heading while ${status}`).toBe(0);

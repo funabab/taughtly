@@ -12,6 +12,20 @@ import { isAuthUrl, redactText, sanitizeUrl } from '@taughtly/shared-utils';
 /** Why a running recording is not capturing right now. */
 export type Hold = 'sign-in' | 'other-site';
 
+/** Why marking a result saved nothing. */
+export type MarkProblem =
+  | 'no-text'
+  | 'too-much'
+  | 'private'
+  | 'not-recording'
+  | 'unreachable'
+  | 'tab-closed'
+  | 'tab-moved'
+  | 'full';
+
+/** What came of the last try to mark a result. */
+export type MarkOutcome = { saved: true; id: string } | { saved: false; problem: MarkProblem };
+
 export interface Recording {
   id: string;
   status: 'recording' | 'paused' | 'review' | 'sent';
@@ -26,6 +40,7 @@ export interface Recording {
   events: CaptureEvent[];
   /** True while the person is choosing a result on the page. */
   picking: boolean;
+  mark: MarkOutcome | null;
   /** Set when recording stopped by itself. */
   stoppedBy: 'limit' | 'tab-closed' | null;
   title: string;
@@ -56,6 +71,7 @@ export function startRecording(
     endedAt: null,
     events: [],
     picking: false,
+    mark: null,
     stoppedBy: null,
     title: '',
     goal: '',
@@ -104,6 +120,72 @@ export function addPageEvent(
   return append(current, redactEvent(event), now);
 }
 
+type ResultEvent = Extract<CaptureEvent, { type: 'result' }>;
+
+/** A result a skill can return. One whose value is hidden can't be checked, so it doesn't count. */
+function isUsableResult(event: CaptureEvent): event is ResultEvent {
+  return event.type === 'result' && event.value.state === 'text' && event.value.text !== '';
+}
+
+export function hasResult(recording: Recording): boolean {
+  return recording.events.some(isUsableResult);
+}
+
+/** True once the person has done something that could have brought up the answer. */
+export function mayShowResult(recording: Recording): boolean {
+  const acted = recording.events.findIndex(
+    ({ type }) => type !== 'navigate' && type !== 'gap' && type !== 'result',
+  );
+  if (acted < 0) return false;
+  return recording.events
+    .slice(acted)
+    .some(({ type }) => type === 'click' || type === 'submit' || type === 'navigate');
+}
+
+export function markFailed(recording: Recording, problem: MarkProblem): Recording {
+  // Marking stays on when another click can put it right.
+  const picking = recording.picking && ['no-text', 'too-much', 'private'].includes(problem);
+  return { ...recording, picking, mark: { saved: false, problem } };
+}
+
+/** Saves a marked result, or records why it was not saved. It never does neither. */
+export function markResult(
+  recording: Recording,
+  event: Extract<PageEvent, { type: 'result' }>,
+  source: EventSource,
+  now: number,
+): Recording {
+  if (!admits(recording, source)) return markFailed(recording, 'not-recording');
+  if (event.value.state === 'hidden') return markFailed(recording, 'private');
+  if (!event.value.text.trim()) return markFailed(recording, 'no-text');
+
+  const next = addPageEvent({ ...recording, picking: false }, event, source, now);
+  const added = next.events.slice(recording.events.length).find(isUsableResult);
+  if (!added) return markFailed(recording, 'not-recording');
+
+  // Marking the same value twice is one result. Storage reorders fields, so compare them sorted.
+  const content = ({ page, target, value }: ResultEvent) =>
+    JSON.stringify([page, target, value].map((part) => Object.entries(part).sort()));
+  const same = recording.events
+    .filter(isUsableResult)
+    .find((old) => content(old) === content(added));
+  return same
+    ? { ...recording, picking: false, mark: { saved: true, id: same.id } }
+    : { ...next, mark: { saved: true, id: added.id } };
+}
+
+/** Takes a stopped recording back to its page, so a result can be marked without starting over. */
+export function reopenRecording(recording: Recording, url: string, now: number): Recording {
+  if (recording.status !== 'review') return recording;
+  if (recording.events.length >= CAPTURE_LIMITS.events) return markFailed(recording, 'full');
+  const open = changePage(
+    { ...recording, status: 'recording', endedAt: null, stoppedBy: null, mark: null },
+    url,
+    now,
+  );
+  return { ...open, picking: open.status === 'recording' && !open.hold };
+}
+
 function append(recording: Recording, event: PageEvent, now: number): Recording {
   if (recording.status !== 'recording') return recording;
   const parsed = captureEventSchema.safeParse({
@@ -114,7 +196,8 @@ function append(recording: Recording, event: PageEvent, now: number): Recording 
   });
   if (!parsed.success) return recording;
   const events = [...recording.events, parsed.data];
-  const next = { ...recording, events };
+  // News about a mark is old once the task goes on.
+  const next = { ...recording, events, mark: null };
   return events.length < CAPTURE_LIMITS.events
     ? next
     : { ...finishRecording(next, now), stoppedBy: 'limit' };
@@ -144,7 +227,9 @@ export function changePage(recording: Recording, url: string | undefined, now: n
   const page = url ? sanitizeUrl(url) : null;
   const approved = page !== null && recording.origins.includes(page.origin);
   const hold: Hold | null = !approved ? 'other-site' : isAuthUrl(url ?? '') ? 'sign-in' : null;
-  const next: Recording = { ...recording, hold, picking: false };
+  // Marking stays on while an approved page loads: people press it as soon as they expect an answer.
+  const mark = recording.mark?.saved ? recording.mark : null;
+  const next: Recording = { ...recording, hold, mark, picking: recording.picking && !hold };
   if (recording.status === 'paused') return next;
   if (hold) return withGap(next, hold, now);
   if (!page || (samePage(page, recording.page) && !recording.hold)) return next;
@@ -192,7 +277,15 @@ export function finishRecording(recording: Recording, now: number): Recording {
   // Trailing gaps say nothing about the procedure.
   const events = [...recording.events];
   while (events.at(-1)?.type === 'gap') events.pop();
-  return { ...recording, status: 'review', endedAt: now, hold: null, picking: false, events };
+  return {
+    ...recording,
+    status: 'review',
+    endedAt: now,
+    hold: null,
+    picking: false,
+    mark: null,
+    events,
+  };
 }
 
 export function deleteEvent(recording: Recording, id: string): Recording {
