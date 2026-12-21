@@ -15,7 +15,7 @@
     {
       "binding": "CAPTURE_DB",
       "database_name": "taughtly-capture-dev",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "a761c361-5212-4aa5-8ecc-fb74a1054ff3",
       "migrations_dir": "../../infrastructure/migrations/capture"
     }
   ],
