@@ -2,7 +2,7 @@
 
 > Shot list, words and setup for the Codegeist 2026 video. Total: 2 minutes 55 seconds. Part of the [submission](submission.md).
 
-The contest limit is under 5 minutes. One entrant's notes say judges may stop at 3, so everything that matters fits before that.
+The limit is under 5 minutes. Two people who read the rules say that judges needn't watch past 3, so the whole story fits before that.
 
 You record the screen in shots 1, 3 to 11. The title card (2), the "how it works" card (12) and the end card (13) are already made. Record the screen first, without talking. Then record the words, one short file per shot.
 
@@ -18,19 +18,20 @@ You record the screen in shots 1, 3 to 11. The title card (2), the "how it works
 **Screen**
 
 5. Set macOS to light mode, turn on Do Not Disturb, and close other tabs.
-6. Make the window 1440 x 810, which has the video's shape. Paste this in Terminal:
+6. In Jira, close the left sidebar with the button at the top left. It lists other companies' apps and logos, and the contest forbids showing those without permission. Open it only to choose **Taughtly**, before you film.
+7. Make the window 1440 x 810, which has the video's shape. Paste this in Terminal:
 
    ```sh
    osascript -e 'tell application "Google Chrome" to set bounds of front window to {0, 40, 1440, 850}'
    ```
 
-7. Press Cmd+Shift+5, choose **Record Selected Portion**, and drag the frame around the window. Keep the same frame for every shot. Under **Options**, turn on **Show Mouse Clicks**.
+8. Press Cmd+Shift+5, choose **Record Selected Portion**, and drag the frame around the window. Keep the same frame for every shot. Under **Options**, turn on **Show Mouse Clicks**.
 
 **Data**
 
-8. Raise a new customer request from the service project's customer portal, as you did for SECOPS-165. Summary: `Where is our order PO-3003?` Write down its key. Below it is called `KEY`. It must have no comments.
-9. Delete the old "Look up a supplier order" in the Taughtly library just before you start. With two skills of the same name, Rovo asks which one you mean. Delete it again before every new full take.
-10. Under **Connect recorder > Your recordings**, delete old recordings, so the list shows one.
+9. Raise a new customer request from the service project's customer portal, as you did for SECOPS-165. Summary: `Where is our order PO-3003?` Write down its key. Below it is called `KEY`. It must have no comments.
+10. Delete the old "Look up a supplier order" in the Taughtly library just before you start. With two skills of the same name, Rovo asks which one you mean. Delete it again before every new full take.
+11. Under **Connect recorder > Your recordings**, delete old recordings, so the list shows one.
 
 **Browser time.** Each full take uses two cloud browser runs. All runs share 10 free minutes a day, which start again at 00:00 UTC. That is enough for many takes, but don't repeat shots 7 or 9 without need. If Taughtly says the time is used up, record the other shots and come back after 00:00 UTC.
 
@@ -110,7 +111,7 @@ If more than one point is listed, read each one and tick it if it is right. Our 
 1. Open Rovo chat and start a new chat. **At the top, choose the Taughtly agent.** The general Rovo agent doesn't use our skill. Film this choice.
 2. Send `Look up a supplier order`. Wait until it asks for the order number.
 3. Send `PO-3003`.
-4. Rovo shows its approval card for "Run skill". Approve it.
+4. Rovo shows a card, "Please review", with **Run skill** and the order number. Choose **Confirm selected**.
 
 If Rovo asks you to allow access, do that before filming, then start a new chat.
 
@@ -126,8 +127,8 @@ If Rovo asks you to allow access, do that before filming, then start a new chat.
 
 **Do:**
 1. In the same chat, send `Add that result to KEY`, with the real key.
-2. The agent warns that customers may see the comment if Jira doesn't make it internal. If it waits for an answer, send `Yes`. Then approve the card "Add result to work item".
-3. Wait for "Added to KEY as an internal comment. Customers can’t see it."
+2. The agent first says that customers may see the comment if Jira doesn't make it internal. That is expected. On the card **Add result to work item**, choose **Confirm selected**.
+3. Wait until it says that the result was added as an internal comment and customers can't see it.
 4. Open `KEY`, reload it and scroll to the note. The lock and the yellow background must be in view.
 
 **Say:** "Now I add the answer to the customer's request. Rovo asks me first. And here is the note in Jira. It is an internal note, so the customer can't see it."

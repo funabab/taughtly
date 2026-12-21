@@ -1,0 +1,139 @@
+[
+  {
+    "title": "The question",
+    "seconds": 10,
+    "say": "A customer asks: where is my order? The answer is on a supplier's website. So a person looks it up. Every time.",
+    "footage": "01-question",
+    "parts": [
+      {
+        "from": 0
+      }
+    ]
+  },
+  {
+    "title": "Title card",
+    "seconds": 5,
+    "say": "This is Taughtly. Show the task once. Then Rovo can do it.",
+    "card": "title"
+  },
+  {
+    "title": "Record",
+    "seconds": 17,
+    "say": "This is a practice site, with made-up orders. I press Start, and I do the task once. I type an order number. I click Find order. Taughtly writes down each step.",
+    "footage": "03-record",
+    "chapter": "Record",
+    "parts": [
+      {
+        "from": 0
+      }
+    ]
+  },
+  {
+    "title": "Mark the result",
+    "seconds": 14,
+    "say": "Now I mark the result. First, the order number. Then, the delivery status. So Taughtly knows what the answer is.",
+    "footage": "04-mark",
+    "chapter": "Record",
+    "parts": [
+      {
+        "from": 0
+      }
+    ]
+  },
+  {
+    "title": "Check and send",
+    "seconds": 12,
+    "say": "I stop, and I check the steps. Nothing leaves my browser until I press Send.",
+    "footage": "05-send",
+    "chapter": "Record",
+    "parts": [
+      {
+        "from": 0
+      }
+    ]
+  },
+  {
+    "title": "Create the skill",
+    "seconds": 17,
+    "say": "In Jira, I open the recording and choose Create skill. The order number is now an input. So next time, it can be a different order. I check this, and I save.",
+    "footage": "06-create",
+    "chapter": "Create",
+    "parts": [
+      {
+        "from": 0
+      }
+    ]
+  },
+  {
+    "title": "Test",
+    "seconds": 22,
+    "say": "A new skill must pass a test. I use a different order, and I type the answer that I expect. A cloud browser opens the site and does the steps. The answer is the same. The test passed.",
+    "footage": "07-test",
+    "chapter": "Test",
+    "parts": [
+      {
+        "from": 0
+      }
+    ]
+  },
+  {
+    "title": "Publish",
+    "seconds": 9,
+    "say": "Now I publish it. People on this Jira site can use it. I did not write any code.",
+    "footage": "08-publish",
+    "chapter": "Publish",
+    "parts": [
+      {
+        "from": 0
+      }
+    ]
+  },
+  {
+    "title": "Ask Rovo",
+    "seconds": 21,
+    "say": "I open Rovo, and I choose the Taughtly agent. I ask for a supplier order. It does not guess. It asks for the order number. I give a third order, and I approve the run.",
+    "footage": "09-ask",
+    "chapter": "Ask",
+    "parts": [
+      {
+        "from": 0
+      }
+    ]
+  },
+  {
+    "title": "The answer",
+    "seconds": 12,
+    "say": "The cloud browser looks it up. This order is delayed. And Rovo shows where the answer comes from.",
+    "footage": "10-answer",
+    "chapter": "Answer",
+    "parts": [
+      {
+        "from": 0
+      }
+    ]
+  },
+  {
+    "title": "Internal note",
+    "seconds": 19,
+    "say": "Now I add the answer to the customer's request. Rovo asks me first. And here is the note in Jira. It is an internal note, so the customer can't see it.",
+    "footage": "11-note",
+    "chapter": "Answer",
+    "parts": [
+      {
+        "from": 0
+      }
+    ]
+  },
+  {
+    "title": "How it works",
+    "seconds": 12,
+    "say": "Taughtly runs on Atlassian Forge. The steps run in a cloud browser. Today, skills can only read. They can't change a website.",
+    "card": "how"
+  },
+  {
+    "title": "End card",
+    "seconds": 5,
+    "say": "Taughtly. Show it once. Let your agent do it.",
+    "card": "end"
+  }
+]

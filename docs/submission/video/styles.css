@@ -1,0 +1,69 @@
+/* Colours and type from packages/shared-ui/src/brand.css, sized for a 1920 x 1080 frame. */
+@font-face { font-family: "Schibsted Grotesk"; src: url(assets/fonts/schibsted.woff2); font-weight: 400 900; }
+@font-face { font-family: "Atkinson Next"; src: url(assets/fonts/atkinson.woff2); font-weight: 200 800; }
+@font-face { font-family: "Atkinson Mono"; src: url(assets/fonts/mono.woff2); font-weight: 200 800; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #f7f7f7; }
+#root {
+  --canvas: #f7f7f7; --surface: #fff; --line: #e0e0e0; --line-strong: #7a7a7a; --trail: #a3a3a3;
+  --ink: #0a0a0a; --soft: #5c5c5c; --on-ink: #fff;
+  position: relative; width: 100%; height: 100%; overflow: hidden;
+  background: var(--canvas); color: var(--ink);
+  font-family: "Atkinson Next", sans-serif; font-size: 34px; line-height: 1.35;
+}
+.clip { position: absolute; }
+.title { font-family: "Schibsted Grotesk", sans-serif; font-weight: 500; letter-spacing: -0.035em; line-height: 1.06; }
+
+/* The screen: 1600 x 900, the shape of the recorded window. */
+.screen { position: absolute; left: 272px; top: 36px; width: 1600px; height: 900px; overflow: hidden; border-radius: 12px; }
+.screen.alone { left: 160px; }
+.zoom { position: absolute; inset: 0; transform-origin: 0 0; }
+.zoom video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.edge { border: 2px solid var(--line); border-radius: 12px; pointer-events: none; }
+.mask { background: var(--ink); border-radius: 4px; }
+.cut {
+  right: 24px; bottom: 24px; padding: 10px 22px; border-radius: 999px;
+  background: var(--ink); color: var(--on-ink); font-size: 28px; font-weight: 600;
+}
+.empty {
+  inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding: 0 110px;
+  border: 3px dashed var(--line-strong); border-radius: 12px; background: var(--surface);
+}
+.empty b { font-size: 76px; }
+.empty code { font-family: "Atkinson Mono", monospace; font-size: 32px; color: var(--soft); }
+
+/* The trail on the left says where we are. */
+.rail { left: 0; top: 36px; width: 272px; height: 900px; }
+.rail::before { content: ""; position: absolute; left: 47px; top: 75px; bottom: 75px; width: 2px; background: var(--trail); }
+.rail ol { height: 100%; list-style: none; display: flex; flex-direction: column; }
+.rail li { flex: 1; display: flex; align-items: center; padding-left: 80px; position: relative; color: var(--soft); font-size: 32px; }
+.rail li::before { content: ""; position: absolute; left: 41px; width: 14px; height: 14px; border-radius: 50%; background: var(--trail); outline: 6px solid var(--canvas); }
+.rail li.now { color: var(--ink); font-weight: 600; }
+.rail li.now::before { left: 35px; width: 26px; height: 26px; background: var(--ink); }
+
+/* Captions keep below the screen, so they never cover it. */
+.caption { left: 272px; top: 936px; width: 1600px; height: 144px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 42px; font-weight: 500; text-wrap: balance; }
+.caption.alone { left: 160px; }
+.caption.on-dark { color: #fafafa; }
+
+.card { position: absolute; inset: 0; padding: 0 160px 100px; display: flex; flex-direction: column; justify-content: center; }
+.dark { background: #000; color: #fafafa; --soft: #a1a1a1; }
+.mark { overflow: visible; fill: currentColor; }
+.lead { font-size: 46px; color: var(--soft); }
+.title-card .mark { width: 132px; }
+.title-card h1 { margin: 64px 0 56px; font-size: 172px; }
+.title-card h1 span { display: block; }
+.end-card .mark { width: 190px; }
+.end-card .name { margin: 48px 0 20px; font-size: 190px; }
+.end-card .lead { font-size: 60px; color: #fafafa; }
+.end-card .small { margin-top: 64px; font-size: 32px; color: var(--soft); }
+.how-card h2 { font-size: 104px; }
+.chain { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 56px; margin-top: 90px; list-style: none; }
+.chain::before { content: ""; position: absolute; left: 0; right: 344px; top: 16px; height: 2px; background: var(--trail); }
+.chain li { position: relative; padding-top: 66px; }
+.chain i { position: absolute; left: 0; top: 8px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); outline: 8px solid var(--canvas); }
+.chain i.live { top: 0; width: 34px; height: 34px; }
+.chain b { display: block; font-size: 40px; line-height: 1.2; }
+.chain span { display: block; margin-top: 16px; color: var(--soft); font-size: 34px; }
+.limits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 56px; margin-top: 84px; padding-top: 36px; border-top: 2px solid var(--line-strong); font-size: 34px; }
+.limits b { font-size: 40px; }

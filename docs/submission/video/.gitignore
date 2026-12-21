@@ -1,0 +1,7 @@
+# Built by build.ts, or too large and personal to commit.
+index.html
+captions.srt
+assets/
+renders/
+snapshots/
+.hyperframes/
