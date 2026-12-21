@@ -22,7 +22,7 @@ Call `get-skill-details` with the exact `skillId` from `discover-skills`. Report
 
 1. Only a skill with `canRun: true` can run. If it is a draft, tell the person to test and publish it on the Taughtly page in Jira.
 2. Collect every required input. Ask the person for anything missing. Never guess or fill in example values.
-3. Call `run-skill` once with the `skillId` and `inputsJson`, a JSON object keyed by input name, such as `{"order_id":"A-100"}`. It opens the real website, so it can take up to 40 seconds.
+3. Call `run-skill` once with the `skillId` and `inputsJson`, a JSON object keyed by input name, such as `{"order_id":"A-100"}`. It opens the real website, so it can take up to a minute.
 4. Read the answer before you reply:
    - `finished: true` with `result.outcome: "completed"`: report the values in `result.output`, and name `evidence.source_url` as the source.
    - `finished: true` with `result.outcome: "not_found"`: say that the website itself reported no match.

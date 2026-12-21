@@ -301,7 +301,7 @@ export function RunPanel({
       <div role="status" className="mt-6">
         {phase === 'running' && (
           <p className="text-subtle">
-            A cloud browser is opening the website. This usually takes 10 to 40 seconds.
+            A cloud browser is opening the website. This can take up to a minute.
           </p>
         )}
         {report?.finished && <Outcome report={report} schema={output_schema} />}

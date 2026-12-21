@@ -83,7 +83,7 @@ modules:
       name: Run skill
       function: run-skill-fn
       actionVerb: TRIGGER
-      description: Run one published skill on its website with the user's inputs. Usually takes 10 to 40 seconds. Only finished true with a result is an answer. If finished is false, call check-run.
+      description: Run one published skill on its website with the user's inputs. Can take up to a minute. Only finished true with a result is an answer. If finished is false, call check-run.
       inputs:
         skillId:
           title: Skill ID

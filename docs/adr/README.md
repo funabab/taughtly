@@ -10,6 +10,7 @@ One file per decision, named `NNNN-short-title.md`. Spikes V01 to V14 in [feasib
 | [0004](0004-external-mcp-server.md) | External MCP server: transport, scoped tokens, dynamic tools | Accepted |
 | [0005](0005-forge-skill-registry.md) | Skill registry in Forge, reached through fixed Rovo and MCP tools | Accepted |
 | [0007](0007-recording-compiler.md) | Compile recordings into draft skills without AI | Accepted |
+| [0009](0009-forge-runs.md) | Test, publish and run skills from Forge, and write results to Jira | Accepted |
 
 ## Template
 
