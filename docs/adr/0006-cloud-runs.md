@@ -51,7 +51,34 @@ Review of the contract before publication therefore still matters, above all for
 
 ## Evidence
 
-EVIDENCE
+All results are from 21 December 2026 (UTC). The target is our own fixture site in `examples/supplier-portal` with invented orders. Commands are in [infrastructure](../../infrastructure/README.md).
+
+**Real Cloudflare: deployed Worker, D1, Queue, Durable Objects and Browser Run on Workers Free**
+
+| Suite | Result |
+|---|---|
+| `core`: two orders give two different verified results; five simultaneous identical requests make one run; a late duplicate returns the finished run; a changed request with the same key is a conflict; another tenant cannot read the run | pass |
+| `denied`: garbage and altered tokens, wrong hash, internal address, wrong input type, caller-supplied tenant | pass |
+| `pages`: verified "not found", redesigned page, stale page, sign-in page, redirect to another site | pass |
+| `controls`: list, checkbox and switch inside the second of two equal sections; missing option; wrong type; ambiguous button | pass |
+| `writes`: reviewed POST search allowed, unreviewed POST search blocked, hidden write behind a lookup blocked | pass |
+
+`core` and `denied` were repeated on the final build. The other three suites ran on the build before it. After that build, start validation moved into a Durable Object and `main` was merged; the session and interpreter code did not change.
+
+| Measurement | Value |
+|---|---|
+| Browser sessions, all closed by our code | 20 |
+| Browser time in total, from our usage table | 97.3 s |
+| Browser time per finished run (11 runs) | 3.0 to 9.6 s, median 5.0 s |
+| Request to result, two runs sent together | 10.7 s and 29.3 s |
+| CPU of a start request, median and maximum | 2.5 ms and 9 ms (14 ms and 22 ms before validation moved into a Durable Object) |
+| CPU of a status request, median and maximum | 2 ms and 11 ms |
+
+No call failed on the 10 ms CPU limit in the final run, but the maximums are close to it.
+
+**Local simulator with local Chrome.** The same five suites pass. `allowance` also passes: with the daily cap used up, the run fails with `BROWSER_ALLOWANCE_USED` and no browser opens. This was not repeated on Cloudflare.
+
+**Not proven.** No call with a real Forge token has been made. The checks above used development tokens, and unit tests cover the Forge token rules with a generated key. Crash recovery is covered by unit tests only so far; the V04 failure tests follow in the next record.
 
 ## Consequences
 
