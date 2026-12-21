@@ -1,4 +1,4 @@
-# 0004: Recording compiler (deterministic first slice)
+# 0005: Recording compiler (deterministic first slice)
 
 - Status: accepted
 - Date: 2026-12-21
