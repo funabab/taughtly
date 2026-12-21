@@ -11,8 +11,8 @@ export default defineConfig({
       testIgnore: 'extension/**',
       use: { ...devices['Desktop Chrome'], baseURL, trace: 'retain-on-failure' },
     },
-    // Starts its own browser, sample shop and local capture API.
-    { name: 'extension', testMatch: 'extension/*.spec.ts', timeout: 45_000 },
+    // Starts its own browser, sample shop and local capture API on fixed ports, so one file at a time.
+    { name: 'extension', testMatch: 'extension/*.spec.ts', timeout: 45_000, workers: 1 },
   ],
   webServer: { command: 'pnpm dev', url: baseURL, reuseExistingServer: !process.env.CI },
 });
