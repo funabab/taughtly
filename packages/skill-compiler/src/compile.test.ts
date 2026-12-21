@@ -445,6 +445,9 @@ test('write-suggesting controls block the draft; read-only lookalikes do not', (
     { tag: 'button', role: 'button', name: 'Order now' },
     { tag: 'button', role: 'button', name: 'Create item' },
     { tag: 'button', role: 'button', name: 'Remove line' },
+    { tag: 'button', role: 'button', name: 'Place order' },
+    { tag: 'button', role: 'button', name: 'Checkout' },
+    { tag: 'button', id: 'delete-order' },
   ];
   for (const [index, target] of writeTargets.entries()) {
     const recording = recordingWithMiddle({ type: 'click', target }, 60 + index);

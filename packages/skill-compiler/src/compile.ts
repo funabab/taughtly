@@ -339,12 +339,28 @@ const WRITE_WORDS: ReadonlySet<string> = new Set([
   'confirm',
   'sign',
   'upload',
+  'checkout',
+  'purchase',
+  'transfer',
+  'withdraw',
+  'refund',
+  'replace',
+  'rename',
+  'invite',
 ]);
 
-/** Lowercase whole words from a control name or test id, splitting camelCase and separators. */
+/** Pairs that suggest a change although each word alone is common on read-only pages. */
+const WRITE_PHRASES: ReadonlySet<string> = new Set([
+  'order now',
+  'place order',
+  'check out',
+  'reset password',
+]);
+
+/** Lowercase whole words from a control's name and identifiers, splitting camelCase and separators. */
 function controlWords(target: CaptureTarget): string[] {
   const words: string[] = [];
-  for (const raw of [target.name, target.testId]) {
+  for (const raw of [target.name, target.testId, target.id, target.fieldName]) {
     if (!raw) continue;
     const split = raw
       .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -368,7 +384,8 @@ function suggestsWrite(target: CaptureTarget): string | null {
     if (WRITE_WORDS.has(word)) return word;
   }
   for (let i = 0; i + 1 < words.length; i += 1) {
-    if (words[i] === 'order' && words[i + 1] === 'now') return 'order now';
+    const phrase = `${words[i]} ${words[i + 1]}`;
+    if (WRITE_PHRASES.has(phrase)) return phrase;
   }
   return null;
 }
@@ -1065,7 +1082,7 @@ export function compileRecording(input: unknown): CompileResult {
   // which proposes an equality assertion. Sample text itself is never asserted.
   const equalPairs = new Map<string, [OutputEntry, InputEntry]>();
   const addEqualPair = (output: OutputEntry, input: InputEntry): boolean => {
-    const pairKey = `${output.name} ${input.name}`;
+    const pairKey = `${output.name}\u0000${input.name}`;
     if (equalPairs.has(pairKey)) return false;
     equalPairs.set(pairKey, [output, input]);
     return true;
