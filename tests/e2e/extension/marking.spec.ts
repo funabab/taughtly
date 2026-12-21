@@ -93,6 +93,23 @@ test('pressed before the results page has opened', async () => {
   await expectResults(STATUS);
 });
 
+test('the script missed the results page while it was opening', async () => {
+  await browser.worker.evaluate(() => {
+    // biome-ignore lint/suspicious/noExplicitAny: extension API inside the service worker
+    const { scripting } = (globalThis as any).chrome;
+    const inject = scripting.executeScript;
+    scripting.executeScript = async () => {
+      scripting.executeScript = inject;
+      throw new Error('The page is not ready');
+    };
+  });
+  await find();
+  await expect(page.locator('taughtly-recorder')).toBeAttached();
+  await mark();
+  await page.getByTestId('order-status').click();
+  await expectResults(STATUS);
+});
+
 test('a slow click that slips a little', async () => {
   await find();
   await mark();
