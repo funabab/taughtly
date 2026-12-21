@@ -6,17 +6,24 @@
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --port 8788",
-    "build": "wrangler deploy --dry-run --outdir dist",
-    "typecheck": "tsc"
+    "dev": "wrangler dev --env dev --port 8788",
+    "build": "wrangler deploy --env dev --dry-run --outdir dist",
+    "typecheck": "tsc",
+    "types": "wrangler types --env dev --include-runtime=false --strict-vars=false --env-file .env.example",
+    "deploy:dev": "wrangler deploy --env dev",
+    "verify:runs": "node scripts/verify-runs.ts"
   },
   "dependencies": {
+    "@cloudflare/playwright": "^1.5.0",
     "@taughtly/adapters": "workspace:*",
     "@taughtly/contracts": "workspace:*",
-    "@taughtly/execution-engine": "workspace:*"
+    "@taughtly/execution-engine": "workspace:*",
+    "@taughtly/skill-schema": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "catalog:",
+    "jose": "^6.3.1",
     "typescript": "catalog:",
     "wrangler": "catalog:"
   }

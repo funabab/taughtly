@@ -51,9 +51,15 @@ export const runErrorCodeSchema = z.enum([
   'DOMAIN_BLOCKED',
   'AUTH_REQUIRED',
   'SELECTOR_CHANGED',
+  /** The skill asks for something this control cannot do. */
+  'UNSUPPORTED_OPERATION',
+  /** The page tried to send a request that could change data during a read-only skill. */
+  'EFFECT_BLOCKED',
   'OUTPUT_INVALID',
   'ASSERTION_FAILED',
   'UNKNOWN_OUTCOME',
+  /** Today's cloud browser time is used up, so nothing was opened. Try again after 00:00 UTC. */
+  'BROWSER_ALLOWANCE_USED',
   'TIMEOUT',
   'PROVIDER_UNAVAILABLE',
   'INTERNAL',
