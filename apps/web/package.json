@@ -11,6 +11,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "catalog:",
     "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
     "@taughtly/contracts": "workspace:*",

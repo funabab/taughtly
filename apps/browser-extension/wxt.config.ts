@@ -5,10 +5,23 @@ export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react'],
   vite: () => ({ plugins: [tailwindcss()] }),
-  manifest: {
+  zip: { artifactTemplate: 'taughtly-recorder-{{version}}-{{browser}}.zip' },
+  manifest: ({ mode }) => ({
     name: 'Taughtly Recorder',
-    description: 'Teach a browser workflow to Taughtly by demonstrating it.',
-    // Origins are granted one at a time by the user (SF-05), so none are requested here.
-    permissions: [],
-  },
+    description:
+      'Record a browser task as clear written steps. You choose the site, review every step, then copy it or send it to Taughtly.',
+    minimum_chrome_version: '116',
+    permissions: ['activeTab', 'scripting', 'sidePanel', 'storage'],
+    // One site at a time, asked for when a recording starts and given back when it ends (SF-05).
+    optional_host_permissions:
+      mode === 'testing' ? ['https://*/*', 'http://localhost/*'] : ['https://*/*'],
+    incognito: 'not_allowed',
+    action: { default_title: 'Record this page with Taughtly' },
+    icons: {
+      16: 'icon/16.png',
+      32: 'icon/32.png',
+      48: 'icon/48.png',
+      128: 'icon/128.png',
+    },
+  }),
 });

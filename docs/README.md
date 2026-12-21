@@ -21,6 +21,8 @@ These documents are PRD v2.0 split by topic. The product was renamed from SkillF
 | [roadmap.md](roadmap.md) | 15, 18 | Milestones M0-M10, release gates, done criteria and status vocabulary. |
 | [distribution.md](distribution.md) | 16, 17 | Commercial model, licensing, support, contest criteria and demo plan. |
 | [decisions.md](decisions.md) | 19 | Confirmed owner decisions Q01-Q99. |
+| [install-recorder.md](install-recorder.md) | none | Installing and using the recorder before it is in a store. |
+| [store-listing.md](store-listing.md) | none | Chrome Web Store text, permission reasons, privacy answers and pictures. |
 | [references.md](references.md) | Appendix | Official documentation links and PRD version history. |
 | [adr/](adr/README.md) | none | Architecture decision records written as spikes and choices are resolved. |
 | [agents/](agents/issue-tracker.md) | none | How agent skills use the issue tracker, triage labels and domain docs. |

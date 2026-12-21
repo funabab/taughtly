@@ -27,22 +27,78 @@ export async function verifyForgeInvocation(
   options: ForgeVerifierOptions,
   forgeKeySource: JWTVerifyGetKey = forgeKeys,
 ): Promise<ForgeIdentity | null> {
-  const token = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(authorization ?? '')?.[1];
+  const token = bearerToken(authorization);
   if (!token) return null;
-  const forge = await verify(token, forgeKeySource, FORGE_ISSUER, options.appId, 'forge');
-  if (forge || !options.developmentJwks) return forge;
+  const claims = await verifyClaims(token, forgeKeySource, FORGE_ISSUER, options.appId);
+  if (claims) return toIdentity(claims, 'forge');
+  if (!options.developmentJwks) return null;
   const keys = createLocalJWKSet(JSON.parse(options.developmentJwks));
-  return verify(token, keys, DEVELOPMENT_ISSUER, options.appId, 'development');
+  const development = await verifyClaims(token, keys, DEVELOPMENT_ISSUER, options.appId);
+  return development && toIdentity(development, 'development');
 }
 
-async function verify(
+const toIdentity = (
+  { app, installationId }: ForgeClaims & { installationId: string },
+  issuer: ForgeIdentity['issuer'],
+): ForgeIdentity => ({
+  // Development tokens can never reach a real installation's data.
+  tenantId: issuer === 'forge' ? installationId : `development:${installationId}`,
+  environment: app?.environment?.type ?? 'UNKNOWN',
+  issuer,
+});
+
+/** The person behind a request from the Forge UI. */
+export interface ForgeCaller {
+  installationId: string;
+  accountId: string;
+  /** Host of the Jira site, for display only. */
+  site: string;
+}
+
+/**
+ * For calls that act for one person. Needs a named person and accepts only tokens that Atlassian
+ * signed: there is deliberately no way to pass a development key here.
+ */
+export async function verifyForgeCaller(
+  authorization: string | null,
+  appId: string,
+  forgeKeySource: JWTVerifyGetKey = forgeKeys,
+): Promise<ForgeCaller | null> {
+  const token = bearerToken(authorization);
+  const claims = token ? await verifyClaims(token, forgeKeySource, FORGE_ISSUER, appId) : null;
+  if (!claims || typeof claims.principal !== 'string' || !claims.principal) return null;
+  const { siteUrl } = claims.context ?? {};
+  if (siteUrl !== undefined && !URL.canParse(siteUrl)) return null;
+  return {
+    installationId: claims.installationId,
+    accountId: claims.principal,
+    site: siteUrl ? new URL(siteUrl).host : 'Jira',
+  };
+}
+
+const bearerToken = (authorization: string | null) =>
+  /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(authorization ?? '')?.[1];
+
+interface ForgeClaims {
+  app?: {
+    id?: string;
+    installationId?: string;
+    installation?: { id?: string };
+    environment?: { type?: string };
+  };
+  context?: { siteUrl?: string };
+  principal?: unknown;
+}
+
+/** Every check that both kinds of caller share. */
+async function verifyClaims(
   token: string,
   keys: JWTVerifyGetKey,
   issuer: string,
   appId: string,
-  kind: ForgeIdentity['issuer'],
-): Promise<ForgeIdentity | null> {
-  let app: ForgeAppClaim | undefined;
+): Promise<(ForgeClaims & { installationId: string }) | null> {
+  if (!appId) return null;
+  let claims: ForgeClaims;
   try {
     const { payload } = await jwtVerify(token, keys, {
       issuer,
@@ -52,21 +108,12 @@ async function verify(
       maxTokenAge: '5 minutes',
       clockTolerance: 5,
     });
-    app = payload.app as ForgeAppClaim | undefined;
+    claims = payload as ForgeClaims;
   } catch {
     return null;
   }
-  const installation = app?.installation?.id ?? app?.installationId;
-  if (app?.id !== appId || typeof installation !== 'string') return null;
-  if (!/^ari:cloud:ecosystem::installation\/[\w-]{1,100}$/.test(installation)) return null;
-  // Development tokens can never reach a real installation's data.
-  const tenantId = kind === 'forge' ? installation : `development:${installation}`;
-  return { tenantId, environment: app.environment?.type ?? 'UNKNOWN', issuer: kind };
-}
-
-interface ForgeAppClaim {
-  id?: string;
-  installationId?: string;
-  installation?: { id?: string };
-  environment?: { type?: string };
+  const installationId = claims.app?.installation?.id ?? claims.app?.installationId;
+  if (claims.app?.id !== appId || typeof installationId !== 'string') return null;
+  if (!/^ari:cloud:ecosystem::installation\/[\w-]{1,100}$/.test(installationId)) return null;
+  return { ...claims, installationId };
 }

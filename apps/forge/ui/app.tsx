@@ -6,6 +6,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { messageOf, registry } from './api.js';
 import { Button, ConfirmDialog, Message } from './components.js';
 import { AgentCallTable, EmptyLibrary, LibrarySkeleton, SkillTable } from './library.js';
+import { fromRecording } from './recorded-draft.js';
+import { type OpenedRecording, Recorder } from './recorder.js';
+import { RecordingProblems } from './recording-checks.js';
 import { RunPanel } from './run-panel.js';
 import { SkillForm } from './skill-form.js';
 
@@ -15,8 +18,9 @@ interface Library {
 }
 
 export function App() {
-  const [view, setView] = useState<'library' | 'create'>('library');
   const [open, setOpen] = useState<RegisteredSkill>();
+  const [view, setView] = useState<'library' | 'create' | 'recorder'>('library');
+  const [opened, setOpened] = useState<OpenedRecording>();
   const [library, setLibrary] = useState<Library>();
   const [calls, setCalls] = useState<AgentCall[]>([]);
   const [error, setError] = useState<{ title: string; message: string }>();
@@ -63,14 +67,29 @@ export function App() {
 
   function openForm() {
     setNotice('');
+    setOpened(undefined);
     setView('create');
   }
 
   if (view === 'create') {
+    // Someone who opened a recording goes back to their recordings.
+    const leave = () => setView(opened ? 'recorder' : 'library');
+    if (opened?.compiled.status === 'needs_answers') {
+      return (
+        <main className="p-6">
+          <RecordingProblems
+            recording={opened.recording}
+            questions={opened.compiled.questions}
+            onBack={leave}
+          />
+        </main>
+      );
+    }
     return (
       <main className="p-6">
         <SkillForm
-          onCancel={() => setView('library')}
+          recorded={opened && fromRecording(opened.recording, opened.compiled)}
+          onCancel={leave}
           onSaved={(skill) => {
             // A draft is only useful once it is tested, so go straight there.
             setView('library');
@@ -106,6 +125,19 @@ export function App() {
     );
   }
 
+  if (view === 'recorder') {
+    return (
+      <Recorder
+        onBack={() => setView('library')}
+        onOpen={(recording) => {
+          setNotice('');
+          setOpened(recording);
+          setView('create');
+        }}
+      />
+    );
+  }
+
   const isEmpty = library?.skills.length === 0;
   return (
     <main className="mx-auto max-w-6xl p-6">
@@ -114,12 +146,15 @@ export function App() {
           <h1 className="text-2xl leading-7">Skill library</h1>
           <p className="mt-2 text-subtle">Your drafts and the skills published on this site.</p>
         </div>
-        {library && !isEmpty && (
-          <Button appearance="primary" onClick={openForm}>
-            <Plus aria-hidden="true" size={16} />
-            Create skill
-          </Button>
-        )}
+        <div className="flex gap-2">
+          <Button onClick={() => setView('recorder')}>Connect recorder</Button>
+          {library && !isEmpty && (
+            <Button appearance="primary" onClick={openForm}>
+              <Plus aria-hidden="true" size={16} />
+              Create skill
+            </Button>
+          )}
+        </div>
       </header>
 
       <p role="status" className="mt-4 min-h-5 text-success-ink">

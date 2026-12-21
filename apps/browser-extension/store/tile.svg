@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280" width="440" height="280">
+  <title>Taughtly Recorder</title>
+  <rect width="440" height="280" fill="#d13c08"/>
+  <g fill="#fff">
+    <rect x="48" y="78" width="112" height="31" rx="6"/>
+    <rect x="88.500" y="109" width="31" height="35"/>
+    <circle cx="104" cy="171" r="22"/>
+  </g>
+  <rect x="212" y="40" width="260" height="280" rx="12" fill="#fff"/>
+  <g fill="#c3ccdb">
+    <rect x="236" y="68" width="12" height="12" rx="2"/><rect x="260" y="68" width="120" height="12" rx="2"/>
+    <rect x="236" y="100" width="12" height="12" rx="2"/><rect x="260" y="100" width="70" height="12" rx="2"/>
+    <rect x="236" y="154" width="12" height="12" rx="2"/><rect x="260" y="154" width="142" height="12" rx="2"/>
+    <rect x="236" y="207" width="12" height="12" rx="2"/><rect x="260" y="207" width="86" height="12" rx="2"/>
+  </g>
+  <rect x="260" y="120" width="104" height="16" rx="2" fill="#14213d"/>
+  <rect x="225.500" y="191.500" width="230" height="64" rx="8" fill="none" stroke="#14213d" stroke-width="3"/>
+  <rect x="260" y="228" width="130" height="16" rx="2" fill="#14213d"/>
+</svg>

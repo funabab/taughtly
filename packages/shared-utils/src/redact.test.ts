@@ -44,6 +44,7 @@ describe('redactText', () => {
     'internationalization-of-everything',
     '123e4567-e89b-12d3-a456-426614174000',
     'Zażółć gęślą jaźń 注文番号',
+    '/Orders/A-1042/Details/Shipping2026',
     'Compare 14:30 to 15:45 for $1,284.00',
   ])('keeps ordinary text: %s', (text) => {
     expect(redactText(text)).toBe(text);

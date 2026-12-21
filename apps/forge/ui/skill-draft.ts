@@ -3,12 +3,19 @@ import type { SkillContract, SkillLocator, SkillNode } from '@taughtly/skill-sch
 import { isPublicSite } from '../src/registry/sites.js';
 
 export type FieldType = 'string' | 'integer' | 'number' | 'boolean';
-export type LocatorKind = 'label' | 'button' | 'link' | 'test_id' | 'css';
+export type LocatorKind = 'label' | 'button' | 'link' | 'role' | 'test_id' | 'css';
 
 export interface LocatorDraft {
   by: LocatorKind;
   text: string;
+  /** ARIA role for `role`, such as `textbox`. */
+  role?: string;
+  /** Name of the surrounding section. Tells repeated buttons, links and fields apart. */
+  within?: string;
 }
+
+/** Only these ways of finding an element can also name the section around it. */
+export const canUseSection = (by: LocatorKind) => by === 'button' || by === 'link' || by === 'role';
 export interface InputDraft {
   key: number;
   title: string;
@@ -18,12 +25,14 @@ export interface InputDraft {
 export interface StepDraft {
   key: number;
   action: 'navigate' | 'fill' | 'click';
-  /** Page path for `navigate`. */
+  /** For `navigate`: a path on the main website, or a full address on another one of the skill's. */
   path: string;
   /** Element for `fill` and `click`. */
   locator: LocatorDraft;
-  /** Key of the input to type for `fill`, or undefined to type `text`. */
+  /** Key of the input to use for `fill`, or undefined to use the fixed value. */
   inputKey: number | undefined;
+  /** What a fixed value is: `text`, or a checkbox or switch to turn on or off. */
+  fixed: 'text' | 'on' | 'off';
   text: string;
   effect: 'lookup' | 'navigation';
 }
@@ -40,6 +49,8 @@ export interface SkillDraft {
   title: string;
   intent: string;
   site: string;
+  /** Exact origins the skill may also open. Only recordings have them. */
+  otherSites: string[];
   inputs: InputDraft[];
   steps: StepDraft[];
   results: ResultDraft[];
@@ -63,6 +74,7 @@ export const newStep = (key: number, action: StepDraft['action']): StepDraft => 
   path: action === 'navigate' ? '/' : '',
   locator: { ...emptyLocator(), by: action === 'click' ? 'button' : 'label' },
   inputKey: undefined,
+  fixed: 'text',
   text: '',
   effect: 'lookup',
 });
@@ -85,14 +97,17 @@ export function toFieldName(title: string): string {
     .slice(0, 64);
 }
 
-function toLocator({ by, text }: LocatorDraft): SkillLocator {
+function toLocator({ by, text, role, within }: LocatorDraft): SkillLocator {
   const value = text.trim();
+  const section = within?.trim() ? { within: within.trim() } : {};
   switch (by) {
     case 'label':
       return { label: value };
     case 'button':
     case 'link':
-      return { role: by, name: value };
+      return { role: by, name: value, ...section };
+    case 'role':
+      return { role: role ?? 'textbox', name: value, ...section };
     case 'test_id':
       return { test_id: value };
     case 'css':
@@ -144,19 +159,23 @@ export function toContract(
   }
   const origin = toOrigin(draft.site);
   if (!origin) errors.site = 'Enter a public https address, such as https://supplier.example.';
+  const origins = [...new Set([...(origin ? [origin] : []), ...draft.otherSites])];
   checkTitles('input', inputs, errors);
   checkTitles('result', results, errors);
 
   if (steps[0]?.action !== 'navigate') errors.steps = 'Start with a step that opens a page.';
-  for (const { key, action, path, locator, inputKey, text } of steps) {
+  for (const { key, action, path, locator, inputKey, fixed, text } of steps) {
     if (action === 'navigate') {
-      if (!/^\/(?!\/)/.test(path.trim())) {
+      const page = path.trim();
+      const onOtherSite =
+        page.startsWith('https://') && URL.canParse(page) && origins.includes(new URL(page).origin);
+      if (!onOtherSite && !/^\/(?!\/)/.test(page)) {
         errors[`step-${key}-path`] = 'Enter a path that starts with one /, such as /orders.';
       }
       continue;
     }
     if (!locator.text.trim()) errors[`step-${key}-locator`] = 'Say which element to use.';
-    if (action === 'fill' && inputKey === undefined && !text) {
+    if (action === 'fill' && inputKey === undefined && fixed === 'text' && !text) {
       errors[`step-${key}-value`] = 'Choose an input or enter the text to type.';
     }
   }
@@ -180,7 +199,8 @@ export function toContract(
     if (step.action === 'click') {
       return { id, op: 'click', locator, declared_effect: step.effect };
     }
-    const value = step.inputKey === undefined ? { literal: step.text } : inputRef(step.inputKey);
+    const literal = step.fixed === 'text' ? step.text : step.fixed === 'on';
+    const value = step.inputKey === undefined ? { literal } : inputRef(step.inputKey);
     return { id, op: 'fill', locator, value };
   });
   nodes.push({
@@ -210,7 +230,7 @@ export function toContract(
       intent: draft.intent.trim(),
       input_schema: describe(inputs),
       output_schema: describe(results),
-      allowed_origins: [origin],
+      allowed_origins: origins,
       effect: 'read_only',
       nodes,
       assertions,
@@ -232,6 +252,7 @@ export function sampleDraft(): SkillDraft {
     title: 'Check supplier order status',
     intent: 'Look up the delivery status of a supplier order by its order number.',
     site: 'https://taughtly-dev-portal.cskwasu2019.workers.dev',
+    otherSites: [],
     inputs: [{ ...newInput(1), title: 'Order number' }],
     steps: [
       { ...newStep(2, 'navigate'), path: '/orders' },

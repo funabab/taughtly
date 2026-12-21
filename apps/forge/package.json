@@ -17,8 +17,10 @@
     "@forge/bridge": "^7.5.1",
     "@forge/kvs": "^2.1.5",
     "@forge/resolver": "^2.0.2",
+    "@orpc/client": "catalog:",
     "@taughtly/contracts": "workspace:*",
     "@taughtly/shared-ui": "workspace:*",
+    "@taughtly/skill-compiler": "workspace:*",
     "@taughtly/skill-schema": "workspace:*",
     "lucide-react": "^1.94.0",
     "react": "catalog:",
@@ -26,6 +28,7 @@
   },
   "devDependencies": {
     "@forge/cli": "^16.2.0",
+    "@orpc/contract": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

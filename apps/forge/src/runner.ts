@@ -10,7 +10,7 @@ const unavailable = (message: string): RunResponse => ({
 /** Calls the runtime. Forge signs each request, and the runtime takes the site from that signature. */
 async function call(path: string, init: { method: string; body?: string }): Promise<RunResponse> {
   try {
-    const response = await invokeRemote('taughtly-runs', {
+    const response = await invokeRemote('taughtly-api', {
       path,
       ...init,
       headers: { 'content-type': 'application/json' },

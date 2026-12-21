@@ -15,13 +15,17 @@
   },
   "dependencies": {
     "@cloudflare/playwright": "^1.5.0",
+    "@orpc/server": "catalog:",
     "@taughtly/adapters": "workspace:*",
     "@taughtly/contracts": "workspace:*",
     "@taughtly/execution-engine": "workspace:*",
+    "@taughtly/shared-utils": "workspace:*",
     "@taughtly/skill-schema": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
+    "@orpc/client": "catalog:",
+    "@orpc/contract": "catalog:",
     "@types/node": "catalog:",
     "jose": "^6.3.1",
     "typescript": "catalog:",

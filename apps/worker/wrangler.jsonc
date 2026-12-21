@@ -24,6 +24,19 @@
           "binding": "DB",
           "database_name": "taughtly-dev-runs",
           "migrations_dir": "../../infrastructure/migrations/runs"
+        },
+        {
+          "binding": "CAPTURE_DB",
+          "database_name": "taughtly-capture-dev",
+          "database_id": "a761c361-5212-4aa5-8ecc-fb74a1054ff3",
+          "migrations_dir": "../../infrastructure/migrations/capture"
+        }
+      ],
+      "ratelimits": [
+        {
+          "name": "PAIRING_LIMITER",
+          "namespace_id": "5401",
+          "simple": { "limit": 10, "period": 60 }
         }
       ],
       "durable_objects": {
@@ -48,7 +61,8 @@
           }
         ]
       },
-      "triggers": { "crons": ["* * * * *"] }
+      // Run recovery every minute, and deletion of expired recordings every hour. See src/index.ts.
+      "triggers": { "crons": ["* * * * *", "17 * * * *"] }
     }
   }
 }

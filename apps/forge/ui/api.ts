@@ -1,11 +1,13 @@
 import { invoke } from '@forge/bridge';
 import type {
   AgentCall,
+  CaptureRecording,
   NewSkillContract,
   RegistryError,
   RegistryResult,
   SkillRunReport,
 } from '@taughtly/contracts';
+import type { CompileResult } from '@taughtly/skill-compiler';
 import type { FieldValues, RegisteredSkill } from '@taughtly/skill-schema';
 
 export class RegistryRequestError extends Error {
@@ -38,6 +40,8 @@ export const registry = {
   checkRun: (runId: string) => call<SkillRunReport>('runs.check', { runId }),
   addResult: (runId: string, issueKey: string) =>
     call<{ issueKey: string }>('runs.addResult', { runId, issueKey }),
+  compile: (recording: CaptureRecording) =>
+    call<CompileResult>('recordings.compile', { recording }),
   agentCalls: () => call<AgentCall[]>('agentCalls.list'),
 };
 
