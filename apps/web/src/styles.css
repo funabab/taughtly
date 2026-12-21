@@ -13,18 +13,10 @@
   }
 }
 
-/* One column with the trail down its left side, starting under the logo. */
-@utility frame {
-  --trail-x: 0.3125rem;
-  --trail-room: 1.625rem;
-  width: 100%;
-  max-width: 72rem;
+/* The width every section shares. */
+@utility wrap {
+  width: min(100% - 2.5rem, 75rem);
   margin-inline: auto;
-  padding-inline: 1.25rem;
-  @variant sm {
-    --trail-x: 1rem;
-    --trail-room: 3.5rem;
-  }
 }
 
 @utility nav-link {
@@ -56,6 +48,43 @@
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
+}
+
+@utility foot-link {
+  display: inline-block;
+  padding-block: 0.3rem;
+  color: var(--tl-ink-soft);
+  transition: color 140ms ease;
+  &:hover {
+    color: var(--tl-ink);
+  }
+}
+
+@utility link {
+  color: var(--tl-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--tl-line-strong);
+  text-underline-offset: 0.2em;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+@utility code {
+  border-radius: var(--radius-chip);
+  background: var(--tl-wash);
+  padding: 0.1rem 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+/* Links that look like the shared Button, for places where the action is to go somewhere. */
+@utility button-main {
+  @apply pressable inline-flex min-h-12 items-center justify-center rounded-control bg-accent px-5.5 text-base font-semibold text-on-accent hover:bg-accent/85;
+}
+
+@utility button-plain {
+  @apply pressable inline-flex min-h-12 items-center justify-center rounded-control border border-line bg-surface px-5.5 text-base font-semibold text-ink hover:border-line-strong;
 }
 
 @utility skip-link {
@@ -144,5 +173,173 @@
   }
   & :is(th, td):not(:last-child) {
     padding-right: 1.25rem;
+  }
+}
+
+/* The trail between sections: down, across, and down again, always with the same corner. */
+@utility turn {
+  --bend: 1.5rem;
+  position: relative;
+  height: 7rem;
+  @variant max-lg {
+    & > span:first-child {
+      position: absolute;
+      inset-block: 0;
+      left: calc(2.1875rem - 1px);
+      width: 2px;
+      background: var(--tl-trail);
+    }
+  }
+  @variant lg {
+    height: 15rem;
+    & > span:first-child {
+      position: absolute;
+      border: 0 solid var(--tl-trail);
+      inset: 0 calc(100% - (var(--from)) - 1px) calc(50% - 1px) calc(var(--to) + var(--bend));
+      border-width: 0 2px 2px 0;
+      border-bottom-right-radius: var(--bend);
+    }
+    & > span:last-child {
+      position: absolute;
+      border: 0 solid var(--tl-trail);
+      inset: calc(50% - 1px) auto 0 calc(var(--to) - 1px);
+      width: calc(var(--bend) + 1px);
+      border-width: 2px 0 0 2px;
+      border-top-left-radius: var(--bend);
+    }
+  }
+}
+
+@utility turn-right {
+  @variant lg {
+    & > span:first-child {
+      inset: 0 calc(100% - (var(--to)) + var(--bend)) calc(50% - 1px) calc(var(--from) - 1px);
+      border-width: 0 0 2px 2px;
+      border-radius: 0 0 0 var(--bend);
+    }
+    & > span:last-child {
+      inset: calc(50% - 1px) calc(100% - (var(--to)) - 1px) 0 auto;
+      border-width: 2px 2px 0 0;
+      border-radius: 0 var(--bend) 0 0;
+    }
+  }
+}
+
+/* The window carries the first screen: a lit top edge and a little light behind it in dark. */
+@utility stage {
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0 8% auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--tl-ink) 68%, transparent);
+    opacity: 0;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -4.5rem 0 auto 30%;
+    height: 16rem;
+    background: radial-gradient(closest-side, var(--tl-ink), transparent);
+    opacity: 0;
+  }
+  @media (prefers-color-scheme: dark) {
+    &::before {
+      opacity: 0.75;
+    }
+    &::after {
+      opacity: 0.13;
+    }
+  }
+}
+
+/* The install steps hang on a trail that runs across, or down on a small screen. */
+@utility install-step {
+  &:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    inset: 1rem auto -1rem calc(0.75rem - 1px);
+    width: 2px;
+    background: var(--tl-trail);
+    @variant lg {
+      inset: -1px 0 auto;
+      width: auto;
+      height: 2px;
+    }
+  }
+}
+
+/* The dot at the end of the page is lit. */
+@utility end-dot {
+  @media (prefers-color-scheme: dark) {
+    box-shadow: 0 0 60px 6px color-mix(in srgb, var(--tl-accent) 45%, transparent);
+  }
+}
+
+/* A background: noticed after the words and the product. It fades in once and stays still. */
+@utility strands {
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  &[data-ready] {
+    /* The same value reads heavier in light. */
+    opacity: 0.26;
+    @media (prefers-color-scheme: dark) {
+      opacity: 0.34;
+    }
+  }
+}
+
+/*
+ * The hero plays once: the page is filled in and the recorder writes it down. Without motion it
+ * is all there.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-type {
+    animation: hero-type 260ms steps(7) var(--at) both;
+  }
+  .hero-in,
+  .hero-step {
+    animation: hero-in 320ms var(--ease-snap) var(--at) both;
+  }
+  .hero-press {
+    animation: hero-press 260ms ease-out var(--at) both;
+  }
+  .hero-ring {
+    animation: hero-ring 260ms var(--ease-snap) var(--at) both;
+  }
+}
+
+.hero-ring {
+  box-shadow: 0 0 0 2px var(--tl-ink);
+}
+
+@keyframes hero-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes hero-press {
+  50% {
+    transform: scale(0.96);
+    background: var(--tl-line-strong);
+  }
+}
+
+@keyframes hero-ring {
+  from {
+    box-shadow: 0 0 0 0 transparent;
   }
 }

@@ -31,3 +31,6 @@ test-results/
 
 # Development signing key and evidence made by apps/worker/scripts
 .dev/
+
+# Pictures for design review
+.output-shots/

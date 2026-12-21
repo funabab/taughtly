@@ -11,6 +11,8 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "catalog:",
+    "@hugeicons/core-free-icons": "catalog:",
     "@orpc/client": "catalog:",
     "@orpc/server": "catalog:",
     "@taughtly/contracts": "workspace:*",

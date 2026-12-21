@@ -1,8 +1,16 @@
 import { Link } from '@tanstack/react-router';
-import { cn, Mark, TrailDot } from '@taughtly/shared-ui';
+import { cn, Mark } from '@taughtly/shared-ui';
 import type { ReactNode } from 'react';
 import { EFFECTIVE_DATE, IS_DRAFT, SUPPORT_EMAIL } from '../site';
 
+/** The parts of the landing page worth jumping to. */
+const SECTIONS = [
+  { hash: 'skill', name: 'How it works' },
+  { hash: 'control', name: 'Privacy controls' },
+  { hash: 'admins', name: 'For admins' },
+];
+
+/** The header and footer every page shares. */
 export function Page({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
@@ -10,41 +18,111 @@ export function Page({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       {IS_DRAFT && (
-        <p className="border-b border-line bg-surface px-5 py-2.5 text-center text-[0.9375rem] text-ink-soft">
-          Draft. These pages need the owner’s details and a legal review before they are published.
-        </p>
+        <div className="border-b border-dashed border-line-strong">
+          <p className="wrap flex items-baseline gap-3 py-2.5 text-sm text-ink-soft">
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-[1px] bg-ink-soft" />
+            Draft. These pages need the owner’s details and a legal review before they are
+            published.
+          </p>
+        </div>
       )}
-      <header className="frame flex flex-wrap items-center justify-between gap-x-8 gap-y-2 pt-4 pb-3 sm:pb-0">
-        <Link to="/" className="flex items-center gap-2.5 text-lg font-bold tracking-[-0.01em]">
-          <Mark className="size-8" />
+      <header className="wrap flex h-18 items-center gap-x-10">
+        <Link
+          to="/"
+          className="mr-auto flex items-center gap-2.5 font-display text-xl font-semibold tracking-[-0.03em]"
+        >
+          <Mark className="size-7" />
           Taughtly
         </Link>
-        <nav aria-label="Main" className="-mx-3 flex gap-1">
-          <Link to="/privacy" className="nav-link">
-            Privacy
-          </Link>
-          <Link to="/terms" className="nav-link">
-            Terms
-          </Link>
-          <Link to="/support" className="nav-link">
+        <nav aria-label="Main" className="flex items-center gap-x-1">
+          {SECTIONS.map(({ hash, name }) => (
+            <Link
+              key={hash}
+              to="/"
+              hash={hash}
+              activeOptions={{ includeHash: true }}
+              className="nav-link max-md:hidden"
+            >
+              {name}
+            </Link>
+          ))}
+          <Link to="/support" className="nav-link max-sm:hidden">
             Support
+          </Link>
+          <Link to="/" hash="install" className="button-plain ml-3 min-h-9 px-3.5 text-[0.9375rem]">
+            Install
           </Link>
         </nav>
       </header>
-      <div className="frame flex grow flex-col">
-        <main id="content" className="trail grow pt-10 pl-(--trail-room) sm:pt-20">
-          {children}
-        </main>
-        <footer className="pb-10 text-[0.9375rem] text-ink-soft">
-          <div className="trail h-14 pl-(--trail-room)">
-            <TrailDot kind="end" className="top-full" />
-          </div>
-          <p className="-mt-3 pl-(--trail-room)">
-            Taughtly is not made or endorsed by Atlassian or Google.
-          </p>
-        </footer>
-      </div>
+      <main id="content" className="grow">
+        {children}
+      </main>
+      <Footer />
     </div>
+  );
+}
+
+/** The top of the footer draws the mark: a bar across the page, a stem, and the dot. */
+function Footer() {
+  return (
+    <footer className="mt-28 border-t-2 border-trail lg:mt-40">
+      <div aria-hidden="true" className="relative h-32 [--trail-x:50%] lg:h-44">
+        <div className="trail h-full" />
+        <span className="end-dot absolute top-full left-1/2 size-9 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent" />
+      </div>
+      <div className="wrap grid gap-x-16 gap-y-12 pt-20 pb-16 sm:grid-cols-[1fr_auto] lg:pt-24">
+        <div>
+          <p className="flex items-center gap-2.5 font-display text-xl font-semibold tracking-[-0.03em]">
+            <Mark className="size-7" />
+            Taughtly
+          </p>
+          <p className="mt-4 max-w-[30ch] text-ink-soft">
+            Teach AI agents your browser tasks by doing them.
+          </p>
+        </div>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-16 text-[0.9375rem]">
+          <ul>
+            {[...SECTIONS, { hash: 'install', name: 'Install' }].map(({ hash, name }) => (
+              <li key={hash}>
+                <Link to="/" hash={hash} className="foot-link">
+                  {name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <ul>
+            <li>
+              <Link to="/support" className="foot-link">
+                Support
+              </Link>
+            </li>
+            <li>
+              <Link to="/privacy" className="foot-link">
+                Privacy
+              </Link>
+            </li>
+            <li>
+              <Link to="/terms" className="foot-link">
+                Terms
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <div className="wrap grid gap-x-16 gap-y-3 border-t border-line py-7 text-sm text-ink-soft lg:grid-cols-2">
+        <p>Licensed under Apache 2.0. Taughtly is not made or endorsed by Atlassian or Google.</p>
+        <p>
+          Taughtly Recorder’s use of information received from Google APIs will adhere to the{' '}
+          <a
+            href="https://developer.chrome.com/docs/webstore/program-policies/policies"
+            className="link"
+          >
+            Chrome Web Store User Data Policy
+          </a>
+          , including the Limited Use requirements.
+        </p>
+      </div>
+    </footer>
   );
 }
 
@@ -96,9 +174,9 @@ export function Article({
 }) {
   return (
     <Page>
-      <div className="grid gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,42rem)_1fr]">
+      <div className="wrap trail grid gap-x-20 gap-y-8 pt-12 pl-(--trail-room) [--trail-room:1.75rem] [--trail-x:0.375rem] sm:pt-20 sm:[--trail-room:3.5rem] sm:[--trail-x:0.875rem] lg:grid-cols-[minmax(0,42rem)_1fr]">
         <div className="lg:col-start-1">
-          <h1 className="title text-4xl sm:text-5xl">{title}</h1>
+          <h1 className="title text-5xl sm:text-7xl">{title}</h1>
           {dated && (
             <p className="mt-3 text-ink-soft">
               In effect from {EFFECTIVE_DATE ?? <Missing>date to be added</Missing>}
@@ -108,7 +186,7 @@ export function Article({
         </div>
         <nav aria-label="On this page" className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <div className="lg:sticky lg:top-8">
-            <h2 className="label-mono">On this page</h2>
+            <h2 className="text-[0.9375rem]">On this page</h2>
             <ul className="mt-3">
               {sections.map((section) => (
                 <li key={section.id}>
