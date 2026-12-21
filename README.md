@@ -95,14 +95,23 @@ CI does not run automatically during initial development, so run `pnpm check` an
 
 ### Connecting Atlassian
 
-`apps/forge/manifest.yml` contains a placeholder app ID. To register your own app:
+`apps/forge/manifest.yml` contains the maintainer's app ID, which only the maintainer can deploy. To work on your own copy, register a new app, which replaces the ID:
 
 ```sh
 pnpm --filter @skillforge/forge forge login
 pnpm --filter @skillforge/forge forge register
 ```
 
-This needs an Atlassian account and API token. Commands that deploy to Cloudflare need `wrangler login`; local development does not.
+This needs an Atlassian account, an API token and a Developer Space. Then build and deploy:
+
+```sh
+pnpm --filter @skillforge/forge build
+pnpm --filter @skillforge/forge forge deploy -e development
+```
+
+### Connecting Cloudflare
+
+Local development needs no Cloudflare account. For remote commands, run `wrangler login`, then copy `.env.example` to `.env` in the app you are working on and set the account ID. Git ignores `.env` files.
 
 ## Working with AI agents
 

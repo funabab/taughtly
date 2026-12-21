@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "vite ui",
     "build": "vite build ui",
-    "typecheck": "tsc",
+    "typecheck": "tsc --noEmit",
     "forge": "forge"
   },
   "dependencies": {

@@ -12,7 +12,6 @@ resources:
   - key: ui
     path: ui/dist
 app:
-  # Placeholder. `pnpm --filter @skillforge/forge forge register` replaces it with a real app ID.
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/d5488264-e263-479e-82de-6182638f30ba
   runtime:
     name: nodejs24.x
