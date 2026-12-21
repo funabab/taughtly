@@ -1,11 +1,18 @@
 import type { Health, OutboxMessage } from '@taughtly/contracts';
 import { handleCapture, purgeCaptures } from './capture/handler.js';
 import { handleRuns } from './runs/api.js';
-import { consumeRuns, recoverRuns } from './runs/jobs.js';
+import { consumeRuns, purgeFinishedRuns, recoverRuns } from './runs/jobs.js';
 import { PURGE_SCHEDULE } from './schedules.js';
 
 export { RunStarter } from './runs/api.js';
 export { BrowserSession } from './runs/browser-session.js';
+
+/** One failing part must not stop the other. The next hour tries again. */
+async function purge(env: Env): Promise<void> {
+  const results = await Promise.allSettled([purgeCaptures(env), purgeFinishedRuns(env)]);
+  const errors = results.flatMap((r) => (r.status === 'rejected' ? [r.reason] : []));
+  if (errors.length) throw new AggregateError(errors, `Cleanup failed: ${errors.join('; ')}`);
+}
 
 export default {
   async fetch(request, env) {
@@ -19,5 +26,5 @@ export default {
     return (await handleCapture(request, env)) ?? new Response('Not found', { status: 404 });
   },
   queue: consumeRuns,
-  scheduled: ({ cron }, env) => (cron === PURGE_SCHEDULE ? purgeCaptures(env) : recoverRuns(env)),
+  scheduled: ({ cron }, env) => (cron === PURGE_SCHEDULE ? purge(env) : recoverRuns(env)),
 } satisfies ExportedHandler<Env, OutboxMessage>;

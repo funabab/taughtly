@@ -168,7 +168,7 @@ const sections = [
             </tr>
             <tr>
               <td>Runs, in our cloud service</td>
-              <td>Not deleted automatically yet. Ask us to delete them</td>
+              <td>30 days after they finish</td>
             </tr>
             <tr>
               <td>Technical logs, which can include your IP address and browser version</td>

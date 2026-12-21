@@ -530,6 +530,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: ^5.20261217.1
         version: 5.20261217.1
+      '@taughtly/execution-engine':
+        specifier: workspace:*
+        version: link:../execution-engine
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

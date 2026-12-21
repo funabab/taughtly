@@ -28,6 +28,12 @@ A published skill must run in a cloud browser when Forge asks, once per request,
 
 **Budget.** Three caps, each reserved in D1 before a browser opens: 45 seconds per run, 570 seconds per day, and the provider's own count of time used. When a cap is reached the run fails with `BROWSER_ALLOWANCE_USED` and no browser opens.
 
+**Waiting.** A run that finds no free browser comes back after 20 seconds for each unfinished run ahead of it, at least once a minute. Before, all waiting runs came back at the same moment for one browser.
+
+**Deletion.** Every hour, runs that finished 30 days ago are deleted: the skill, inputs, result, events, messages, browser usage and anything left in the run's `BrowserSession`. This is the limit for execution evidence in [security](../security.md), and the Forge app keeps its own run records as long. Security allows 90 days for metadata; we do not use that. Unfinished runs are never deleted. Neither is a run with an unresolved write, because its record keeps the resource closed. That cannot happen while skills are read-only, and the write record must set a limit for it. If clearing one run fails, that run stays for the next hour and the others are deleted.
+
+**Production.** `env.production` in `apps/worker/wrangler.jsonc` has its own Worker, databases, queues and Durable Objects. It has no development key, so test tokens get `401`.
+
 **Result.** `succeeded` means the record matched the request and every assertion passed. A page that reports no matching record gives a verified `not_found`. Everything else is a typed failure.
 
 ### Contract details settled here
@@ -80,15 +86,28 @@ All 795 recorded calls succeeded. A few status requests went over the 10 ms CPU 
 
 **Local simulator with local Chrome.** The same five suites pass. `allowance` also passes: with the daily cap used up, the run fails with `BROWSER_ALLOWANCE_USED` and no browser opens. This was not repeated on Cloudflare.
 
+**Deletion, waiting and production, added later the same day.** None of these used a cloud browser, and none has run on Cloudflare yet.
+
+| Check | Where | Result |
+|---|---|---|
+| A run is deleted at 30 days and kept a minute before; another tenant's run with the same ID stays; unfinished runs stay; a failed cleanup works on the next try | Unit tests on SQLite | pass |
+| The hourly job deletes two old runs and keeps a recent and an unfinished one | `wrangler dev`, with local D1 and Durable Objects | pass |
+| The same development token gets past the token check with the development settings and gets `401` with the production settings | Unit test and `wrangler dev` | pass |
+| Queue deliveries for 14 runs sent together: 105 before, 49 now, with the same finish time | Model with a virtual clock and the real run state code | pass |
+
 **Not proven.** No call with a real Forge token has been made. The checks above used development tokens, and unit tests cover the Forge token rules with a generated key. Crash recovery is covered by unit tests only so far; the V04 failure tests follow in the next record.
 
 ## Consequences
 
 - The Free plan starts one browser every 20 seconds, so runs that arrive together wait: about 20 seconds for each run ahead.
-- A waiting run retries through the Queue, about 20 deliveries per run in the busiest test. At three operations per delivery, the free 10,000 operations a day would run out after roughly 160 such runs. The retry delay should follow the browser start limit before we allow more traffic.
+- Each retry costs one of the 10,000 free [Queue operations](https://developers.cloudflare.com/queues/platform/pricing/) a day. An earlier version of this record counted three. The busiest test used about 20 deliveries per run; the new waiting rule should at least halve that.
+- If the runs ahead end early, a waiting run can start up to a minute later than it could have.
+- Development and production share the account's 10 browser minutes, browser starts and Queue operations. Development tests can use up what production needs.
+- Forge production and development use the same app ID, so the production Worker accepts real Atlassian tokens from both. Their data stays apart, because each installation is its own tenant.
+- After a run is deleted, its idempotency key can start a new run.
 - The whole account shares 10 browser minutes a day. The owner decides about Workers Paid later ([#17](https://github.com/funabab/taughtly/issues/17)).
 - `actor_account_id` is what our Forge app says. For calls from a Forge function, the token itself does not name the user. Forge must check the user's grant before calling.
 - A token can be replayed until it expires. A replayed start returns the same run because of the idempotency key.
-- Finished runs are not deleted yet. The retention limits in [security](../security.md) still need a cleanup job.
+- Cloudflare's D1 backups can restore deleted runs for up to 7 more days on the Free plan.
 - The development deployment accepts test tokens from one developer key. They only reach `development:` tenants. A production deployment must not set `DEVELOPMENT_JWKS`.
 - If Browser Run becomes unsuitable, another provider implements `SkillPagePort` and a new session owner. The interpreter and the coordinator do not change.

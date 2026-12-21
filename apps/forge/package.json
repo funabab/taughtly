@@ -9,6 +9,8 @@
     "build": "pnpm build:ui && pnpm build:functions",
     "typecheck": "tsc --noEmit",
     "forge": "forge",
+    "deploy:dev": "forge deploy -e development",
+    "deploy:production": "TAUGHTLY_API_URL=https://taughtly-api.cskwasu2019.workers.dev forge deploy -e production",
     "build:ui": "vite build ui",
     "build:functions": "vite build --config vite.backend.config.ts && node --check dist/index.js && node -e \"require('./dist/index.js')\""
   },
