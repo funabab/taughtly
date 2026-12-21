@@ -504,7 +504,10 @@ export default defineUnlistedScript(() => {
   begin().catch(() => stop());
 });
 
-/** The marker in the page: what is happening right now. It never takes clicks. */
+/**
+ * The marker in the page: what is happening right now. It never takes clicks. Its colours are the
+ * values from brand.css, copied because no stylesheet may reach the recorded page.
+ */
 function createBadge() {
   const host = document.createElement('taughtly-recorder');
   const root = host.attachShadow({ mode: 'closed' });
@@ -512,23 +515,33 @@ function createBadge() {
     :host { all: initial; }
     .pill {
       position: fixed; z-index: 2147483647; left: 50%; bottom: 20px; transform: translateX(-50%);
-      display: flex; align-items: center; gap: 9px; box-sizing: border-box;
-      max-width: calc(100vw - 32px); padding: 9px 15px 9px 13px; border-radius: 10px;
-      background: #14213d; color: #fff; pointer-events: none;
-      font: 600 14px/1.3 system-ui, sans-serif;
-      box-shadow: 0 0 0 1px rgb(255 255 255 / .18), 0 6px 20px rgb(20 33 61 / .28);
+      display: flex; align-items: center; gap: 11px; box-sizing: border-box;
+      max-width: calc(100vw - 32px); padding: 10px 17px 10px 15px; border-radius: 21px;
+      background: #111; color: #fff; pointer-events: none;
+      font: 600 14px/1.35 system-ui, sans-serif;
+      box-shadow: 0 0 0 1.5px #fff, 0 6px 20px rgb(0 0 0 / .3);
     }
-    .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #ff6a33; }
-    [data-mode=paused] .dot { border-radius: 2px; background: #a9b4c9; }
-    [data-mode=picking] .dot { border-radius: 3px; background: #ffd23f; }
-    [data-mode=marked] .dot { background: #4cc38a; }
-    [data-mode=problem] .dot { border-radius: 2px; background: #ffd23f; }
+    .sign { position: relative; flex: none; width: 12px; height: 12px; }
+    [data-mode=recording] .sign, [data-mode=recording] .sign::after { border-radius: 50%; background: #fff; }
+    [data-mode=recording] .sign::after {
+      content: ''; position: absolute; inset: 0; animation: ring 2s cubic-bezier(.23, 1, .32, 1) infinite;
+    }
+    [data-mode=paused] .sign { border-radius: 2px; background: #adadad; }
+    [data-mode=picking] .sign { border-radius: 50%; box-shadow: inset 0 0 0 3px #fff; }
+    [data-mode=marked] .sign::after {
+      content: ''; position: absolute; left: 3px; top: -1px; width: 4px; height: 9px;
+      border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
+    }
+    [data-mode=problem] .sign { background: #fff; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+    @keyframes ring { from { opacity: .6 } to { opacity: 0; transform: scale(2.2) } }
+    @media (prefers-reduced-motion: reduce) { [data-mode=recording] .sign::after { animation: none; } }
     .text { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .box {
-      position: fixed; z-index: 2147483646; pointer-events: none; border-radius: 5px;
-      outline: 3px solid #d13c08; outline-offset: 2px; background: rgb(209 60 8 / .1);
+      position: fixed; z-index: 2147483646; pointer-events: none; border-radius: 4px;
+      outline: 3px solid #111; outline-offset: 2px; background: rgb(128 128 128 / .14);
+      box-shadow: 0 0 0 7px #fff;
     }
-  </style><div class="box" hidden></div><div class="pill" role="status"><span class="dot"></span><span class="text"></span></div>`;
+  </style><div class="box" hidden></div><div class="pill" role="status"><span class="sign"></span><span class="text"></span></div>`;
   const pill = root.querySelector<HTMLElement>('.pill');
   const text = root.querySelector<HTMLElement>('.text');
   const box = root.querySelector<HTMLElement>('.box');

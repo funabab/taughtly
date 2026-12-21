@@ -81,9 +81,9 @@ test('pictures', async () => {
     deviceScaleFactor: 1,
     mobile: false,
   });
-  const store = async (name: string) => {
+  const store = async (name: string, theme = 'light') => {
     await panel.send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-color-scheme', value: 'light' }],
+      features: [{ name: 'prefers-color-scheme', value: theme }],
     });
     await page.waitForTimeout(400);
     const pictures = [await page.screenshot({ scale: 'css' }), await panel.screenshot()];
@@ -91,7 +91,7 @@ test('pictures', async () => {
       (data) => `data:image/png;base64,${data.toString('base64')}`,
     );
     await tile.setContent(
-      `<body style="margin:0;display:flex;background:#c9d0dc"><img src="${left}" width="880" height="800"><img src="${right}" width="399" height="800" style="margin-left:1px">`,
+      `<body style="margin:0;display:flex;background:#c8c8c8"><img src="${left}" width="880" height="800"><img src="${right}" width="399" height="800" style="margin-left:1px">`,
     );
     writeFileSync(join(folder, `store-${name}.png`), await tile.screenshot({ scale: 'css' }));
   };
@@ -139,10 +139,15 @@ test('pictures', async () => {
   await panel.waitForText('Nothing marked');
   await shot('4d-refused');
   await panel.click('Cancel marking');
+  await tile.bringToFront();
+  await panel.waitForText('Go to the recorded tab');
+  await shot('4e-other-tab');
+  await page.bringToFront();
   await panel.click('Mark the result');
   await panel.waitForText('Cancel marking');
   await page.locator('#date').hover();
   await store('2-mark');
+  await store('2-mark-dark', 'dark');
   await shot('5-marking');
   await page.locator('#date').click();
   await panel.waitForText('Result marked');

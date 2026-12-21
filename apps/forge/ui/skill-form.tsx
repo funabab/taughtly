@@ -1,5 +1,11 @@
+import {
+  Add01Icon,
+  ArrowDown02Icon,
+  ArrowUp02Icon,
+  Delete02Icon,
+} from '@hugeicons/core-free-icons';
+import { Icon } from '@taughtly/shared-ui';
 import type { RegisteredSkill } from '@taughtly/skill-schema';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { messageOf, registry } from './api.js';
 import { Button, Field, IconButton, Message } from './components.js';
@@ -446,14 +452,14 @@ export function SkillForm({
                   label={`Remove input ${title || index + 1}`}
                   onClick={() => removeItem('inputs', key)}
                 >
-                  <Trash2 aria-hidden="true" size={16} />
+                  <Icon icon={Delete02Icon} size={16} />
                 </IconButton>
               </li>
             ))}
           </ul>
         )}
         <Button disabled={inputs.length >= MAX_FIELDS} onClick={() => addItem('inputs', newInput)}>
-          <Plus aria-hidden="true" size={16} />
+          <Icon icon={Add01Icon} size={16} />
           Add input
         </Button>
       </Section>
@@ -499,7 +505,7 @@ export function SkillForm({
                     disabled={index === 0}
                     onClick={() => moveStep(index, -1)}
                   >
-                    <ArrowUp aria-hidden="true" size={16} />
+                    <Icon icon={ArrowUp02Icon} size={16} />
                   </IconButton>
                   <IconButton
                     className="mt-5"
@@ -507,7 +513,7 @@ export function SkillForm({
                     disabled={index === steps.length - 1}
                     onClick={() => moveStep(index, 1)}
                   >
-                    <ArrowDown aria-hidden="true" size={16} />
+                    <Icon icon={ArrowDown02Icon} size={16} />
                   </IconButton>
                   <IconButton
                     className="mt-5"
@@ -515,7 +521,7 @@ export function SkillForm({
                     disabled={steps.length === 1}
                     onClick={() => removeItem('steps', step.key)}
                   >
-                    <Trash2 aria-hidden="true" size={16} />
+                    <Icon icon={Delete02Icon} size={16} />
                   </IconButton>
                 </div>
                 <StepFields
@@ -532,7 +538,7 @@ export function SkillForm({
           disabled={steps.length >= MAX_STEPS}
           onClick={() => addItem('steps', (key) => newStep(key, 'fill'))}
         >
-          <Plus aria-hidden="true" size={16} />
+          <Icon icon={Add01Icon} size={16} />
           Add step
         </Button>
       </Section>
@@ -585,7 +591,7 @@ export function SkillForm({
                     label={`Remove result ${title || index + 1}`}
                     onClick={() => removeItem('results', key)}
                   >
-                    <Trash2 aria-hidden="true" size={16} />
+                    <Icon icon={Delete02Icon} size={16} />
                   </IconButton>
                 </div>
                 <LocatorFields
@@ -626,7 +632,7 @@ export function SkillForm({
           disabled={results.length >= MAX_FIELDS}
           onClick={() => addItem('results', newResult)}
         >
-          <Plus aria-hidden="true" size={16} />
+          <Icon icon={Add01Icon} size={16} />
           Add result
         </Button>
         <div className="mt-6">

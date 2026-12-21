@@ -1,13 +1,23 @@
+import {
+  Copy01Icon,
+  Cursor02Icon,
+  Delete02Icon,
+  Link01Icon,
+  PauseIcon,
+  PlayIcon,
+  SquareLock02Icon,
+  Target02Icon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import { CAPTURE_LIMITS } from '@taughtly/contracts';
-import { cn } from '@taughtly/shared-ui';
-import { Check, Copy, Crosshair, Pause, Play, Square, Trash2 } from 'lucide-react';
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Badge, Busy, Button, Card, cn, Field, Icon, inputClass, Mark } from '@taughtly/shared-ui';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { apiErrorCode, recorderApi, type StoredConnection } from '../../lib/api';
 import { MARK_PROBLEMS, stepText, toPlainText } from '../../lib/describe';
 import type { Candidate } from '../../lib/messages';
 import { hasResult, mayShowResult, type Recording, toCaptureRecording } from '../../lib/recording';
 import { Connect } from './Connect';
-import { Button, Field, inputClass, Mark, Problem } from './parts';
+import { Footer, Heading, Problem } from './parts';
 import { Steps } from './Steps';
 import { askForSite, command, hostOf, KEYS, saveConnection, useStored } from './state';
 
@@ -28,15 +38,17 @@ export function App() {
   return (
     <div className="flex h-full flex-col">
       {!live && (
-        <header className="flex items-center gap-2.5 border-b border-line px-4 py-2.5">
+        <header className="flex shrink-0 items-center gap-2.5 px-4 pt-3 pb-1">
           <Mark className="size-7 shrink-0" />
-          <h1 className="grow font-bold whitespace-nowrap">Taughtly Recorder</h1>
+          <h1 className="grow font-semibold tracking-[-0.02em] whitespace-nowrap">
+            Taughtly Recorder
+          </h1>
           {!connecting && (
             <Button
-              tone="quiet"
-              className="-mr-2 min-h-8 min-w-0 max-w-44 px-2"
+              className={cn('min-h-8 min-w-0 max-w-44 px-3 text-sm', active && 'rounded-full')}
               onClick={() => setConnecting(true)}
             >
+              {active && <span className="size-2 shrink-0 rounded-full bg-ink" />}
               <span className="truncate">{active ? active.site : 'Connect to Jira'}</span>
             </Button>
           )}
@@ -57,35 +69,58 @@ export function App() {
   );
 }
 
+const NOTED = [
+  {
+    icon: Cursor02Icon,
+    text: 'what you click, type and select, with the names of those buttons and fields',
+  },
+  {
+    icon: Link01Icon,
+    text: 'the address of each page, without search terms or other values in it',
+  },
+  { icon: Target02Icon, text: 'results you mark' },
+];
+
 /** Shown before anything is read. Chrome Web Store policy asks for this inside the product. */
 function Consent() {
   return (
     <main className="flex h-full flex-col">
-      <div className="grow space-y-5 overflow-y-auto px-5 pt-6 pb-5">
-        <Mark className="size-11" />
-        <h1 className="text-2xl leading-tight font-bold text-balance">
-          Show a task once. Get it as written steps.
-        </h1>
-        <p>While you record, Taughtly notes what you do on the one site you choose:</p>
-        <ul className="list-disc space-y-1.5 pl-5">
-          <li>what you click, type and select, with the names of those buttons and fields</li>
-          <li>the address of each page, without search terms or other values in it</li>
-          <li>results you mark</li>
-        </ul>
-        <p>
-          <span className="covered">Passwords</span> and sign-in pages are never recorded. Card
-          numbers, keys, email addresses and phone numbers are covered before a step is saved.
-          Automatic covering can miss things, so check the steps before you share them.
-        </p>
-        <p>
-          Steps stay in this browser until you press Send. Then they go to your team’s Taughtly
-          workspace, where they are used to write a skill and deleted after{' '}
-          {CAPTURE_LIMITS.retentionDays} days.
-        </p>
+      <div className="grow space-y-3 overflow-y-auto px-3 pt-6 pb-5">
+        <div className="px-2 pb-2">
+          <Mark className="size-12" />
+          <h1 className="title mt-5 text-[1.75rem]">Show a task once. Get it as written steps.</h1>
+        </div>
+        <Card className="p-4">
+          <p>While you record, Taughtly notes what you do on the one site you choose:</p>
+          <ul className="mt-3.5 space-y-3">
+            {NOTED.map(({ icon, text }) => (
+              <li key={text} className="flex gap-3">
+                <Icon icon={icon} className="mt-0.5 text-ink-soft" />
+                {text}
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card className="flex gap-3 p-4">
+          <Icon icon={SquareLock02Icon} className="mt-0.5 text-ink-soft" />
+          <div className="space-y-3">
+            <p>
+              <span className="covered">Passwords</span> and sign-in pages are never recorded. Card
+              numbers, keys, email addresses and phone numbers are covered before a step is saved.
+              Automatic covering can miss things, so check the steps before you share them.
+            </p>
+            <p>
+              Steps stay in this browser until you press Send. Then they go to your team’s Taughtly
+              workspace, where they are used to write a skill and deleted after{' '}
+              {CAPTURE_LIMITS.retentionDays} days.
+            </p>
+          </div>
+        </Card>
       </div>
       <Footer>
         <Button
-          tone="ink"
+          tone="accent"
+          size="lg"
           className="w-full"
           onClick={() => browser.storage.local.set({ [KEYS.consent]: new Date().toISOString() })}
         >
@@ -94,10 +129,6 @@ function Consent() {
       </Footer>
     </main>
   );
-}
-
-function Footer({ children }: { children: ReactNode }) {
-  return <footer className="shrink-0 border-t border-line bg-paper p-4">{children}</footer>;
 }
 
 const CANDIDATE_HELP: Record<NonNullable<Candidate['problem']>, { title: string; help: string }> = {
@@ -119,36 +150,54 @@ const CANDIDATE_HELP: Record<NonNullable<Candidate['problem']>, { title: string;
   },
 };
 
+/** Empty space, drawn as such: nothing is recorded yet. */
+function Nothing() {
+  return <div className="dotted -mx-5 mt-8 -mb-5 grow mask-[linear-gradient(transparent,black)]" />;
+}
+
 function Ready({ candidate }: { candidate: Candidate | null }) {
   const [problem, setProblem] = useState<string | null>(null);
   const blocked = CANDIDATE_HELP[candidate?.problem ?? 'needs-click'];
   if (!candidate?.origin || candidate.problem) {
     return (
-      <main className="grow px-5 pt-8">
-        <h2 className="text-2xl leading-tight font-bold">{blocked.title}</h2>
-        <p className="mt-3">{blocked.help}</p>
+      <main className="flex grow flex-col overflow-y-auto px-5 pt-8 pb-5">
+        <Heading title={blocked.title}>
+          <p>{blocked.help}</p>
+        </Heading>
+        <Nothing />
       </main>
     );
   }
   const { origin, tabId } = candidate;
   return (
     <>
-      <main className="grow space-y-4 overflow-y-auto px-5 pt-8 pb-5">
-        <h2 className="text-2xl leading-tight font-bold">
-          Record on <span className="wrap-anywhere">{hostOf(origin)}</span>
-        </h2>
-        <p>Do the task as you normally would. Your steps appear here as you go.</p>
-        <p className="text-ink-soft">
-          Only this tab is recorded, and only on this site. Chrome may ask you to allow it. Access
-          ends when you stop.
-        </p>
-        {problem && <Problem>{problem}</Problem>}
-        <p className="text-ink-soft">Version {browser.runtime.getManifest().version}</p>
+      <main className="flex grow flex-col overflow-y-auto px-5 pt-8 pb-5">
+        <Heading
+          title={
+            <>
+              Record on <span className="wrap-anywhere">{hostOf(origin)}</span>
+            </>
+          }
+        >
+          <p>Do the task as you normally would. Your steps appear here as you go.</p>
+          <p>
+            Only this tab is recorded, and only on this site. Chrome may ask you to allow it. Access
+            ends when you stop.
+          </p>
+          <p className="font-mono text-xs">Version {browser.runtime.getManifest().version}</p>
+        </Heading>
+        {problem && (
+          <div className="mt-5">
+            <Problem>{problem}</Problem>
+          </div>
+        )}
+        <Nothing />
       </main>
       <Footer>
         <Button
-          tone="signal"
-          className="min-h-12 w-full text-lg"
+          tone="accent"
+          size="lg"
+          className="w-full"
           onClick={async () => {
             setProblem(null);
             if (!(await askForSite(origin))) {
@@ -158,7 +207,7 @@ function Ready({ candidate }: { candidate: Candidate | null }) {
             }
           }}
         >
-          <span className="size-3 rounded-full bg-white" />
+          <span className="size-3 rounded-full bg-current" />
           Start recording
         </Button>
       </Footer>
@@ -226,6 +275,7 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
   const list = useRef<HTMLElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const count = recording.events.length;
+  const steps = recording.events.filter((event) => event.type !== 'gap').length;
 
   // The heading grows and shrinks with its text, which changes how many steps fit.
   useLayoutEffect(() => {
@@ -252,27 +302,41 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
     <>
       <header
         className={cn(
-          'shrink-0 px-5 py-4',
-          capturing ? 'bg-signal text-white' : 'hatched border-b border-line',
+          'mx-2 mt-2 shrink-0 rounded-card',
+          capturing
+            ? 'bg-record px-5 py-4 text-on-record'
+            : 'border-2 border-dashed border-line-strong bg-surface px-4.5 py-3.5',
         )}
       >
+        {/* The count sits outside the status, so it is not read out after every step. */}
+        {steps > 0 && (
+          <Badge
+            className={cn(
+              'float-right ml-3',
+              capturing && 'border-on-record/45 bg-transparent text-on-record',
+            )}
+          >
+            {steps} {steps === 1 ? 'step' : 'steps'}
+          </Badge>
+        )}
         <div role="status">
-          <h1 className="flex items-center gap-2.5 text-xl leading-tight font-bold">
+          <h1 className="flex items-center gap-2.5 text-xl leading-tight font-semibold tracking-[-0.02em]">
             <span
               className={cn(
-                'size-3 shrink-0',
-                capturing ? 'rounded-full bg-white' : 'rounded-xs bg-ink-soft',
+                'relative size-3 shrink-0',
+                capturing ? 'record-dot' : 'rounded-[2px] bg-ink-soft',
               )}
             />
             {title}
           </h1>
-          <p className="wrap-anywhere mt-1">{help}</p>
+          <p className={cn('wrap-anywhere mt-1 pl-5.5', !capturing && 'text-ink-soft')}>{help}</p>
         </div>
         {recording.hold === 'other-site' && (
           <div className="mt-3">
             {newSite ? (
               <Button
-                tone="ink"
+                tone="accent"
+                className="wrap-anywhere py-2"
                 onClick={async () => {
                   if (await askForSite(newSite)) {
                     await command({ kind: 'panel:approve', tabId: recording.tabId });
@@ -287,24 +351,23 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
           </div>
         )}
       </header>
-      <main ref={list} className="relative grow overflow-y-auto px-3 pt-3">
-        {count === 0 ? (
-          <p className="px-2 pt-2 text-ink-soft">Your steps will appear here.</p>
-        ) : (
-          <Steps events={recording.events} />
-        )}
+      <main ref={list} className="relative grow overflow-y-auto px-1.5">
+        <Steps events={recording.events} end={capturing ? 'live' : 'stopped'} />
+        {count === 0 && <p className="-mt-6 pl-11 text-ink-soft">Your steps will appear here.</p>}
         <div ref={end} />
       </main>
       <Footer>
         {elsewhere && (
-          <div
-            role="alert"
-            className="mb-3 space-y-2.5 border-l-4 border-signal bg-wash px-3 py-2.5"
-          >
-            <p>This is not the tab being recorded, so nothing you do here counts.</p>
-            <Button onClick={() => command({ kind: 'panel:show-tab' })}>
-              Go to the recorded tab
-            </Button>
+          <div className="mb-3">
+            <Problem
+              action={
+                <Button onClick={() => command({ kind: 'panel:show-tab' })}>
+                  Go to the recorded tab
+                </Button>
+              }
+            >
+              This is not the tab being recorded, so nothing you do here counts.
+            </Problem>
           </div>
         )}
         <MarkNews recording={recording} />
@@ -314,13 +377,14 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
           </p>
         )}
         <Button
-          tone={askForMark ? 'ink' : 'plain'}
-          className={cn('mb-2 w-full', askForMark && 'min-h-12 text-lg')}
+          tone={askForMark ? 'accent' : 'plain'}
+          size={askForMark ? 'lg' : 'md'}
+          className="mb-2 w-full"
           disabled={!capturing}
           aria-pressed={recording.picking}
           onClick={() => command({ kind: 'panel:pick', on: !recording.picking })}
         >
-          <Crosshair size={18} aria-hidden="true" />
+          <Icon icon={Target02Icon} />
           {recording.picking
             ? 'Cancel marking'
             : marked
@@ -329,7 +393,8 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
         </Button>
         {recording.picking && (
           <Button
-            tone="ink"
+            tone="accent"
+            size="lg"
             className="mb-2 w-full"
             onClick={() => command({ kind: 'panel:mark-highlighted' })}
           >
@@ -339,18 +404,18 @@ function Live({ recording, candidate }: { recording: Recording; candidate: Candi
         <div className="grid grid-cols-2 gap-2">
           {recording.status === 'paused' ? (
             <Button onClick={() => command({ kind: 'panel:resume' })}>
-              <Play size={18} aria-hidden="true" /> Resume
+              <Icon icon={PlayIcon} /> Resume
             </Button>
           ) : (
             <Button onClick={() => command({ kind: 'panel:pause' })}>
-              <Pause size={18} aria-hidden="true" /> Pause
+              <Icon icon={PauseIcon} /> Pause
             </Button>
           )}
           <Button
-            tone={askForMark ? 'plain' : 'ink'}
+            tone={askForMark || !marked ? 'plain' : 'accent'}
             onClick={() => command({ kind: 'panel:stop' })}
           >
-            <Square size={15} fill="currentColor" aria-hidden="true" /> Stop
+            <span className="size-3 rounded-[2px] bg-current" /> Stop
           </Button>
         </div>
       </Footer>
@@ -372,8 +437,10 @@ function MarkNews({ recording }: { recording: Recording }) {
   const event = recording.events.find(({ id }) => id === mark.id);
   if (event?.type !== 'result' || event.value.state !== 'text') return null;
   return (
-    <div role="status" className="mb-3 flex gap-2.5 bg-wash px-3 py-2.5">
-      <Check size={20} strokeWidth={2.75} aria-hidden="true" className="mt-0.5 shrink-0" />
+    <div role="status" className="mb-3 flex gap-2.5 rounded-control bg-wash px-3 py-2.5">
+      <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
+        <Icon icon={Tick02Icon} size={14} />
+      </span>
       <p className="wrap-anywhere line-clamp-3">
         Result marked: {stepText(event).object} <strong>{event.value.text}</strong>
       </p>
@@ -443,12 +510,19 @@ function Review({
   if (steps === 0) {
     return (
       <>
-        <main className="grow px-5 pt-8">
-          <h2 className="text-2xl leading-tight font-bold">No steps to keep</h2>
-          <p className="mt-3">Nothing was recorded, or every step was deleted.</p>
+        <main className="flex grow flex-col px-5 pt-8 pb-5">
+          <Heading title="No steps to keep">
+            <p>Nothing was recorded, or every step was deleted.</p>
+          </Heading>
+          <Nothing />
         </main>
         <Footer>
-          <Button tone="ink" className="w-full" onClick={() => command({ kind: 'panel:discard' })}>
+          <Button
+            tone="accent"
+            size="lg"
+            className="w-full"
+            onClick={() => command({ kind: 'panel:discard' })}
+          >
             Start again
           </Button>
         </Footer>
@@ -458,12 +532,11 @@ function Review({
 
   return (
     <>
-      <main className="grow space-y-5 overflow-y-auto px-5 pt-5 pb-5">
-        <div>
-          <h2 className="text-2xl leading-tight font-bold">Check your steps</h2>
-          <p className="mt-1.5">
-            Only you can see them so far. Hide or delete anything you don’t want to share.
-          </p>
+      <main className="grow space-y-3 overflow-y-auto px-3 pt-4 pb-5">
+        <div className="px-2 pb-1.5">
+          <Heading title="Check your steps">
+            <p>Only you can see them so far. Hide or delete anything you don’t want to share.</p>
+          </Heading>
         </div>
         {recording.stoppedBy === 'limit' && (
           <Problem>
@@ -479,35 +552,37 @@ function Review({
             onLeave={() => command({ kind: 'panel:describe', title, goal })}
           />
         )}
-        <Field label="Task name" error={titleError}>
-          <input
-            ref={titleInput}
-            value={title}
-            maxLength={CAPTURE_LIMITS.title}
-            placeholder="Look up an order"
-            aria-invalid={titleError !== null}
-            className={inputClass}
-            onChange={(event) => {
-              setTitle(event.target.value);
-              setTitleError(null);
-            }}
-            onBlur={() => command({ kind: 'panel:describe', title })}
-          />
-        </Field>
-        <Field label="What should come out of it?" hint="Optional">
-          <textarea
-            rows={2}
-            value={goal}
-            maxLength={CAPTURE_LIMITS.goal}
-            placeholder="The delivery date for any order number"
-            className={inputClass}
-            onChange={(event) => setGoal(event.target.value)}
-            onBlur={() => command({ kind: 'panel:describe', goal })}
-          />
-        </Field>
-        <section aria-label="Recorded steps" className="-mx-2">
-          <Steps events={recording.events} editable />
-        </section>
+        <Card className="space-y-4 p-4">
+          <Field label="Task name" error={titleError}>
+            <input
+              ref={titleInput}
+              value={title}
+              maxLength={CAPTURE_LIMITS.title}
+              placeholder="Look up an order"
+              aria-invalid={titleError !== null}
+              className={inputClass}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                setTitleError(null);
+              }}
+              onBlur={() => command({ kind: 'panel:describe', title })}
+            />
+          </Field>
+          <Field label="What should come out of it?" hint="Optional">
+            <textarea
+              rows={2}
+              value={goal}
+              maxLength={CAPTURE_LIMITS.goal}
+              placeholder="The delivery date for any order number"
+              className={inputClass}
+              onChange={(event) => setGoal(event.target.value)}
+              onBlur={() => command({ kind: 'panel:describe', goal })}
+            />
+          </Field>
+        </Card>
+        <Card role="group" aria-label="Recorded steps" className="px-1.5">
+          <Steps events={recording.events} end="stopped" editable />
+        </Card>
         <Discard />
       </main>
       <Footer>
@@ -520,7 +595,7 @@ function Review({
           <div
             role="alertdialog"
             aria-label="Send without a result"
-            className="mb-3 space-y-2.5 bg-wash p-4"
+            className="mb-3 space-y-3 rounded-card border border-line-strong bg-surface p-4"
           >
             <p>
               Send without a result? This recording can’t become a skill, because nothing says what
@@ -545,19 +620,16 @@ function Review({
               setTimeout(() => setCopied(false), 2000);
             }}
           >
-            {copied ? (
-              <Check size={18} aria-hidden="true" />
-            ) : (
-              <Copy size={18} aria-hidden="true" />
-            )}
+            <Icon icon={copied ? Tick02Icon : Copy01Icon} />
             <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
           </Button>
           <Button
-            tone={marked ? 'ink' : 'plain'}
+            tone={marked ? 'accent' : 'plain'}
             className="grow px-3"
             disabled={busy || (confirming && !marked)}
             onClick={() => send()}
           >
+            {busy && <Busy />}
             {busy ? 'Sending…' : connection ? 'Send to Taughtly' : 'Connect to send'}
           </Button>
         </div>
@@ -574,12 +646,12 @@ function NoResult({ recording, onLeave }: { recording: Recording; onLeave: () =>
   return (
     <section
       aria-labelledby="no-result"
-      className="space-y-2.5 border-l-4 border-signal bg-wash p-4"
+      className="rounded-card border-2 border-dashed border-accent bg-surface p-4"
     >
-      <h3 id="no-result" className="text-lg leading-tight font-bold">
+      <h3 id="no-result" className="text-lg leading-tight font-semibold tracking-[-0.02em]">
         No result marked
       </h3>
-      <p>
+      <p className="mt-1.5">
         These steps can’t become a skill yet, because nothing says what the answer is.{' '}
         {closed
           ? 'The tab is closed, so to mark it you need to record the task again. You can still copy the steps.'
@@ -587,7 +659,8 @@ function NoResult({ recording, onLeave }: { recording: Recording; onLeave: () =>
       </p>
       {!closed && (
         <Button
-          tone="ink"
+          tone="accent"
+          className="mt-3.5"
           onClick={async () => {
             setRefused(false);
             onLeave();
@@ -595,13 +668,20 @@ function NoResult({ recording, onLeave }: { recording: Recording; onLeave: () =>
             else setRefused(true);
           }}
         >
-          <Crosshair size={18} aria-hidden="true" /> Mark the result
+          <Icon icon={Target02Icon} /> Mark the result
         </Button>
       )}
       {refused ? (
-        <p role="alert">Marking needs your permission for the site again.</p>
+        <p role="alert" className="mt-2.5">
+          Marking needs your permission for the site again.
+        </p>
       ) : (
-        problem && !closed && <p role="alert">{MARK_PROBLEMS[problem]}</p>
+        problem &&
+        !closed && (
+          <p role="alert" className="mt-2.5">
+            {MARK_PROBLEMS[problem]}
+          </p>
+        )
       )}
     </section>
   );
@@ -611,17 +691,21 @@ function Discard() {
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <Button tone="quiet" className="-ml-4" onClick={() => setAsking(true)}>
-        <Trash2 size={18} aria-hidden="true" />
+      <Button tone="quiet" onClick={() => setAsking(true)}>
+        <Icon icon={Delete02Icon} />
         Discard recording
       </Button>
     );
   }
   return (
-    <div role="alertdialog" aria-label="Discard recording" className="space-y-2.5 bg-wash p-4">
+    <div
+      role="alertdialog"
+      aria-label="Discard recording"
+      className="space-y-3 rounded-card border border-line-strong bg-surface p-4"
+    >
       <p>Discard all steps? They can’t be recovered.</p>
       <div className="flex gap-2">
-        <Button tone="signal" onClick={() => command({ kind: 'panel:discard' })}>
+        <Button tone="danger" onClick={() => command({ kind: 'panel:discard' })}>
           Discard
         </Button>
         <Button autoFocus onClick={() => setAsking(false)}>
@@ -645,14 +729,19 @@ function Sent({
   const until = new Date(summary.expiresAt).toLocaleDateString(undefined, { dateStyle: 'long' });
   return (
     <>
-      <main className="grow space-y-4 px-5 pt-8">
-        <h2 className="text-2xl leading-tight font-bold" role="status">
+      <main className="grow overflow-y-auto px-3 pt-8 pb-5">
+        <span className="mx-2 inline-flex size-10 items-center justify-center rounded-control bg-accent text-on-accent">
+          <Icon icon={state === 'deleted' ? Delete02Icon : Tick02Icon} size={22} />
+        </span>
+        <h2 className="title mx-2 mt-4 text-[1.625rem]" role="status">
           {state === 'deleted' ? 'Deleted from Taughtly' : 'Sent to Taughtly'}
         </h2>
         {state === 'deleted' ? (
-          <p>“{summary.title}” is gone from your workspace.</p>
+          <p className="wrap-anywhere mx-2 mt-2.5 text-ink-soft">
+            “{summary.title}” is gone from your workspace.
+          </p>
         ) : (
-          <>
+          <Card className="mt-5 space-y-3 p-4">
             <p className="wrap-anywhere">
               <strong>{summary.title}</strong> is in your workspace. The copy in this browser has
               been removed.
@@ -677,15 +766,20 @@ function Sent({
                   }
                 }}
               >
-                <Trash2 size={18} aria-hidden="true" />
+                <Icon icon={Delete02Icon} />
                 {state === 'deleting' ? 'Deleting…' : 'Delete it now'}
               </Button>
             )}
-          </>
+          </Card>
         )}
       </main>
       <Footer>
-        <Button tone="ink" className="w-full" onClick={() => command({ kind: 'panel:discard' })}>
+        <Button
+          tone="accent"
+          size="lg"
+          className="w-full"
+          onClick={() => command({ kind: 'panel:discard' })}
+        >
           Record another task
         </Button>
       </Footer>

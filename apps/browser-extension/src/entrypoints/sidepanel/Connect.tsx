@@ -1,7 +1,8 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft02Icon } from '@hugeicons/core-free-icons';
+import { Busy, Button, Card, Field, Icon, IconButton, inputClass } from '@taughtly/shared-ui';
 import { useState } from 'react';
 import { apiErrorCode, deviceName, recorderApi, type StoredConnection } from '../../lib/api';
-import { Button, Field, IconButton, inputClass, Problem } from './parts';
+import { Problem } from './parts';
 import { saveConnection } from './state';
 
 const PAIR_ERRORS: Record<string, string> = {
@@ -18,14 +19,16 @@ export function Connect({
   onBack: () => void;
 }) {
   return (
-    <section className="grow overflow-y-auto px-4 pb-6">
-      <div className="-ml-1.5 flex items-center gap-1 py-3">
+    <section className="grow overflow-y-auto px-3 pb-6">
+      <div className="flex items-center gap-1 px-1 py-3">
         <IconButton label="Back" onClick={onBack}>
-          <ArrowLeft size={18} aria-hidden="true" />
+          <Icon icon={ArrowLeft02Icon} />
         </IconButton>
-        <h2 className="text-lg font-bold">Jira connection</h2>
+        <h2 className="text-lg font-semibold tracking-[-0.02em]">Jira connection</h2>
       </div>
-      {connection ? <Connected connection={connection} /> : <PairForm onPaired={onBack} />}
+      <Card className="p-4">
+        {connection ? <Connected connection={connection} /> : <PairForm onPaired={onBack} />}
+      </Card>
     </section>
   );
 }
@@ -66,10 +69,11 @@ function PairForm({ onPaired }: { onPaired: () => void }) {
           autoCapitalize="characters"
           spellCheck={false}
           placeholder="K7QM-4XRP"
-          className={`${inputClass} py-3 text-2xl font-bold tracking-[0.12em] uppercase placeholder:font-normal`}
+          className={`${inputClass} py-3 text-center font-mono text-2xl font-medium tracking-[0.1em] uppercase placeholder:font-normal`}
         />
       </Field>
-      <Button type="submit" tone="ink" className="w-full" disabled={busy}>
+      <Button type="submit" tone="accent" size="lg" className="w-full" disabled={busy}>
+        {busy && <Busy />}
         {busy ? 'Connecting…' : 'Connect'}
       </Button>
       <p className="text-ink-soft">

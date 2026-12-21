@@ -6,6 +6,7 @@ These documents are PRD v2.0 split by topic. The product was renamed from SkillF
 |---|---|---|
 | [prd.md](prd.md) | 1, 2, 3 | Vision, users, positioning, goals, non-goals and release scope (P0/P1/P2). |
 | [design.md](design.md) | 4 | Onboarding, product surfaces, primary journeys, accessibility and localization. |
+| [style-guide.md](style-guide.md) | none | Colours, type, components, icons and motion for the recorder and the web pages. |
 | [governance.md](governance.md) | 5 | Roles and grants, credential lifecycle, risk levels, approvals, authorization precedence. |
 | [requirements.md](requirements.md) | 6 | Implementation checklist: SF-01 to SF-62 with priorities and acceptance criteria. |
 | [skill-spec.md](skill-spec.md) | 7 | Canonical contract, supported operations, capture and learning pipeline, composition, packaging. |

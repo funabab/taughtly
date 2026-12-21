@@ -19,13 +19,13 @@ export const SECRETS = {
 const layout = (title: string, body: string) => `<!doctype html><html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title>
 <style>
-  body { margin: 0; font: 16px/1.5 system-ui; color: #1d2733; background: #f6f8fa }
-  header { background: #0f4c4a; color: #fff; padding: 14px 32px; font-weight: 600 }
-  header a { color: #fff; margin-left: 20px; font-weight: 400 }
+  body { margin: 0; font: 16px/1.5 system-ui; color: #222; background: #fafafa }
+  header { background: #e4e4e4; color: #222; padding: 14px 32px; font-weight: 600 }
+  header a { color: #222; margin-left: 20px; font-weight: 400 }
   main { max-width: 640px; margin: 36px auto; background: #fff; padding: 28px 32px; border-radius: 8px }
   label { display: block; margin: 14px 0 4px } input[type=text], input[type=password], select { font: inherit; padding: 8px; width: 100%; box-sizing: border-box }
   button { font: inherit; padding: 9px 18px; margin-top: 18px } table { width: 100%; border-collapse: collapse }
-  th, td { text-align: left; padding: 10px 0; border-bottom: 1px solid #dde3ea }
+  th, td { text-align: left; padding: 10px 0; border-bottom: 1px solid #e2e2e2 }
 </style>
 <header>Harbour Supply (sample shop)<a href="/orders">Orders</a><a href="/account">Account</a></header>
 <main>${body}</main>

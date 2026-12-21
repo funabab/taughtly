@@ -1,9 +1,8 @@
+import { Delete02Icon, PencilEdit02Icon, ViewOffSlashIcon } from '@hugeicons/core-free-icons';
 import type { CapturedValue, CaptureEvent } from '@taughtly/contracts';
-import { cn } from '@taughtly/shared-ui';
-import { EyeOff, Pencil, Trash2 } from 'lucide-react';
+import { Button, cn, Field, Icon, IconButton, inputClass, TrailDot } from '@taughtly/shared-ui';
 import { useState } from 'react';
 import { HIDDEN_LABEL, stepText } from '../../lib/describe';
-import { Button, Field, IconButton, inputClass } from './parts';
 import { command, hostOf } from './state';
 
 function Value({ value }: { value: CapturedValue }) {
@@ -30,27 +29,41 @@ function Value({ value }: { value: CapturedValue }) {
   );
 }
 
-export function Steps({ events, editable }: { events: CaptureEvent[]; editable?: boolean }) {
+/** The steps as points on a trail, which ends in the state of the recording. */
+export function Steps({
+  events,
+  end,
+  editable,
+}: {
+  events: CaptureEvent[];
+  end: 'live' | 'stopped';
+  editable?: boolean;
+}) {
   let number = 0;
   let origin = '';
   return (
-    <ol className="space-y-1">
-      {events.map((event) => {
-        const newSite = event.page.origin !== origin;
-        origin = event.page.origin;
-        if (event.type !== 'gap') number++;
-        return (
-          <li key={event.id} className="step-in">
-            {newSite && (
-              <p className="wrap-anywhere pt-3 pb-1 font-semibold text-ink-soft first:pt-0">
-                On {hostOf(event.page.origin)}
-              </p>
-            )}
-            <Step event={event} number={number} editable={editable ?? false} />
-          </li>
-        );
-      })}
-    </ol>
+    <div className="[--trail-x:1.75rem]">
+      <ol>
+        {events.map((event) => {
+          const newSite = event.page.origin !== origin;
+          origin = event.page.origin;
+          if (event.type !== 'gap') number++;
+          return (
+            <li key={event.id} className="step-in">
+              {newSite && (
+                <p className="trail wrap-anywhere pt-3 pr-3 pb-1.5 pl-11 font-mono text-[0.8125rem] text-ink-soft">
+                  On {hostOf(event.page.origin)}
+                </p>
+              )}
+              <Step event={event} number={number} editable={editable ?? false} />
+            </li>
+          );
+        })}
+      </ol>
+      <div className="trail mb-5 h-4">
+        <TrailDot kind={end} className="top-full" />
+      </div>
+    </div>
   );
 }
 
@@ -70,14 +83,14 @@ function Step({
 
   if (event.type === 'gap') {
     return (
-      <div className="hatched flex min-h-9 items-center gap-2 rounded-md py-1 pr-1 pl-10">
+      <div className="trail trail-broken flex min-h-10 items-center gap-2 py-1 pr-1 pl-11 text-ink-soft">
         <p className="grow">{verb}</p>
         {editable && (
           <IconButton
             label={`Delete: ${verb}`}
             onClick={() => command({ kind: 'panel:delete-event', id: event.id })}
           >
-            <Trash2 size={16} aria-hidden="true" />
+            <Icon icon={Delete02Icon} size={16} />
           </IconButton>
         )}
       </div>
@@ -85,51 +98,75 @@ function Step({
   }
 
   return (
-    <div className={cn('rounded-md py-2 pr-1', isResult && 'bg-wash ring-2 ring-ink ring-inset')}>
-      <div className="flex items-start">
-        <span className="w-10 shrink-0 pr-2 pl-1 text-right text-ink-soft tabular-nums">
-          {number}
-        </span>
-        <div className="min-w-0 grow">
-          <p className="wrap-anywhere">
-            {verb} {object && <bdi className="font-bold">{object}</bdi>}
-            {detail && <span className="text-ink-soft"> {detail}</span>}
-          </p>
-          {'value' in event && (
-            <p className={cn('mt-0.5', isResult && 'text-lg font-bold')}>
-              <Value value={event.value} />
+    <div className={cn('trail pl-11', isResult ? 'py-1.5 pr-1.5' : 'py-2 pr-1')}>
+      <span
+        className={cn(
+          'absolute left-0 w-5 text-right font-mono text-[0.6875rem] leading-5.5 text-ink-soft tabular-nums',
+          isResult ? 'top-4' : 'top-2',
+        )}
+      >
+        {number}
+      </span>
+      {isResult && (
+        <span
+          className="absolute top-6.5 left-(--trail-x) h-0.5 w-4 bg-accent"
+          aria-hidden="true"
+        />
+      )}
+      <TrailDot
+        kind={isResult ? 'main' : 'step'}
+        className={isResult ? 'top-[1.6875rem]' : 'top-4.75'}
+      />
+      {/* The answer stands out by its heavy frame, which hangs on the trail. */}
+      <div
+        className={cn(
+          isResult && 'rounded-control border-2 border-accent bg-surface py-2 pr-1 pl-3',
+        )}
+      >
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 grow">
+            <p className="wrap-anywhere">
+              {verb} {object && <bdi className="font-semibold">{object}</bdi>}
+              {detail && <span className="text-ink-soft"> {detail}</span>}
             </p>
-          )}
-          {event.note && !editing && (
-            <p className="wrap-anywhere mt-1 border-l-2 border-line-strong pl-2">{event.note}</p>
+            {'value' in event && (
+              <p className={cn('mt-0.5', isResult && 'text-lg font-bold tracking-[-0.01em]')}>
+                <Value value={event.value} />
+              </p>
+            )}
+            {event.note && !editing && (
+              <p className="wrap-anywhere mt-1.5 rounded-chip bg-wash px-2 py-1 text-ink-soft">
+                {event.note}
+              </p>
+            )}
+          </div>
+          {editable && !editing && (
+            <div className="-my-1 flex shrink-0">
+              {'value' in event && event.value.state === 'text' && (
+                <IconButton
+                  label={`Hide the value in ${name}`}
+                  onClick={() => command({ kind: 'panel:hide-value', id: event.id })}
+                >
+                  <Icon icon={ViewOffSlashIcon} size={16} />
+                </IconButton>
+              )}
+              <IconButton
+                label={`${isResult ? 'Name or note' : 'Note on'} ${name}`}
+                onClick={() => setEditing(true)}
+              >
+                <Icon icon={PencilEdit02Icon} size={16} />
+              </IconButton>
+              <IconButton
+                label={`Delete ${name}`}
+                onClick={() => command({ kind: 'panel:delete-event', id: event.id })}
+              >
+                <Icon icon={Delete02Icon} size={16} />
+              </IconButton>
+            </div>
           )}
         </div>
-        {editable && !editing && (
-          <div className="flex shrink-0">
-            {'value' in event && event.value.state === 'text' && (
-              <IconButton
-                label={`Hide the value in ${name}`}
-                onClick={() => command({ kind: 'panel:hide-value', id: event.id })}
-              >
-                <EyeOff size={16} aria-hidden="true" />
-              </IconButton>
-            )}
-            <IconButton
-              label={`${isResult ? 'Name or note' : 'Note on'} ${name}`}
-              onClick={() => setEditing(true)}
-            >
-              <Pencil size={16} aria-hidden="true" />
-            </IconButton>
-            <IconButton
-              label={`Delete ${name}`}
-              onClick={() => command({ kind: 'panel:delete-event', id: event.id })}
-            >
-              <Trash2 size={16} aria-hidden="true" />
-            </IconButton>
-          </div>
-        )}
+        {editing && <StepForm event={event} onDone={() => setEditing(false)} />}
       </div>
-      {editing && <StepForm event={event} onDone={() => setEditing(false)} />}
     </div>
   );
 }
@@ -138,7 +175,7 @@ function StepForm({ event, onDone }: { event: CaptureEvent; onDone: () => void }
   const isResult = event.type === 'result';
   return (
     <form
-      className="mt-2 space-y-3 pr-2 pl-10"
+      className="mt-3 space-y-3 pr-2 pb-1"
       onSubmit={async (submit) => {
         submit.preventDefault();
         const data = new FormData(submit.currentTarget);
@@ -177,7 +214,7 @@ function StepForm({ event, onDone }: { event: CaptureEvent; onDone: () => void }
         />
       </Field>
       <div className="flex gap-2">
-        <Button type="submit" tone="ink">
+        <Button type="submit" tone="accent">
           Save
         </Button>
         <Button tone="quiet" onClick={onDone}>

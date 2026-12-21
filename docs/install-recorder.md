@@ -6,7 +6,7 @@ You need Google Chrome 116 or later on a computer. It takes about three minutes.
 
 ## Install
 
-1. Download `taughtly-recorder-0.1.0-chrome.zip` from the link you were given.
+1. Download `taughtly-recorder-0.2.0-chrome.zip` from the link you were given.
 2. Unzip it. On a Mac, double-click it. On Windows, right-click it and choose **Extract All**.
 3. Put the unzipped folder somewhere it can stay, such as Documents. Chrome runs the extension from that folder, so moving or deleting it breaks the extension.
 4. In Chrome, type `chrome://extensions` in the address bar and press Enter.

@@ -1,7 +1,8 @@
 import { rovo } from '@forge/bridge';
+import { Add01Icon } from '@hugeicons/core-free-icons';
 import type { AgentCall } from '@taughtly/contracts';
+import { Icon } from '@taughtly/shared-ui';
 import type { RegisteredSkill } from '@taughtly/skill-schema';
-import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { messageOf, registry } from './api.js';
 import { Button, ConfirmDialog, Message } from './components.js';
@@ -154,7 +155,7 @@ export function App() {
           <Button onClick={() => setView('recorder')}>Connect recorder</Button>
           {library && !isEmpty && (
             <Button appearance="primary" onClick={openForm}>
-              <Plus aria-hidden="true" size={16} />
+              <Icon icon={Add01Icon} size={16} />
               Create skill
             </Button>
           )}

@@ -4,7 +4,8 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react'],
-  vite: () => ({ plugins: [tailwindcss()] }),
+  // The notices that bundled libraries ask for. The fonts are in public/font-licenses.txt.
+  vite: () => ({ plugins: [tailwindcss()], build: { license: { fileName: 'licenses.md' } } }),
   zip: { artifactTemplate: 'taughtly-recorder-{{version}}-{{browser}}.zip' },
   manifest: ({ mode }) => ({
     name: 'Taughtly Recorder',
