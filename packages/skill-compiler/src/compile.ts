@@ -32,6 +32,8 @@ export type CompilerQuestionKind =
   | 'confirm_constant'
   | 'confirm_locator'
   | 'confirm_effect'
+  | 'possible_write'
+  | 'confirm_verification'
   | 'multiple_samples'
   | 'name_collision'
   | 'origin_unusable'
@@ -124,6 +126,8 @@ interface OutputEntry {
   locator: SkillLocator;
   title: string;
   type: ScalarType;
+  /** Recorded sample text. Held for verification tying only; never copied into the contract. */
+  sample: string;
   eventId: string;
 }
 
@@ -244,7 +248,11 @@ function resolveLocator(target: CaptureTarget): ResolvedLocator | null {
 const INTEGER_TEXT = /^-?(?:0|[1-9]\d*)$/;
 const DECIMAL_TEXT = /^-?(?:\d+\.\d*|\.\d+)$/;
 
-/** Propose a field type from the recorded sample and the control kind. Marked as an inference. */
+/**
+ * Propose an input type. Numbers are inferred only for numeric controls: digits typed into a text
+ * box are usually an identifier, and the next one may not be numeric at all. Outputs are page
+ * text and are always typed string by the caller.
+ */
 function inferScalarType(sample: string | undefined, target: CaptureTarget): ScalarType {
   const inputType = target.inputType?.trim().toLowerCase();
   const role = target.role?.trim().toLowerCase();
@@ -258,10 +266,111 @@ function inferScalarType(sample: string | undefined, target: CaptureTarget): Sca
     return 'boolean';
   }
   if (sample === undefined) return 'string';
+  const numericControl = inputType === 'number' || role === 'spinbutton';
+  if (!numericControl) return 'string';
   const text = sample.trim();
   if (INTEGER_TEXT.test(text) && Number.isSafeInteger(Number(text))) return 'integer';
   if (DECIMAL_TEXT.test(text)) return 'number';
   return 'string';
+}
+
+/**
+ * Hidden reasons that must never become skill inputs: an input travels through the agent surface,
+ * and agents must never receive secrets. These need a signed-in connection instead, which contract
+ * v1 cannot express yet. `personal-id` and `user` values may stay required inputs.
+ */
+const CONNECTION_HIDDEN_REASONS: ReadonlySet<HiddenReason> = new Set([
+  'password',
+  'credential-field',
+  'one-time-code',
+  'payment',
+]);
+
+const PLACEHOLDER_PATTERN = /\[[^\]]{1,40}\]/;
+
+/** True when recorded text only shows a redaction placeholder such as `[email]`, never a real value. */
+function containsPlaceholder(text: string): boolean {
+  return PLACEHOLDER_PATTERN.test(text);
+}
+
+const SECRET_PLACEHOLDER_WORDS: ReadonlySet<string> = new Set([
+  'password',
+  'secret',
+  'token',
+  'credential',
+  'credentials',
+  'card',
+  'payment',
+  'otp',
+  'pin',
+  'cvv',
+  'cvc',
+  'iban',
+]);
+
+/** True when a placeholder names a secret, such as `[password]` or `[card number]`. */
+function isSecretPlaceholder(text: string): boolean {
+  for (const match of text.matchAll(/\[([^\]]{1,40})\]/g)) {
+    const words = (match[1] ?? '')
+      .toLowerCase()
+      .split(/[^a-z]+/)
+      .filter(Boolean);
+    if (words.some((word) => SECRET_PLACEHOLDER_WORDS.has(word))) return true;
+  }
+  return false;
+}
+
+/** Whole words that suggest a control changes data. Matched as whole words, never substrings. */
+const WRITE_WORDS: ReadonlySet<string> = new Set([
+  'delete',
+  'remove',
+  'save',
+  'create',
+  'add',
+  'update',
+  'edit',
+  'approve',
+  'reject',
+  'pay',
+  'buy',
+  'send',
+  'publish',
+  'cancel',
+  'confirm',
+  'sign',
+  'upload',
+]);
+
+/** Lowercase whole words from a control name or test id, splitting camelCase and separators. */
+function controlWords(target: CaptureTarget): string[] {
+  const words: string[] = [];
+  for (const raw of [target.name, target.testId]) {
+    if (!raw) continue;
+    const split = raw
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+      .toLowerCase();
+    for (const word of split.split(/[^a-z0-9]+/)) {
+      if (word) words.push(word);
+    }
+  }
+  return words;
+}
+
+/**
+ * The write-suggesting word on a control, if any. This is a safety net, not proof: whole-word
+ * matching keeps "Order status", "Orders" and "Search address" out, but the user's confirmation
+ * and the runtime's own effect enforcement still decide what may run.
+ */
+function suggestsWrite(target: CaptureTarget): string | null {
+  const words = controlWords(target);
+  for (const word of words) {
+    if (WRITE_WORDS.has(word)) return word;
+  }
+  for (let i = 0; i + 1 < words.length; i += 1) {
+    if (words[i] === 'order' && words[i + 1] === 'now') return 'order now';
+  }
+  return null;
 }
 
 function makeQuestion(
@@ -408,6 +517,11 @@ export function compileRecording(input: unknown): CompileResult {
     .map(({ event }) => event);
 
   const steps: StepEntry[] = [];
+  // Positions of submit events already represented by their preceding click (see the click case).
+  const consumedSubmits = new Set<number>();
+  const pairedSubmitWrites = new Map<number, { word: string; eventId: string; label: string }>();
+  // Locators that already raised a connection question, so repeats stay quiet.
+  const connectionQuestionKeys = new Set<string>();
   const inputsByKey = new Map<string, InputEntry>();
   const inputNames = new Set<string>();
   const outputsByKey = new Map<string, OutputEntry>();
@@ -496,7 +610,10 @@ export function compileRecording(input: unknown): CompileResult {
     pagePath: string,
     position: number,
   ): 'lookup' | 'navigation' => {
-    const next = ordered[position + 1];
+    // A submit consumed by this click is not a page change; look past it.
+    let peek = position + 1;
+    while (consumedSubmits.has(peek)) peek += 1;
+    const next = ordered[peek];
     const navigatesAway = next?.type === 'navigate' && next.page.path !== pagePath;
     const isLink = target.tag.trim().toLowerCase() === 'a';
     return navigatesAway || isLink ? 'navigation' : 'lookup';
@@ -532,6 +649,8 @@ export function compileRecording(input: unknown): CompileResult {
       }
       case 'click':
       case 'submit': {
+        // A submit already represented by its preceding click compiles to that one step.
+        if (consumedSubmits.has(position)) return;
         if (event.type === 'click' && event.opens) {
           questions.push(
             makeQuestion(
@@ -540,6 +659,56 @@ export function compileRecording(input: unknown): CompileResult {
                 ? 'This click starts a download, which the draft contract cannot express. The step was left out; confirm the result does not depend on the file.'
                 : 'This click opens a new tab, which the draft contract cannot express. The step was left out; record that part as its own demonstration if it matters.',
               event.id,
+            ),
+          );
+          return;
+        }
+        // The recorder suppresses a submit that follows its button click within 100 ms, but a
+        // pair can still arrive together. One action must compile to one step: keep the click
+        // (the actionable element) and consume the submit that immediately follows it.
+        if (event.type === 'click') {
+          const next = ordered[position + 1];
+          if (next?.type === 'submit' && next.atMs - event.atMs <= 2000) {
+            consumedSubmits.add(position + 1);
+            inferences.push(
+              makeInference(
+                'dedupe',
+                'A click and the submit it triggered were recorded as one action, so they compile to one step.',
+                event.id,
+              ),
+            );
+            const submitWrite = suggestsWrite(next.target);
+            if (submitWrite) {
+              pairedSubmitWrites.set(position, {
+                word: submitWrite,
+                eventId: next.id,
+                label: targetTitle(next.target),
+              });
+            }
+          }
+        }
+        const writeWord = suggestsWrite(event.target);
+        if (writeWord) {
+          blocked = true;
+          questions.push(
+            makeQuestion(
+              'possible_write',
+              `The control "${quoted(targetTitle(event.target))}" looks like it changes data (matched "${writeWord}"). ` +
+                'Contract v1 drafts are read-only, so no draft was formed. Record a read-only demonstration, or wait for a write-capable contract.',
+              event.id,
+            ),
+          );
+          return;
+        }
+        const pairedWrite = event.type === 'click' ? pairedSubmitWrites.get(position) : undefined;
+        if (pairedWrite) {
+          blocked = true;
+          questions.push(
+            makeQuestion(
+              'possible_write',
+              `The submitted form "${quoted(pairedWrite.label)}" looks like it changes data (matched "${pairedWrite.word}"). ` +
+                'Contract v1 drafts are read-only, so no draft was formed. Record a read-only demonstration, or wait for a write-capable contract.',
+              pairedWrite.eventId,
             ),
           );
           return;
@@ -564,11 +733,12 @@ export function compileRecording(input: unknown): CompileResult {
             event.id,
           ),
         );
-        if (event.type === 'submit') {
+        const isLinkTag = event.target.tag.trim().toLowerCase() === 'a';
+        if (event.type === 'submit' || (effect === 'lookup' && !isLinkTag)) {
           questions.push(
             makeQuestion(
               'confirm_effect',
-              'This submit was drafted as a read-only step. Confirm it only looks a record up and does not create or change one.',
+              'This step was drafted as a read-only lookup. Confirm it only reads data and does not create, change or delete anything.',
               event.id,
             ),
           );
@@ -587,6 +757,61 @@ export function compileRecording(input: unknown): CompileResult {
           return;
         }
         noteLocatorUse(event.target, resolved, event.id);
+        // A select choice recorded only as a redaction placeholder is never stored as a literal:
+        // an ordinary placeholder becomes a proposed input, a secret one needs a connection.
+        if (
+          event.type === 'select' &&
+          event.value.state === 'text' &&
+          containsPlaceholder(event.value.text)
+        ) {
+          const key = locatorKey(resolved.locator);
+          if (isSecretPlaceholder(event.value.text)) {
+            blocked = true;
+            if (!connectionQuestionKeys.has(key)) {
+              connectionQuestionKeys.add(key);
+              questions.push(
+                makeQuestion(
+                  'connection_needed',
+                  `The choice for "${quoted(targetTitle(event.target))}" was recorded only as a secret placeholder (${quoted(event.value.text, 60)}). ` +
+                    'Secrets must not travel as skill inputs, and the skill needs a signed-in connection, which contract v1 cannot express yet. No input or step was created for it.',
+                  event.id,
+                ),
+              );
+            }
+            return;
+          }
+          const entry = getOrCreateInput(event.target, resolved, event);
+          const firstSample = entry.samples.length === 0 && !entry.hiddenReason;
+          entry.samples.push(event.value.text);
+          if (firstSample) {
+            entry.type = 'string';
+            inferences.push(
+              makeInference(
+                'input_variable',
+                `The chosen option was recorded only as a placeholder ("${quoted(event.value.text, 60)}"), so it is proposed as the input "${entry.name}" instead of a stored constant.`,
+                event.id,
+                entry.name,
+              ),
+            );
+            questions.push(
+              makeQuestion(
+                'confirm_input',
+                `Confirm "${entry.name}" should be asked for on each run. The recording shows only a placeholder, never the real value, so nothing was stored.`,
+                event.id,
+                entry.name,
+              ),
+            );
+          }
+          steps.push({
+            node: {
+              op: 'fill',
+              locator: resolved.locator,
+              value: { ref: `input.${entry.name}` },
+            },
+            eventId: event.id,
+          });
+          return;
+        }
         // A visible select choice is a fixed choice: a constant, not a proposed input.
         if (event.type === 'select' && event.value.state === 'text') {
           inferences.push(
@@ -613,6 +838,24 @@ export function compileRecording(input: unknown): CompileResult {
           });
           return;
         }
+        // Secret hidden values never become inputs and get no step: the skill needs a signed-in
+        // connection, which contract v1 cannot express yet.
+        if (event.value.state === 'hidden' && CONNECTION_HIDDEN_REASONS.has(event.value.reason)) {
+          blocked = true;
+          const key = locatorKey(resolved.locator);
+          if (!connectionQuestionKeys.has(key)) {
+            connectionQuestionKeys.add(key);
+            questions.push(
+              makeQuestion(
+                'connection_needed',
+                `The value for "${quoted(targetTitle(event.target))}" was hidden (${event.value.reason}). ` +
+                  'Secrets must not travel as skill inputs, and the skill needs a signed-in connection, which contract v1 cannot express yet. No input or step was created for it.',
+                event.id,
+              ),
+            );
+          }
+          return;
+        }
         const entry = getOrCreateInput(event.target, resolved, event);
         if (event.value.state === 'hidden') {
           if (!entry.hiddenReason) {
@@ -625,22 +868,13 @@ export function compileRecording(input: unknown): CompileResult {
                 entry.name,
               ),
             );
-            const fromConnection =
-              event.value.reason === 'password' || event.value.reason === 'credential-field';
             questions.push(
-              fromConnection
-                ? makeQuestion(
-                    'connection_needed',
-                    `Confirm whether "${entry.name}" should come from a connection at run time. The draft asks for it as a required input and never stores the recorded value.`,
-                    event.id,
-                    entry.name,
-                  )
-                : makeQuestion(
-                    'confirm_input',
-                    `Confirm "${entry.name}" should be asked for on each run. Its recorded value was hidden (${event.value.reason}) and is not stored anywhere in the draft.`,
-                    event.id,
-                    entry.name,
-                  ),
+              makeQuestion(
+                'confirm_input',
+                `Confirm "${entry.name}" should be asked for on each run. Its recorded value was hidden (${event.value.reason}) and is not stored anywhere in the draft.`,
+                event.id,
+                entry.name,
+              ),
             );
           }
           steps.push({
@@ -766,7 +1000,9 @@ export function compileRecording(input: unknown): CompileResult {
             key,
             locator: resolved.locator,
             title: event.label?.trim() ? quoted(event.label, 120) : targetTitle(event.target),
-            type: inferScalarType(event.value.text, event.target),
+            // Extracted outputs are page text, so they are always strings.
+            type: 'string',
+            sample: event.value.text,
             eventId: event.id,
           };
           outputsByKey.set(key, entry);
@@ -825,13 +1061,20 @@ export function compileRecording(input: unknown): CompileResult {
     }
   }
 
-  // A result echoed from an input field (same element, same proposed name) can be checked for
-  // equality against that input. The recorded sample text itself is never asserted.
-  const identityMatches: [OutputEntry, InputEntry][] = [];
+  // Verification ties an output to the input it must match. Two deterministic rules, either of
+  // which proposes an equality assertion. Sample text itself is never asserted.
+  const equalPairs = new Map<string, [OutputEntry, InputEntry]>();
+  const addEqualPair = (output: OutputEntry, input: InputEntry): boolean => {
+    const pairKey = `${output.name} ${input.name}`;
+    if (equalPairs.has(pairKey)) return false;
+    equalPairs.set(pairKey, [output, input]);
+    return true;
+  };
+
+  // Same-field rule: the result is read from the very element an input fills, under the same name.
   for (const output of outputs) {
     const match = inputs.find((entry) => entry.key === output.key && entry.name === output.name);
-    if (match) {
-      identityMatches.push([output, match]);
+    if (match && addEqualPair(output, match)) {
       inferences.push(
         makeInference(
           'identity_assertion',
@@ -841,6 +1084,37 @@ export function compileRecording(input: unknown): CompileResult {
         ),
       );
     }
+  }
+
+  // Recorded-value rule: the marked result's text exactly equals a typed input's text.
+  for (const output of outputs) {
+    const text = output.sample;
+    if (!text.trim() || containsPlaceholder(text)) continue;
+    const match = inputs.find((entry) => entry.samples.includes(text));
+    if (match && addEqualPair(output, match)) {
+      inferences.push(
+        makeInference(
+          'identity_assertion',
+          `Output "${output.name}" was recorded with the same text as input "${match.name}", so the draft checks they are equal.`,
+          output.eventId,
+          output.name,
+        ),
+      );
+    }
+  }
+
+  const identityMatches = [...equalPairs.values()];
+
+  if (outputs.length > 0 && equalPairs.size === 0) {
+    questions.push(
+      makeQuestion(
+        'confirm_verification',
+        'No output is tied to an input yet, so the checks would also pass on the wrong record. ' +
+          'Also mark the identifier shown on the result page, or tie the result to its input in the editor.',
+        outputs[0]?.eventId,
+        outputs[0]?.name,
+      ),
+    );
   }
 
   if (resultEvents === 0) {

@@ -104,6 +104,10 @@ test('compiles an order lookup recording into a valid draft', () => {
 
   expect(questionKinds(result)).toContain('confirm_input');
   expect(result.questions.find((q) => q.field === 'order_number')?.kind).toBe('confirm_input');
+  // The Find order click is a non-link lookup, so its read-only effect must be confirmed.
+  expect(questionKinds(result)).toContain('confirm_effect');
+  // No output is tied to the order number input yet.
+  expect(questionKinds(result)).toContain('confirm_verification');
   expect(inferenceKinds(result)).toContain('input_variable');
   expect(inferenceKinds(result)).toContain('output_field');
 });
@@ -164,8 +168,8 @@ const expenseTotal = {
       atMs: 1200,
       type: 'input',
       page: toolsPage,
-      target: { tag: 'input', role: 'textbox', name: 'Password', inputType: 'password' },
-      value: { state: 'hidden', reason: 'password' },
+      target: { tag: 'input', role: 'textbox', name: 'National ID' },
+      value: { state: 'hidden', reason: 'personal-id' },
     },
     {
       id: uuid(17),
@@ -197,14 +201,15 @@ test('compiles a second, different recording with constants, a hidden value and 
   expect(draft.intent).toBe('Check expense total');
   expect(inferenceKinds(result)).toContain('intent_derived');
 
-  // Typed amount is an integer input; the hidden password is a required string input.
-  // The select and toggle are constants and create no inputs.
-  expect(draft.input_schema.required).toEqual(['amount', 'password']);
+  // Typed amount is an integer input (numeric control); the hidden personal-id is a required
+  // string input. The select and toggle are constants and create no inputs.
+  expect(draft.input_schema.required).toEqual(['amount', 'national_id']);
   expect(draft.input_schema.properties.amount?.type).toBe('integer');
-  expect(draft.input_schema.properties.password?.type).toBe('string');
-  expect(draft.input_schema.properties.password?.description).toContain('hidden (password)');
+  expect(draft.input_schema.properties.national_id?.type).toBe('string');
+  expect(draft.input_schema.properties.national_id?.description).toContain('hidden (personal-id)');
 
-  expect(draft.output_schema.properties.amount?.type).toBe('integer');
+  // Extracted outputs are page text, so they are always strings.
+  expect(draft.output_schema.properties.amount?.type).toBe('string');
 
   expect(draft.nodes.map((n) => n.op)).toEqual([
     'navigate',
@@ -223,7 +228,7 @@ test('compiles a second, different recording with constants, a hidden value and 
   });
   expect(draft.nodes[2]).toMatchObject({ op: 'fill', value: { literal: 'Travel' } });
   expect(draft.nodes[3]).toMatchObject({ op: 'fill', value: { literal: true } });
-  expect(draft.nodes[4]).toMatchObject({ op: 'fill', value: { ref: 'input.password' } });
+  expect(draft.nodes[4]).toMatchObject({ op: 'fill', value: { ref: 'input.national_id' } });
   expect(draft.nodes[5]).toMatchObject({ op: 'click', declared_effect: 'lookup' });
 
   // The amount result is echoed from the amount input, so equality is checked, never the sample.
@@ -239,11 +244,12 @@ test('compiles a second, different recording with constants, a hidden value and 
   expect(JSON.stringify(draft)).not.toContain('1250');
 
   expect(questionKinds(result)).toContain('recording_gap');
-  expect(questionKinds(result)).toContain('connection_needed');
+  expect(questionKinds(result)).not.toContain('connection_needed');
   expect(questionKinds(result)).toContain('confirm_effect');
   expect(questionKinds(result).filter((k) => k === 'confirm_constant')).toHaveLength(2);
   expect(questionKinds(result)).toContain('confirm_input');
-  expect(result.questions.find((q) => q.kind === 'connection_needed')?.field).toBe('password');
+  // The amount output is tied to the amount input, so verification is not flagged as unverified.
+  expect(questionKinds(result)).not.toContain('confirm_verification');
 });
 
 test('treats hostile page text as data: it adds no sites, steps or permissions', () => {
@@ -379,4 +385,285 @@ test('refuses a marked result with no usable locator', () => {
 
   expect(result.status).toBe('needs_answers');
   expect(questionKinds(result)).toContain('unresolvable_locator');
+});
+
+// Recording with navigate + one middle event + a marked result, on the shop site.
+function recordingWithMiddle(middle: Record<string, unknown>, seed: number) {
+  return {
+    ...orderLookup,
+    recordingId: uuid(100 + seed),
+    events: [
+      orderLookup.events[0],
+      { id: uuid(200 + seed), atMs: 900, page: shopPage, ...middle },
+      {
+        id: uuid(300 + seed),
+        atMs: 2000,
+        type: 'result',
+        page: shopPage,
+        target: { tag: 'span', role: 'status', name: 'Delivery status' },
+        value: { state: 'text', text: 'Delivered' },
+        label: 'Delivery status',
+      },
+    ],
+  };
+}
+
+test('secrets never become inputs: they block the draft and ask for a connection', () => {
+  for (const reason of ['password', 'credential-field', 'one-time-code', 'payment'] as const) {
+    const recording = recordingWithMiddle(
+      {
+        type: 'input',
+        target: { tag: 'input', role: 'textbox', name: 'Secret field', inputType: 'password' },
+        value: { state: 'hidden', reason },
+      },
+      reason.length,
+    );
+    const result = compileRecording(recording);
+    expect(result.status).toBe('needs_answers');
+    expect(questionKinds(result)).toContain('connection_needed');
+  }
+
+  for (const reason of ['personal-id', 'user'] as const) {
+    const recording = recordingWithMiddle(
+      {
+        type: 'input',
+        target: { tag: 'input', role: 'textbox', name: 'Reference number' },
+        value: { state: 'hidden', reason },
+      },
+      reason.length + 50,
+    );
+    const result = draftOf(recording);
+    expect(result.draft.input_schema.required).toEqual(['reference_number']);
+    expect(questionKinds(result)).not.toContain('connection_needed');
+  }
+});
+
+test('write-suggesting controls block the draft; read-only lookalikes do not', () => {
+  const writeTargets = [
+    { tag: 'button', role: 'button', name: 'Delete order' },
+    { tag: 'button', role: 'button', name: 'Continue', testId: 'save-btn' },
+    { tag: 'button', role: 'button', name: 'Order now' },
+    { tag: 'button', role: 'button', name: 'Create item' },
+    { tag: 'button', role: 'button', name: 'Remove line' },
+  ];
+  for (const [index, target] of writeTargets.entries()) {
+    const recording = recordingWithMiddle({ type: 'click', target }, 60 + index);
+    const result = compileRecording(recording);
+    expect(result.status).toBe('needs_answers');
+    expect(questionKinds(result)).toContain('possible_write');
+  }
+
+  const submitRecording = {
+    ...orderLookup,
+    recordingId: uuid(190),
+    events: [
+      orderLookup.events[0],
+      {
+        id: uuid(290),
+        atMs: 900,
+        type: 'submit',
+        page: shopPage,
+        target: { tag: 'button', role: 'button', name: 'Save changes' },
+      },
+      orderLookup.events[3],
+    ],
+  };
+  const submitResult = compileRecording(submitRecording);
+  expect(submitResult.status).toBe('needs_answers');
+  expect(questionKinds(submitResult)).toContain('possible_write');
+
+  // Whole-word matching: these read-only controls must not be flagged as writes.
+  for (const [index, name] of ['Order status', 'Orders', 'Search address'].entries()) {
+    const recording = recordingWithMiddle(
+      { type: 'click', target: { tag: 'button', role: 'button', name } },
+      80 + index,
+    );
+    const result = compileRecording(recording);
+    expect(result.status).toBe('draft');
+    expect(questionKinds(result)).not.toContain('possible_write');
+    // A non-link lookup click still needs its read-only effect confirmed.
+    expect(questionKinds(result)).toContain('confirm_effect');
+  }
+});
+
+test('numbers are inferred only for numeric controls, and outputs are always strings', () => {
+  const recording = {
+    ...orderLookup,
+    recordingId: uuid(191),
+    events: [
+      orderLookup.events[0],
+      {
+        id: uuid(291),
+        atMs: 100,
+        type: 'input',
+        page: shopPage,
+        target: { tag: 'input', role: 'spinbutton', name: 'Quantity' },
+        value: { state: 'text', text: '3' },
+      },
+      {
+        id: uuid(292),
+        atMs: 200,
+        type: 'input',
+        page: shopPage,
+        target: { tag: 'input', role: 'textbox', name: 'Reference code' },
+        value: { state: 'text', text: '10042' },
+      },
+      {
+        id: uuid(293),
+        atMs: 300,
+        type: 'result',
+        page: shopPage,
+        target: { tag: 'span', role: 'status', name: 'Total' },
+        value: { state: 'text', text: '42' },
+        label: 'Total',
+      },
+    ],
+  };
+
+  const draft = draftOf(recording).draft;
+  expect(draft.input_schema.properties.quantity?.type).toBe('integer');
+  // Digits in a text box are an identifier, not a number.
+  expect(draft.input_schema.properties.reference_code?.type).toBe('string');
+  expect(draft.output_schema.properties.total?.type).toBe('string');
+});
+
+test('ties verification by recorded value only on an exact, unredacted match', () => {
+  const tied = {
+    ...orderLookup,
+    recordingId: uuid(192),
+    events: [
+      orderLookup.events[0],
+      orderLookup.events[1],
+      {
+        id: uuid(294),
+        atMs: 2000,
+        type: 'result',
+        page: shopPage,
+        target: { tag: 'h2', role: 'heading', name: 'Order A-1042 confirmation' },
+        value: { state: 'text', text: 'A-1042' },
+        label: 'Order confirmation',
+      },
+    ],
+  };
+  const tiedResult = draftOf(tied);
+  expect(tiedResult.draft.assertions).toContainEqual({
+    op: 'equal',
+    left: { ref: 'output.order_confirmation' },
+    right: { ref: 'input.order_number' },
+  });
+  expect(questionKinds(tiedResult)).not.toContain('confirm_verification');
+
+  const placeholder = {
+    ...orderLookup,
+    recordingId: uuid(193),
+    events: [
+      orderLookup.events[0],
+      {
+        ...orderLookup.events[1],
+        value: { state: 'text', text: '[order-id]' },
+      },
+      {
+        id: uuid(295),
+        atMs: 2000,
+        type: 'result',
+        page: shopPage,
+        target: { tag: 'h2', role: 'heading', name: 'Confirmation' },
+        value: { state: 'text', text: '[order-id]' },
+        label: 'Order confirmation',
+      },
+    ],
+  };
+  const placeholderResult = draftOf(placeholder);
+  expect(placeholderResult.draft.assertions).toEqual([
+    { op: 'exists', value: { ref: 'output.order_confirmation' } },
+  ]);
+  expect(questionKinds(placeholderResult)).toContain('confirm_verification');
+});
+
+test('placeholder select values become inputs, never stored literals', () => {
+  const recording = recordingWithMiddle(
+    {
+      type: 'select',
+      target: { tag: 'select', role: 'combobox', name: 'Contact email' },
+      value: { state: 'text', text: '[email]' },
+    },
+    95,
+  );
+  const result = draftOf(recording);
+  expect(result.draft.input_schema.required).toEqual(['contact_email']);
+  expect(JSON.stringify(result.draft)).not.toContain('[email]');
+  expect(result.draft.nodes).toContainEqual({
+    id: 's2',
+    op: 'fill',
+    locator: { role: 'combobox', name: 'Contact email' },
+    value: { ref: 'input.contact_email' },
+  });
+
+  const secretRecording = recordingWithMiddle(
+    {
+      type: 'select',
+      target: { tag: 'select', role: 'combobox', name: 'Card' },
+      value: { state: 'text', text: '[card number]' },
+    },
+    96,
+  );
+  const secretResult = compileRecording(secretRecording);
+  expect(secretResult.status).toBe('needs_answers');
+  expect(questionKinds(secretResult)).toContain('connection_needed');
+});
+
+test('a click and its following submit compile to one step', () => {
+  const recording = {
+    ...orderLookup,
+    recordingId: uuid(194),
+    events: [
+      orderLookup.events[0],
+      orderLookup.events[1],
+      {
+        id: uuid(296),
+        atMs: 1500,
+        type: 'click',
+        page: shopPage,
+        target: { tag: 'button', role: 'button', name: 'Find order', testId: 'find-btn' },
+      },
+      {
+        id: uuid(297),
+        atMs: 1600,
+        type: 'submit',
+        page: shopPage,
+        target: { tag: 'form', role: 'form' },
+      },
+      {
+        id: uuid(298),
+        atMs: 2400,
+        type: 'navigate',
+        page: { origin: 'https://shop.example', path: '/orders/results' },
+      },
+      {
+        id: uuid(299),
+        atMs: 3000,
+        type: 'result',
+        page: { origin: 'https://shop.example', path: '/orders/results' },
+        target: { tag: 'span', role: 'status', name: 'Delivery status' },
+        value: { state: 'text', text: 'Delivered' },
+        label: 'Delivery status',
+      },
+    ],
+  };
+
+  const result = draftOf(recording);
+  expect(result.draft.nodes.map((n) => n.op)).toEqual([
+    'navigate',
+    'fill',
+    'click',
+    'navigate',
+    'extract',
+  ]);
+  expect(result.draft.nodes[2]).toEqual({
+    id: 's3',
+    op: 'click',
+    locator: { test_id: 'find-btn' },
+    declared_effect: 'navigation',
+  });
+  expect(inferenceKinds(result)).toContain('dedupe');
 });
