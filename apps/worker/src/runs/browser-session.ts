@@ -1,0 +1,169 @@
+import { DurableObject } from 'cloudflare:workers';
+import { acquire, connect, limits as providerLimits } from '@cloudflare/playwright';
+import { D1SqlDatabase, enforceReadOnly, PlaywrightSkillPage } from '@taughtly/adapters/cloudflare';
+import { BrowserBudget } from '@taughtly/adapters/sql';
+import type { RunErrorCode, RunRef, RunResult } from '@taughtly/contracts';
+import { runSkill, SkillRunError } from '@taughtly/execution-engine';
+import type { FieldValues, SkillContract } from '@taughtly/skill-schema';
+
+/** Hard cap on one run's browser time. A typical lookup needs a few seconds. */
+export const MAX_SESSION_MS = 45_000;
+/** The provider closes an abandoned browser after this long without a command. */
+const IDLE_MS = 15_000;
+
+export type SkillSessionResult =
+  | { kind: 'verified'; result: RunResult }
+  | { kind: 'failed'; code: RunErrorCode; message: string }
+  /** No browser was opened. */
+  | { kind: 'later'; afterMs: number };
+
+const ALLOWANCE_USED: SkillSessionResult = {
+  kind: 'failed',
+  code: 'BROWSER_ALLOWANCE_USED',
+  message: "Today's cloud browser allowance is used up. Try again after 00:00 UTC.",
+};
+
+interface OpenSession {
+  usageId: string;
+  providerId?: string;
+}
+
+/**
+ * Owns the one browser a run may have. It is a Durable Object because a Free plan Worker call gets
+ * 10 ms of CPU, and because the alarm still closes the browser if this code crashes.
+ */
+export class BrowserSession extends DurableObject<Env> {
+  readonly #budget = new BrowserBudget(
+    new D1SqlDatabase(this.env.DB),
+    this.env.BROWSER_DAILY_CAP_SECONDS * 1000,
+  );
+
+  async runSkill(
+    ref: RunRef,
+    skill: SkillContract,
+    inputs: FieldValues,
+  ): Promise<SkillSessionResult> {
+    // A crashed earlier attempt may have left its browser open.
+    await this.#close('replaced');
+
+    const session: OpenSession = { usageId: crypto.randomUUID() };
+    if (!(await this.#budget.reserve(session.usageId, ref, MAX_SESSION_MS))) return ALLOWANCE_USED;
+    await this.ctx.storage.put('session', session);
+    await this.ctx.storage.setAlarm(Date.now() + MAX_SESSION_MS + 5_000);
+
+    let reason = 'finished';
+    try {
+      const unavailable = await this.#checkProvider();
+      if (unavailable) return unavailable;
+      const { sessionId } = await acquire(this.env.BROWSER, {
+        keep_alive: IDLE_MS,
+        recording: false,
+        guardrails: { allowedDomains: skill.allowed_origins.map((o) => new URL(o).hostname) },
+      });
+      session.providerId = sessionId;
+      await this.ctx.storage.put('session', session);
+      await this.#budget.opened(session.usageId, sessionId);
+
+      const result = await withTimeout(
+        this.#execute(sessionId, skill, inputs),
+        MAX_SESSION_MS - 5_000,
+      );
+      return { kind: 'verified', result };
+    } catch (error) {
+      const failure = classify(error);
+      reason = failure.kind === 'failed' ? failure.code : failure.kind;
+      return failure;
+    } finally {
+      await this.#close(reason);
+    }
+  }
+
+  /** Runs only if the session outlived its cap, for example after a crash. */
+  override async alarm(): Promise<void> {
+    await this.#close('alarm');
+  }
+
+  async #execute(sessionId: string, skill: SkillContract, inputs: FieldValues) {
+    const browser = await connect(this.env.BROWSER, sessionId);
+    try {
+      const context = await browser.newContext({ acceptDownloads: false, serviceWorkers: 'block' });
+      const blocked = await enforceReadOnly(context, skill);
+      const page = await context.newPage();
+      return await runSkill(skill, inputs, new PlaywrightSkillPage(page, blocked));
+    } finally {
+      // Only disconnects. #close ends the provider session.
+      await browser.close().catch(() => {});
+    }
+  }
+
+  async #checkProvider(): Promise<SkillSessionResult | null> {
+    const limits = await providerLimits(this.env.BROWSER);
+    const usedMs = (limits.usedBrowserTimeSeconds ?? 0) * 1000;
+    if (usedMs + MAX_SESSION_MS > this.env.BROWSER_DAILY_CAP_SECONDS * 1000) return ALLOWANCE_USED;
+    // The local simulator leaves activeSessions out.
+    if ((limits.activeSessions?.length ?? 0) >= limits.maxConcurrentSessions) {
+      return { kind: 'later', afterMs: 20_000 };
+    }
+    if (limits.allowedBrowserAcquisitions < 1) {
+      return {
+        kind: 'later',
+        afterMs: Math.max(limits.timeUntilNextAllowedBrowserAcquisition, 1000),
+      };
+    }
+    return null;
+  }
+
+  async #close(reason: string): Promise<void> {
+    const session = await this.ctx.storage.get<OpenSession>('session');
+    if (!session) return;
+    if (session.providerId) {
+      // On failure the alarm stays set, so the close is tried again.
+      await closeProviderSession(this.env.BROWSER, session.providerId);
+      const durationMs = await this.#budget.closed(session.usageId, reason);
+      console.log(JSON.stringify({ event: 'browser_closed', reason, durationMs }));
+    } else {
+      await this.#budget.cancel(session.usageId);
+    }
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+  }
+}
+
+async function closeProviderSession(browser: BrowserRun, sessionId: string): Promise<void> {
+  try {
+    await browser.closeSession(sessionId);
+  } catch (error) {
+    // The local simulator has only the HTTP form of this call.
+    if (!String(error).includes('does not implement')) throw error;
+    await browser.fetch(`http://browser/v1/devtools/browser/${sessionId}`, { method: 'DELETE' });
+  }
+}
+
+function classify(error: unknown): SkillSessionResult {
+  if (error instanceof SkillRunError) {
+    return { kind: 'failed', code: error.code, message: error.message };
+  }
+  const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
+  if (/time limit exceeded/i.test(text)) return ALLOWANCE_USED;
+  if (/429|rate limit|too many/i.test(text)) return { kind: 'later', afterMs: 20_000 };
+  console.error(JSON.stringify({ event: 'browser_error', text: text.slice(0, 300) }));
+  return /timeout/i.test(text)
+    ? { kind: 'failed', code: 'TIMEOUT', message: 'The site took too long to respond.' }
+    : { kind: 'failed', code: 'PROVIDER_UNAVAILABLE', message: 'The cloud browser stopped.' };
+}
+
+async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new SkillRunError('TIMEOUT', 'The run reached its browser time cap.')),
+      ms,
+    );
+  });
+  try {
+    return await Promise.race([work, limit]);
+  } finally {
+    clearTimeout(timer);
+    work.catch(() => {});
+  }
+}

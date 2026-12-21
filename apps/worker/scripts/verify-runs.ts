@@ -1,0 +1,279 @@
+/**
+ * End-to-end check of the run API against a running Worker.
+ *
+ *   node scripts/verify-runs.ts --url <worker> --portal <https origin> --suite denied|core|pages|controls|writes|allowance
+ *
+ * Browsers opened: denied 0, core 2, pages 5, controls 4, writes 3, allowance 0. The Worker decides which kind:
+ * local Chrome under `wrangler dev`, real Browser Run when deployed.
+ */
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { contractHash } from '../../../packages/skill-schema/src/hash.ts';
+import { developmentToken } from './dev-token.ts';
+
+const { values: args } = parseArgs({
+  options: {
+    url: { type: 'string', default: 'http://localhost:8788' },
+    portal: { type: 'string' },
+    suite: { type: 'string', default: 'core' },
+  },
+});
+if (!args.portal) throw new Error('--portal is required');
+
+// biome-ignore lint/suspicious/noExplicitAny: test code that asserts on raw responses.
+type Json = Record<string, any>;
+const template = JSON.parse(
+  await readFile(
+    join(import.meta.dirname, '../../../examples/skills/supplier-order-status.json'),
+    'utf8',
+  ),
+) as Json;
+const skill: Json = { ...template, allowed_origins: [args.portal] };
+const tenant = 'verify-a';
+let failures = 0;
+
+function check(name: string, passed: boolean, detail: unknown = '') {
+  if (!passed) failures += 1;
+  console.log(`${passed ? 'PASS' : 'FAIL'}  ${name}${detail === '' ? '' : `  ${detail}`}`);
+}
+
+async function call(path: string, init: { body?: unknown; tenant?: string; token?: string } = {}) {
+  const token = init.token ?? (await developmentToken(init.tenant ?? tenant));
+  const response = await fetch(`${args.url}${path}`, {
+    method: init.body === undefined ? 'GET' : 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+  });
+  return { status: response.status, body: (await response.json()) as Json };
+}
+
+async function request(orderId: string, version: Json = skill, key: string = crypto.randomUUID()) {
+  return {
+    skill: version,
+    contract_hash: await contractHash(version),
+    inputs: { order_id: orderId },
+    idempotency_key: key,
+    actor_account_id: 'development-user',
+  };
+}
+
+async function finish(runId: string, owner = tenant): Promise<Json> {
+  const started = Date.now();
+  while (Date.now() - started < 170_000) {
+    const { body } = await call(`/v1/runs/${runId}`, { tenant: owner });
+    if (body.run?.finished) return { ...body.run, waited_ms: Date.now() - started };
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
+  throw new Error(`Run ${runId} did not finish`);
+}
+
+const at = (path: string): Json => ({
+  ...skill,
+  version_id: `v1-${path.split('/').pop()}`,
+  nodes: [{ id: 'open', op: 'navigate', path }, ...skill.nodes.slice(1)],
+});
+
+async function core() {
+  const first = await request('PO-1001');
+  const burst = await Promise.all(
+    Array.from({ length: 5 }, () => call('/v1/runs', { body: first })),
+  );
+  const ids = new Set(burst.map((r) => r.body.run?.run_id));
+  check('5 simultaneous identical requests make 1 run', ids.size === 1 && !ids.has(undefined));
+  check('only 1 is new', burst.filter((r) => r.status === 202).length === 1);
+  const second = await call('/v1/runs', { body: await request('PO-2002') });
+
+  const [a, b] = await Promise.all([
+    finish(burst[0]?.body.run.run_id),
+    finish(second.body.run.run_id),
+  ]);
+  check(
+    'PO-1001 verified',
+    a.status === 'succeeded' &&
+      a.result.output.order_id === 'PO-1001' &&
+      a.result.output.status === 'Delivered' &&
+      a.result.output.items === 3,
+    JSON.stringify(a.result ?? a.error),
+  );
+  check(
+    'PO-2002 verified, different output',
+    b.status === 'succeeded' &&
+      b.result.output.order_id === 'PO-2002' &&
+      b.result.output.status === 'In transit' &&
+      b.result.output.items === 12,
+    JSON.stringify(b.result ?? b.error),
+  );
+  console.log(`INFO  request to result: ${a.waited_ms} ms and ${b.waited_ms} ms`);
+  const again = await call('/v1/runs', { body: first });
+  check(
+    'a late duplicate returns the finished run',
+    again.status === 200 && again.body.duplicate && again.body.run.run_id === a.run_id,
+  );
+  const changed = await call('/v1/runs', { body: { ...first, inputs: { order_id: 'PO-3003' } } });
+  check('same key, different input is a conflict', changed.status === 409);
+  const other = await call(`/v1/runs/${a.run_id}`, { tenant: 'verify-b' });
+  check('another tenant cannot read the run', other.status === 404);
+}
+
+type Case = [name: string, version: Json, order: string, expected: string, output?: Json];
+
+const badPages: Case[] = [
+  ['unknown order is a verified "not found"', skill, 'PO-9999', 'not_found'],
+  ['stale page is not a success', at('/test/stale'), 'PO-2002', 'ASSERTION_FAILED'],
+  ['redesigned page', at('/test/redesigned'), 'PO-1001', 'SELECTOR_CHANGED'],
+  ['redirect to another site', at('/test/moved'), 'PO-1001', 'DOMAIN_BLOCKED'],
+  ['sign-in page', at('/test/private'), 'PO-1001', 'AUTH_REQUIRED'],
+];
+
+const postSearch = at('/test/post-search');
+const report = (section: string, fills: Json[], version: string): Json => {
+  const inside = (role: string, name: string) => ({ role, name, within: section });
+  const extract = (name: string) => ({ test_id: `report-${name}` });
+  return {
+    ...skill,
+    skill_id: 'report',
+    version_id: version,
+    output_schema: {
+      type: 'object',
+      required: ['name', 'status', 'archived', 'totals'],
+      properties: {
+        name: { type: 'string' },
+        status: { type: 'string' },
+        archived: { type: 'boolean' },
+        totals: { type: 'boolean' },
+      },
+    },
+    nodes: [
+      { id: 'open', op: 'navigate', path: '/reports' },
+      ...fills.map((fill, i) => ({
+        id: `fill-${i}`,
+        op: 'fill',
+        locator: inside(fill.role, fill.name),
+        value: { literal: fill.value },
+      })),
+      {
+        id: 'run',
+        op: 'click',
+        locator: inside('button', 'Run report'),
+        declared_effect: 'lookup',
+      },
+      {
+        id: 'read',
+        op: 'extract',
+        mapping: {
+          name: extract('name'),
+          status: extract('status'),
+          archived: extract('archived'),
+          totals: extract('totals'),
+        },
+      },
+    ],
+    assertions: [{ op: 'exists', value: { ref: 'output.name' } }],
+  };
+};
+const status = (value: unknown) => ({ role: 'combobox', name: 'Delivery status', value });
+const unscoped = report('Order report', [], 'unscoped');
+delete unscoped.nodes[1].locator.within;
+
+const controls: Case[] = [
+  [
+    'list, checkbox and switch in the second of two equal sections',
+    report(
+      'Return report',
+      [
+        status('In transit'),
+        { role: 'checkbox', name: 'Include archived', value: true },
+        { role: 'switch', name: 'Show totals', value: false },
+      ],
+      'v1',
+    ),
+    'PO-1001',
+    'completed',
+    { name: 'Return report', status: 'In transit', archived: true, totals: false },
+  ],
+  ['repeated button without a section', unscoped, 'PO-1001', 'SELECTOR_CHANGED'],
+  [
+    'list has no such option',
+    report('Order report', [status('Lost')], 'v2'),
+    'PO-1001',
+    'UNSUPPORTED_OPERATION',
+  ],
+  [
+    'list given a boolean',
+    report('Order report', [status(true)], 'v3'),
+    'PO-1001',
+    'UNSUPPORTED_OPERATION',
+  ],
+];
+
+const writes: Case[] = [
+  ['hidden write behind a lookup', at('/test/hidden-write'), 'PO-1001', 'EFFECT_BLOCKED'],
+  ['POST search that was not reviewed', postSearch, 'PO-1001', 'EFFECT_BLOCKED'],
+  [
+    'POST search allowed by the contract',
+    { ...postSearch, lookup_requests: [{ method: 'POST', path: '/test/post-search' }] },
+    'PO-1001',
+    'completed',
+  ],
+];
+
+/** One tenant per case, so the per-tenant cap does not queue them behind each other. */
+async function runCases(suite: string, cases: Case[]) {
+  const verify = async ([name, version, order, expected, output]: Case, i: number) => {
+    const options = { tenant: `verify-${suite}-${i}` };
+    const started = await call('/v1/runs', { ...options, body: await request(order, version) });
+    if (!started.body.ok) return check(name, false, JSON.stringify(started.body.error));
+    const run = await finish(started.body.run.run_id, options.tenant);
+    const actual = run.result?.outcome ?? run.error?.code;
+    const matches = !output || JSON.stringify(run.result?.output) === JSON.stringify(output);
+    check(name, actual === expected && matches, `${run.status} ${actual}`);
+  };
+  await Promise.all(cases.map(verify));
+}
+
+async function denied() {
+  const valid = await request('PO-1001');
+  const expectError = async (name: string, status: number, code: string, init: object) => {
+    const response = await call('/v1/runs', { body: valid, ...init });
+    check(name, response.status === status && response.body.error?.code === code, response.status);
+  };
+  await expectError('garbage token', 401, 'UNAUTHENTICATED', { token: 'a.b.c' });
+  const token = await developmentToken(tenant);
+  const [head, , signature] = token.split('.');
+  const forged = Buffer.from(
+    JSON.stringify({ iss: 'forge/invocation-token', app: { id: 'x' } }),
+  ).toString('base64url');
+  await expectError('altered token', 401, 'UNAUTHENTICATED', {
+    token: `${head}.${forged}.${signature}`,
+  });
+  await expectError('wrong contract hash', 400, 'CONTRACT_INVALID', {
+    body: { ...valid, contract_hash: '0'.repeat(64) },
+  });
+  const http = { ...skill, allowed_origins: ['http://169.254.169.254'] };
+  await expectError('internal address', 400, 'CONTRACT_INVALID', {
+    body: await request('PO-1001', http),
+  });
+  await expectError('wrong input type', 400, 'INPUT_INVALID', {
+    body: { ...valid, inputs: { order_id: 7 } },
+  });
+  await expectError('caller-supplied tenant', 400, 'INPUT_INVALID', {
+    body: { ...valid, tenant_id: 'someone' },
+  });
+}
+
+const suites: Record<string, () => Promise<void>> = {
+  core,
+  denied,
+  pages: () => runCases('pages', badPages),
+  controls: () => runCases('controls', controls),
+  writes: () => runCases('writes', writes),
+  // Needs a Worker started with a cap below one session: --var BROWSER_DAILY_CAP_SECONDS:20
+  allowance: () =>
+    runCases('allowance', [['no browser time left', skill, 'PO-1001', 'BROWSER_ALLOWANCE_USED']]),
+};
+const suite = suites[args.suite];
+if (!suite) throw new Error(`Unknown suite ${args.suite}`);
+await suite();
+console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
+process.exitCode = failures ? 1 : 0;
