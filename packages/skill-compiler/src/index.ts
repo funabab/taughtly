@@ -1,2 +1,2 @@
 // Turns recordings, SOPs and chat into draft contracts. See docs/skill-spec.md.
-export {};
+export * from './compile.js';
