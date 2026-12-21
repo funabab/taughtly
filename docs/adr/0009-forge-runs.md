@@ -33,12 +33,15 @@ We call the service desk API first, with `public: false`. What happens next depe
 | Added, `public: false` | Say it is internal |
 | Added, anything else | Say customers may be able to see it. Don't post again |
 | 404, not a customer request | Add a normal comment with the comment API, and say customers may be able to see it unless Jira answers `jsdPublic: false` |
+| 400, 401 or 403, and the site has no Jira Service Management licence | Add a normal comment, as for 404 |
 | Another refusal | Say nothing was added |
 | Timeout, server error or no answer | `UNKNOWN_OUTCOME`. Don't post again |
 
 Jira also documents 404 for a request that doesn't exist, so a request the person can't open may take the normal path. Jira then checks their permission again. The person is warned before posting, because the comment is not always internal.
 
-The service desk API takes a string, and community reports say Jira reads it as wiki markup. Website text, field names and the skill name therefore go in one `{noformat}` block, each on its own line, and can't close the block. The comment API still gets structured text.
+For the licence we read `isLicensedForUse` from the public [`/rest/servicedeskapi/info`](https://developer.atlassian.com/cloud/jira/service-desk/rest/api-group-info/), which needs no scope. Atlassian describes it as whether the instance is licensed. Only an exact `false` counts. If the field is missing or can't be read, the refusal stands.
+
+The service desk API takes a string, and Jira reads it as wiki markup. Website text, field names and the skill name therefore go in one `{noformat}` block, each on its own line, and can't close the block. Jira shows that block as a box that doesn't wrap, so the source, the time and the run ID each have their own short line. The comment API still gets structured text.
 
 The registry claims the delivery before calling Jira, so repeated calls add one comment. If Jira never confirms, the answer is `UNKNOWN_OUTCOME` and nothing is retried. One run can be added to one work item.
 
@@ -59,9 +62,16 @@ A temporary function ran once on the demo site's Forge runtime (development 4.0.
 
 Unit tests cover used-up browser time, outages, late test results, repeated deliveries and unconfirmed Jira answers.
 
-The owner has since used the page and Rovo in Jira, and added a result to a work item in a service project. That comment came from the comment API and had no internal label, which is why we now use the service desk API.
+The owner tested both comment paths on the demo site on 2026-12-21 (development 5.0.0), from Rovo and signed in as themselves:
 
-Still untested: how the real service desk API answers for a customer request and for other work items, including on a site without Jira Service Management, and how it shows the `{noformat}` block. They need a signed-in person.
+| Work item | Result |
+|---|---|
+| SECOPS-165, a customer request raised through the portal | Jira shows an internal note, and Taughtly said it is internal |
+| MOBL-56, a task in "Mobile Dev" | A normal comment, and Taughtly said customers may be able to see it in a service project |
+
+Before that, a result was added to MOBL-57 through the comment API. We first took it for a work item in a service project because it had no internal label. It is also a task in "Mobile Dev", which looks like an ordinary project, so that comment showed nothing about internal comments.
+
+Still untested: a site without Jira Service Management. We don't know which status it gives, or whether `isLicensedForUse` is `false` there. On 2026-12-21 both our sites answered `true`. If such a site also answers `true` and refuses with something other than 404, the comment is refused.
 
 **Production, 21 December 2026, 19:40 UTC.** Version 2 of the Forge production app is deployed from commit `8a58458`. Atlassian's record of that version shows four scopes (`storage:app`, `read:jira-user`, `write:jira-work`, `write:servicedesk-request`), no license, and `taughtly-api` as the only remote. All storage indexes are active. The app is not installed on any site yet, so nothing has run in production.
 

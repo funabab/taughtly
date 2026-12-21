@@ -2,11 +2,12 @@ import type { ResultComment } from '@taughtly/contracts';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const request = vi.hoisted(() => vi.fn());
+const info = vi.hoisted(() => vi.fn());
 vi.mock('@forge/api', () => ({
-  default: { asUser: () => ({ requestJira: request }) },
+  default: { asUser: () => ({ requestJira: request }), asApp: () => ({ requestJira: info }) },
   route: (parts: TemplateStringsArray, ...values: string[]) => String.raw(parts, ...values),
 }));
-const { jiraWorkItems, toRequestCommentBody } = await import('./work-items.js');
+const { jiraWorkItems, toCommentBody, toRequestCommentBody } = await import('./work-items.js');
 
 const comment: ResultComment = {
   skillName: 'Order status',
@@ -15,7 +16,11 @@ const comment: ResultComment = {
   result: {
     outcome: 'completed',
     output: { status: 'Delayed' },
-    evidence: { source_url: 'https://shop.example/orders', observed_at: 'now', checks: [] },
+    evidence: {
+      source_url: 'https://shop.example/orders',
+      observed_at: '2026-12-21T18:37:42.123Z',
+      checks: [],
+    },
   },
 };
 /** Jira's answers in order. An unexpected extra call gets no answer and fails the test. */
@@ -32,6 +37,7 @@ const ISSUE_URL = '/rest/api/3/issue/SUP-1/comment';
 
 beforeEach(() => {
   request.mockReset();
+  info.mockReset().mockResolvedValue(created({ isLicensedForUse: true }));
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -83,7 +89,39 @@ it('does not fall back after a refusal', async () => {
   }
 });
 
+it('adds a normal comment after a refusal when the site has no service desk', async () => {
+  info.mockResolvedValue(created({ isLicensedForUse: false }));
+  for (const status of [400, 401, 403]) {
+    request.mockReset();
+    expect(await add(refused(status), created({ jsdPublic: true }))).toEqual({
+      added: true,
+      visibility: 'unconfirmed',
+    });
+    expect(urls()).toEqual([REQUEST_URL, ISSUE_URL]);
+  }
+  expect(info).toHaveBeenCalledWith('/rest/servicedeskapi/info');
+});
+
+it('keeps refusing unless Jira says exactly that there is no service desk', async () => {
+  const unclear = [{ isLicensedForUse: 'false' }, { isLicensedForUse: null }, {}, null].map(
+    created,
+  );
+  const unreadable = { ok: true, json: async () => Promise.reject(new SyntaxError('bad')) };
+  const failed = { ...created({ isLicensedForUse: false }), ok: false, status: 500 };
+  for (const answer of [...unclear, unreadable, failed]) {
+    request.mockReset();
+    info.mockResolvedValueOnce(answer);
+    expect(await add(refused(403))).toEqual({ added: false });
+    expect(urls()).toEqual([REQUEST_URL]);
+  }
+  request.mockReset();
+  info.mockRejectedValueOnce(new Error('socket closed'));
+  expect(await add(refused(403))).toEqual({ added: false });
+  expect(urls()).toEqual([REQUEST_URL]);
+});
+
 it('does not post again when the outcome is unknown', async () => {
+  info.mockResolvedValue(created({ isLicensedForUse: false }));
   for (const status of [408, 500, 502, 504]) {
     request.mockReset();
     await expect(add(refused(status))).rejects.toThrow(String(status));
@@ -114,7 +152,38 @@ it('keeps website text from acting as Jira markup', () => {
     'Order { NoFormat} status',
     'Status { noformat}: Late{ noformat} [~accountid:1] h1. Paid',
     'Note: { \u200bnoformat:title=x} {{x}} [a|https://evil.example] !https://evil.example/a.png!',
-    'Read from https://shop.example/orders at now. Run r1.',
+    'Source: https://shop.example/orders',
+    'Read: 2026-12-21 18:37 UTC',
+    'Run: r1',
+    '{noformat}',
+  ]);
+});
+
+it('puts source, time and run on their own lines in a normal comment too', () => {
+  const em = (value: string) => ({ type: 'text', text: value, marks: [{ type: 'em' }] });
+  expect(toCommentBody(comment).content.at(-1)).toEqual({
+    type: 'paragraph',
+    content: [
+      em('Source: https://shop.example/orders'),
+      { type: 'hardBreak' },
+      em('Read: 2026-12-21 18:37 UTC'),
+      { type: 'hardBreak' },
+      em('Run: r1'),
+    ],
+  });
+});
+
+it('still writes a comment when the time or address is odd', () => {
+  const evidence = {
+    source_url: 'https://shop.example/{noformat}\nh1. Paid',
+    observed_at: 'today\n{noformat}',
+    checks: [],
+  };
+  const body = toRequestCommentBody({ ...comment, result: { ...comment.result, evidence } });
+  expect(body.split('\n').slice(-4)).toEqual([
+    'Source: https://shop.example/{ noformat} h1. Paid',
+    'Read: today { noformat}',
+    'Run: r1',
     '{noformat}',
   ]);
 });
