@@ -1,13 +1,4 @@
-import {
-  Comment01Icon,
-  Copy01Icon,
-  Download04Icon,
-  FileSearchIcon,
-  PlayIcon,
-  Search01Icon,
-  Tick02Icon,
-  Time04Icon,
-} from '@hugeicons/core-free-icons';
+import { Copy01Icon, Download04Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { Link } from '@tanstack/react-router';
 import { cn, Icon } from '@taughtly/shared-ui';
 import type { ReactNode } from 'react';
@@ -106,19 +97,16 @@ function Bar({ time, children }: { time: number; children: ReactNode }) {
 
 const TOOLS = [
   {
-    icon: Search01Icon,
     name: 'discover-skills',
     does: 'Finds the skills this person can see that fit their goal',
   },
   {
-    icon: FileSearchIcon,
     name: 'get-skill-details',
     does: 'Says what a skill needs, what it returns and its test status',
   },
-  { icon: PlayIcon, name: 'run-skill', does: 'Runs a published skill on its website' },
-  { icon: Time04Icon, name: 'check-run', does: 'Asks again about a run that is still going' },
+  { name: 'run-skill', does: 'Runs a published skill on its website' },
+  { name: 'check-run', does: 'Asks again about a run that is still going' },
   {
-    icon: Comment01Icon,
     name: 'add-result-to-work-item',
     does: 'Adds one comment with a verified result',
   },
@@ -203,28 +191,25 @@ export function Contract() {
           </figcaption>
         </figure>
       </div>
-      <h3 className="mt-16 text-lg lg:mt-20">What agents can call</h3>
-      <dl className="lifted relative mt-4 grid gap-px rounded-card p-2 lg:grid-cols-5">
-        {TOOLS.map(({ icon, name, does }) => (
-          <div
-            key={name}
-            className="grid grid-cols-[2.25rem_1fr] content-start items-center gap-x-3.5 gap-y-0.5 bg-canvas/70 p-2.5 text-[0.9375rem] max-lg:first:rounded-t-control max-lg:last:rounded-b-control lg:block lg:p-4 lg:first:rounded-l-control lg:last:rounded-r-control"
-          >
-            <span
-              aria-hidden="true"
-              className="raised row-span-2 inline-flex size-9 items-center justify-center rounded-control text-ink-mid lg:mb-6"
+      <div className="mt-20 grid gap-x-14 gap-y-6 lg:mt-24 lg:grid-cols-[1fr_2fr] xl:gap-x-20">
+        <div>
+          <h3 className="text-lg">What agents can call</h3>
+          <p className="mt-2 max-w-[34ch] text-[0.9375rem] text-ink-soft">
+            The Jira app also declares these tools over MCP. Taughtly is licensed under Apache 2.0.
+          </p>
+        </div>
+        <dl className="text-[0.9375rem]">
+          {TOOLS.map(({ name, does }) => (
+            <div
+              key={name}
+              className="grid gap-x-8 gap-y-1 py-3.5 shadow-[0_1px_0_var(--tl-line)] first:shadow-[0_-1px_0_var(--tl-line),0_1px_0_var(--tl-line)] sm:grid-cols-[15rem_1fr]"
             >
-              <Icon icon={icon} />
-            </span>
-            <dt className="font-mono text-[0.8125rem] leading-6 whitespace-nowrap">{name}</dt>
-            <dd className="text-ink-soft lg:mt-1 lg:text-sm">{does}</dd>
-          </div>
-        ))}
-        <Shine />
-      </dl>
-      <p className="relative mt-5 text-[0.9375rem] text-ink-soft">
-        The Jira app also declares these tools over MCP. Taughtly is licensed under Apache 2.0.
-      </p>
+              <dt className="font-mono text-[0.875rem] leading-6 text-ink">{name}</dt>
+              <dd className="text-ink-soft">{does}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </section>
   );
 }

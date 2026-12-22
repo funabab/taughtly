@@ -360,8 +360,9 @@ export function Ask() {
         <div className="lg:col-start-2 lg:pt-10">
           <Title id="ask-title">Now anyone on your site can ask</Title>
           <p className="mt-6 max-w-[42ch] text-lg text-ink-soft">
-            Rovo finds the skill, asks for what is missing and waits for approval before it opens
-            the website. The answer comes back with the address it was read from.
+            The Taughtly agent in Rovo finds the skill, asks for what is missing and waits for
+            approval before it opens the website. The answer comes back with the address it was read
+            from.
           </p>
           <p className="mt-4 max-w-[42ch] text-lg text-ink-soft">
             Name a work item, and the answer is added there as a comment. A run that didn’t finish
@@ -372,8 +373,8 @@ export function Ask() {
           <div className="lifted relative rounded-card text-[0.9375rem] sm:text-base">
             <div className="flex h-13 items-center gap-3 px-5 text-[0.9375rem] shadow-[0_1px_0_var(--tl-rim)] sm:px-8">
               <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
-              <span className="font-semibold">Rovo</span>
-              <span className="text-ink-soft">in Jira</span>
+              <span className="font-semibold">Taughtly</span>
+              <span className="text-ink-soft">agent in Rovo</span>
             </div>
             <div className="px-5 pt-6 pb-5 sm:px-8">
               <Said time={0.1}>Look up a supplier order</Said>
@@ -491,9 +492,12 @@ function Comment() {
                 <strong>Order number:</strong> PO-3003
               </li>
             </ul>
-            <p className="wrap-anywhere mt-3 text-ink-soft">
-              Read from {SITE}/orders at{' '}
-              <span className="whitespace-nowrap">2026-12-21, 18:37 UTC.</span> Run df2abca1.
+            <p className="wrap-anywhere mt-3 text-ink-soft italic">
+              Source: https://{SITE}/orders
+              <br />
+              Read: 2026-12-21 18:37 UTC
+              <br />
+              Run: df2abca1…
             </p>
           </div>
         </div>
