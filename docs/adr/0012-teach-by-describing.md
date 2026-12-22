@@ -38,7 +38,17 @@ It does not guess. When a name matches no label, or more than one, or the value 
 
 ## Evidence
 
-Filled in after the end-to-end check.
+Checked end to end on 22 Dec 2026 on the development site (Worker `taughtly-dev-runs` version 5c05d417, Forge development 6.1.0) with the demo Jira site and the practice site. Screenshots are in `docs/agents/evidence/`.
+
+| Description in Rovo chat | Draft saved | Test in the app, no edits | Notes |
+|---|---|---|---|
+| "Make a skill that looks up an order's delivery status on https://supplier-demo.devfunsho.me/orders. Input is the order number." | Yes, after one extra message | Passed: PO-2002 gives "In transit" | Rovo first called the action with no example order. The action asked for one; after "PO-1001 exists on the site." the draft was saved. Published, then Rovo answered "Delayed" for PO-3003 with a proof link. |
+| "Teach Taughtly to check when a supplier order is expected to arrive … type the PO number (PO-1001 is a real one), and read the expected delivery date and the delivery status." | Yes, first message | Passed: PO-2002 gives "In transit" and expected delivery 2026-12-29 | Not published. |
+| Asking for tracking number and carrier, which the page does not show | No, by design | Not applicable | Rovo listed what the page does show (Order number, Delivery status, Expected delivery, Items). |
+
+Two of two described lookups produced a draft that passed its test without hand edits. Both needed one real example value. The sample is small; it shows the path works on a plain server-rendered page, not how often it works on other sites. Three real cloud browser runs were used.
+
+All test skills were deleted afterwards; the original "Look up a supplier order" skill was kept.
 
 ## Consequences
 
