@@ -3,6 +3,8 @@ import type {
   AddedResult,
   AgentCall,
   CaptureRecording,
+  CheckSchedule,
+  CreateScheduleInput,
   LoginSummary,
   NewSkillContract,
   RegistryError,
@@ -11,7 +13,7 @@ import type {
   SkillVersionsData,
 } from '@taughtly/contracts';
 import type { CompileResult } from '@taughtly/skill-compiler';
-import type { FieldValues, RegisteredSkill } from '@taughtly/skill-schema';
+import type { ExpectedValues, FieldValues, RegisteredSkill } from '@taughtly/skill-schema';
 
 export class RegistryRequestError extends Error {
   constructor(readonly detail: RegistryError) {
@@ -45,7 +47,7 @@ export const registry = {
     call<RegisteredSkill>('skills.rollback', { ...revisionOf(skill), versionId }),
   versions: (skill: RegisteredSkill) =>
     call<SkillVersionsData>('skills.versions', { skillId: skill.contract.skill_id }),
-  test: (skill: RegisteredSkill, inputs: FieldValues, expected: FieldValues) =>
+  test: (skill: RegisteredSkill, inputs: FieldValues, expected: ExpectedValues) =>
     call<SkillRunReport>('skills.test', { ...revisionOf(skill), inputs, expected }),
   run: (skill: RegisteredSkill, inputs: FieldValues) =>
     call<SkillRunReport>('skills.run', { skillId: skill.contract.skill_id, inputs }),
@@ -60,6 +62,20 @@ export const registry = {
   saveLogin: (origin: string, username: string, password: string) =>
     call<LoginSummary>('logins.save', { origin, username, password }),
   deleteLogin: (loginRef: string) => call<void>('logins.delete', { loginRef }),
+};
+
+const scheduleRevision = ({ scheduleId, revision }: CheckSchedule) => ({
+  scheduleId,
+  expectedRevision: revision,
+});
+
+/** Scheduled checks (ADR 0013). The server keeps each person's own. */
+export const schedules = {
+  list: () => call<CheckSchedule[]>('schedules.list'),
+  create: (input: CreateScheduleInput) => call<CheckSchedule>('schedules.create', { ...input }),
+  setEnabled: (schedule: CheckSchedule, enabled: boolean) =>
+    call<CheckSchedule>('schedules.setEnabled', { ...scheduleRevision(schedule), enabled }),
+  remove: (schedule: CheckSchedule) => call<void>('schedules.delete', scheduleRevision(schedule)),
 };
 
 export function messageOf(error: unknown): string {

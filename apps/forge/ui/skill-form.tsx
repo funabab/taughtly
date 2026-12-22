@@ -6,27 +6,32 @@ import {
 } from '@hugeicons/core-free-icons';
 import type { LoginSummary } from '@taughtly/contracts';
 import { Icon } from '@taughtly/shared-ui';
-import type { RegisteredSkill } from '@taughtly/skill-schema';
+import { MAX_ROWS, type RegisteredSkill } from '@taughtly/skill-schema';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { messageOf, registry } from './api.js';
 import { Button, Field, IconButton, Message } from './components.js';
 import { describeCheck, type RecordedDraft } from './recorded-draft.js';
 import { RecordingChecks } from './recording-checks.js';
 import {
+  type ColumnDraft,
   canUseSection,
   type DraftErrors,
   emptyLocator,
   type FieldType,
   fromContract,
+  type ListDraft,
   type LocatorDraft,
   type LocatorKind,
+  newColumn,
   newInput,
+  newList,
   newResult,
   newStep,
   SAMPLE_KEYS,
   type SkillDraft,
   type StepDraft,
   sampleDraft,
+  sampleListDraft,
   toContract,
   toFieldName,
   toOrigin,
@@ -277,8 +282,50 @@ export function SkillForm({
         results: current.results.map((result) =>
           result.mustMatch === key ? { ...result, mustMatch: undefined } : result,
         ),
+        list: current.list && {
+          ...current.list,
+          columns: current.list.columns.map((column) =>
+            column.mustMatch === key ? { ...column, mustMatch: undefined } : column,
+          ),
+        },
       }),
     }));
+  }
+
+  /** The last list, kept while the person looks at single values, so switching back loses nothing. */
+  const [parkedList, setParkedList] = useState<ListDraft>();
+
+  function changeList(part: Partial<ListDraft>) {
+    setDraft((current) => ({ ...current, list: { ...(current.list ?? newList()), ...part } }));
+  }
+
+  function changeColumn(key: number, part: Partial<ColumnDraft>) {
+    setDraft((current) => ({
+      ...current,
+      list: current.list && {
+        ...current.list,
+        columns: current.list.columns.map((column) =>
+          column.key === key ? { ...column, ...part } : column,
+        ),
+      },
+    }));
+  }
+
+  function addColumn() {
+    const key = nextKey.current++;
+    changeList({ columns: [...(draft.list?.columns ?? []), newColumn(key)] });
+    requestAnimationFrame(() =>
+      formRef.current?.querySelector<HTMLElement>(`[data-key="${key}"] :is(input,select)`)?.focus(),
+    );
+  }
+
+  function chooseResultKind(kind: 'values' | 'list') {
+    if (kind === 'list' && !draft.list) {
+      change({ list: parkedList ?? newList() });
+    } else if (kind === 'values' && draft.list) {
+      setParkedList(draft.list);
+      change({ list: undefined });
+    }
   }
 
   function moveStep(index: number, offset: -1 | 1) {
@@ -351,18 +398,29 @@ export function SkillForm({
       </p>
       {!recorded && !editing && (
         <>
-          <Button
-            className="mt-4"
-            onClick={() => {
-              setDraft(sampleDraft());
-              setErrors({});
-              nextKey.current = SAMPLE_KEYS;
-            }}
-          >
-            Fill in a sample skill
-          </Button>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button
+              onClick={() => {
+                setDraft(sampleDraft());
+                setErrors({});
+                nextKey.current = SAMPLE_KEYS;
+              }}
+            >
+              Fill in a sample skill
+            </Button>
+            <Button
+              onClick={() => {
+                setDraft(sampleListDraft());
+                setErrors({});
+                nextKey.current = SAMPLE_KEYS;
+              }}
+            >
+              Fill in a sample list skill
+            </Button>
+          </div>
           <p className="mt-1 text-subtlest text-xs">
-            Uses Northwind Supply, a made-up supplier website. Replaces what you have entered.
+            Uses Northwind Supply, a made-up supplier website. The first looks up one order, the
+            second lists the orders with one delivery status. Replaces what you have entered.
           </p>
         </>
       )}
@@ -443,7 +501,7 @@ export function SkillForm({
       <Section title="Inputs" description="Values that change each time, such as an order number.">
         {inputs.length > 0 && (
           <ul className={listStyles}>
-            {inputs.map(({ key, title, type, required }, index) => (
+            {inputs.map(({ key, title, type, required, choices }, index) => (
               <li key={key} data-key={key} className="flex flex-wrap items-start gap-4 p-4">
                 <div className="min-w-48 flex-1">
                   <Field label="Label" required error={errors[`input-${key}`]}>
@@ -485,6 +543,26 @@ export function SkillForm({
                 >
                   <Icon icon={Delete02Icon} size={16} />
                 </IconButton>
+                {type === 'string' && (
+                  <div className="basis-full">
+                    <Field
+                      label="Allowed values"
+                      hint="Optional. Separate them with commas, such as the options of a list on the page. People and agents can then only choose one of them."
+                      error={errors[`input-${key}-choices`]}
+                    >
+                      {(control) => (
+                        <input
+                          {...control}
+                          value={choices}
+                          maxLength={2000}
+                          onChange={(event) =>
+                            changeItem('inputs', key, { choices: event.target.value })
+                          }
+                        />
+                      )}
+                    </Field>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -584,97 +662,142 @@ export function SkillForm({
         description="What to read from the page after the last step. A run only succeeds when every required result is there."
         error={errors.results}
       >
-        {results.length > 0 && (
-          <ul className={listStyles}>
-            {results.map(({ key, title, type, required, locator, mustMatch }, index) => (
-              <li key={key} data-key={key} className="space-y-4 p-4">
-                <div className="flex flex-wrap items-start gap-4">
-                  <div className="min-w-48 flex-1">
-                    <Field label="Label" required error={errors[`result-${key}`]}>
-                      {(control) => (
-                        <input
-                          {...control}
-                          value={title}
-                          maxLength={60}
-                          onChange={(event) =>
-                            changeItem('results', key, { title: event.target.value })
-                          }
-                        />
-                      )}
-                    </Field>
-                  </div>
-                  <div className="w-36">
-                    <Field label="Type">
-                      {(control) => (
-                        <select
-                          {...control}
-                          value={type}
-                          onChange={(event) =>
-                            changeItem('results', key, { type: event.target.value as FieldType })
-                          }
-                        >
-                          <Options labels={typeLabels} />
-                        </select>
-                      )}
-                    </Field>
-                  </div>
-                  <RequiredCheckbox
-                    checked={required}
-                    onChange={(value) => changeItem('results', key, { required: value })}
-                  />
-                  <IconButton
-                    className="mt-5"
-                    label={`Remove result ${title || index + 1}`}
-                    onClick={() => removeItem('results', key)}
-                  >
-                    <Icon icon={Delete02Icon} size={16} />
-                  </IconButton>
-                </div>
-                <LocatorFields
-                  label="Where it appears"
-                  required
-                  value={locator}
-                  error={errors[`result-${key}-locator`]}
-                  onChange={(value) => changeItem('results', key, { locator: value })}
+        <fieldset className="mb-4">
+          <legend className="sr-only">What the page shows</legend>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            {(
+              [
+                ['values', 'Single values, such as one order’s status'],
+                ['list', 'A table or list of rows, such as all delayed orders'],
+              ] as const
+            ).map(([kind, text]) => (
+              <label key={kind} className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="result-kind"
+                  className="size-4 accent-brand"
+                  checked={(kind === 'list') === Boolean(draft.list)}
+                  onChange={() => chooseResultKind(kind)}
                 />
-                {inputs.length > 0 && (
-                  <div className="sm:max-w-60">
-                    <Field
-                      label="Must equal"
-                      hint="Proves that the page shows the record you asked for."
-                    >
-                      {(control) => (
-                        <select
-                          {...control}
-                          value={mustMatch ?? ''}
-                          onChange={({ target }) =>
-                            changeItem('results', key, {
-                              mustMatch: target.value ? Number(target.value) : undefined,
-                            })
-                          }
-                        >
-                          <option value="">No check</option>
-                          {inputOptions}
-                        </select>
-                      )}
-                    </Field>
-                  </div>
-                )}
-              </li>
+                {text}
+              </label>
             ))}
-          </ul>
+          </div>
+        </fieldset>
+        {draft.list ? (
+          <ListFields
+            list={draft.list}
+            errors={errors}
+            inputOptions={inputOptions}
+            hasInputs={inputs.length > 0}
+            onChange={changeList}
+            onChangeColumn={changeColumn}
+            onAddColumn={addColumn}
+            onRemoveColumn={(key) =>
+              changeList({ columns: draft.list?.columns.filter((c) => c.key !== key) ?? [] })
+            }
+          />
+        ) : (
+          <>
+            {results.length > 0 && (
+              <ul className={listStyles}>
+                {results.map(({ key, title, type, required, locator, mustMatch }, index) => (
+                  <li key={key} data-key={key} className="space-y-4 p-4">
+                    <div className="flex flex-wrap items-start gap-4">
+                      <div className="min-w-48 flex-1">
+                        <Field label="Label" required error={errors[`result-${key}`]}>
+                          {(control) => (
+                            <input
+                              {...control}
+                              value={title}
+                              maxLength={60}
+                              onChange={(event) =>
+                                changeItem('results', key, { title: event.target.value })
+                              }
+                            />
+                          )}
+                        </Field>
+                      </div>
+                      <div className="w-36">
+                        <Field label="Type">
+                          {(control) => (
+                            <select
+                              {...control}
+                              value={type}
+                              onChange={(event) =>
+                                changeItem('results', key, {
+                                  type: event.target.value as FieldType,
+                                })
+                              }
+                            >
+                              <Options labels={typeLabels} />
+                            </select>
+                          )}
+                        </Field>
+                      </div>
+                      <RequiredCheckbox
+                        checked={required}
+                        onChange={(value) => changeItem('results', key, { required: value })}
+                      />
+                      <IconButton
+                        className="mt-5"
+                        label={`Remove result ${title || index + 1}`}
+                        onClick={() => removeItem('results', key)}
+                      >
+                        <Icon icon={Delete02Icon} size={16} />
+                      </IconButton>
+                    </div>
+                    <LocatorFields
+                      label="Where it appears"
+                      required
+                      value={locator}
+                      error={errors[`result-${key}-locator`]}
+                      onChange={(value) => changeItem('results', key, { locator: value })}
+                    />
+                    {inputs.length > 0 && (
+                      <div className="sm:max-w-60">
+                        <Field
+                          label="Must equal"
+                          hint="Proves that the page shows the record you asked for."
+                        >
+                          {(control) => (
+                            <select
+                              {...control}
+                              value={mustMatch ?? ''}
+                              onChange={({ target }) =>
+                                changeItem('results', key, {
+                                  mustMatch: target.value ? Number(target.value) : undefined,
+                                })
+                              }
+                            >
+                              <option value="">No check</option>
+                              {inputOptions}
+                            </select>
+                          )}
+                        </Field>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Button
+              disabled={results.length >= MAX_FIELDS}
+              onClick={() => addItem('results', newResult)}
+            >
+              <Icon icon={Add01Icon} size={16} />
+              Add result
+            </Button>
+          </>
         )}
-        <Button
-          disabled={results.length >= MAX_FIELDS}
-          onClick={() => addItem('results', newResult)}
-        >
-          <Icon icon={Add01Icon} size={16} />
-          Add result
-        </Button>
         <div className="mt-6">
           <LocatorFields
-            label="“Nothing found” message"
-            hint="Optional. The element the site shows when no record matches, so a run can report that instead of failing."
+            label={draft.list ? '“No rows” message' : '“Nothing found” message'}
+            hint={
+              draft.list
+                ? 'Optional. The element the site shows when the list is empty, so a run can report an empty list instead of failing.'
+                : 'Optional. The element the site shows when no record matches, so a run can report that instead of failing.'
+            }
             value={draft.notFound}
             onChange={(notFound) => change({ notFound })}
           />
@@ -706,6 +829,152 @@ export function SkillForm({
         </div>
       </div>
     </form>
+  );
+}
+
+function ListFields({
+  list,
+  errors,
+  inputOptions,
+  hasInputs,
+  onChange,
+  onChangeColumn,
+  onAddColumn,
+  onRemoveColumn,
+}: {
+  list: ListDraft;
+  errors: DraftErrors;
+  inputOptions: ReactNode;
+  hasInputs: boolean;
+  onChange: (part: Partial<ListDraft>) => void;
+  onChangeColumn: (key: number, part: Partial<ColumnDraft>) => void;
+  onAddColumn: () => void;
+  onRemoveColumn: (key: number) => void;
+}) {
+  return (
+    <div className="space-y-5">
+      <div className="sm:max-w-80">
+        <Field
+          label="Name of the list"
+          required
+          hint="What one row is a list of, such as “Orders”."
+          error={errors['list-title']}
+        >
+          {(control) => (
+            <input
+              {...control}
+              value={list.title}
+              maxLength={60}
+              onChange={(event) => onChange({ title: event.target.value })}
+            />
+          )}
+        </Field>
+      </div>
+      <LocatorFields
+        label="Where the table or list is"
+        required
+        hint={`A table, or a bulleted or numbered list. Each row of a table, or each item of a list, becomes one row. A run keeps the first ${MAX_ROWS} rows.`}
+        value={list.locator}
+        error={errors['list-locator']}
+        onChange={(locator) => onChange({ locator })}
+      />
+      <div>
+        <h3 className="font-medium">Columns</h3>
+        <p className="mt-1 mb-3 text-subtle">
+          Each column to read from every row, found by its heading on the page. A list has one
+          column; leave its heading empty.
+        </p>
+        {list.columns.length > 0 && (
+          <ul className={listStyles}>
+            {list.columns.map(({ key, title, type, required, heading, mustMatch }, index) => (
+              <li key={key} data-key={key} className="flex flex-wrap items-start gap-4 p-4">
+                <div className="min-w-48 flex-1">
+                  <Field label="Label" required error={errors[`column-${key}`]}>
+                    {(control) => (
+                      <input
+                        {...control}
+                        value={title}
+                        maxLength={60}
+                        onChange={(event) => onChangeColumn(key, { title: event.target.value })}
+                      />
+                    )}
+                  </Field>
+                </div>
+                <div className="w-36">
+                  <Field label="Type">
+                    {(control) => (
+                      <select
+                        {...control}
+                        value={type}
+                        onChange={(event) =>
+                          onChangeColumn(key, { type: event.target.value as FieldType })
+                        }
+                      >
+                        <Options labels={typeLabels} />
+                      </select>
+                    )}
+                  </Field>
+                </div>
+                <RequiredCheckbox
+                  checked={required}
+                  onChange={(value) => onChangeColumn(key, { required: value })}
+                />
+                <IconButton
+                  className="mt-5"
+                  label={`Remove column ${title || index + 1}`}
+                  onClick={() => onRemoveColumn(key)}
+                >
+                  <Icon icon={Delete02Icon} size={16} />
+                </IconButton>
+                <div className="min-w-48 flex-1 basis-60">
+                  <Field
+                    label="Heading on the page"
+                    hint="Leave empty if it is the same as the label."
+                  >
+                    {(control) => (
+                      <input
+                        {...control}
+                        value={heading}
+                        maxLength={200}
+                        placeholder={title}
+                        onChange={(event) => onChangeColumn(key, { heading: event.target.value })}
+                      />
+                    )}
+                  </Field>
+                </div>
+                {hasInputs && (
+                  <div className="w-60">
+                    <Field
+                      label="Every row must equal"
+                      hint="Proves the page shows the list you asked for."
+                    >
+                      {(control) => (
+                        <select
+                          {...control}
+                          value={mustMatch ?? ''}
+                          onChange={({ target }) =>
+                            onChangeColumn(key, {
+                              mustMatch: target.value ? Number(target.value) : undefined,
+                            })
+                          }
+                        >
+                          <option value="">No check</option>
+                          {inputOptions}
+                        </select>
+                      )}
+                    </Field>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button disabled={list.columns.length >= MAX_FIELDS} onClick={onAddColumn}>
+          <Icon icon={Add01Icon} size={16} />
+          Add column
+        </Button>
+      </div>
+    </div>
   );
 }
 

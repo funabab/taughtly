@@ -1,11 +1,13 @@
 import type {
   ObjectSchema,
+  OutputSchema,
   SkillAssertion,
   SkillContract,
   SkillLocator,
   SkillNode,
   SkillValue,
 } from '@taughtly/skill-schema';
+import { listColumns } from '@taughtly/skill-schema';
 
 export type ChangePart =
   'Name' | 'Description' | 'Websites' | 'Inputs' | 'Steps' | 'Results' | 'Checks';
@@ -48,7 +50,10 @@ function describeValue(value: SkillValue, contract: Contract): string {
   return `the ${scope} ${quote(schema.properties[name]?.title ?? name)}`;
 }
 
-function describeStep(node: Exclude<SkillNode, { op: 'extract' }>, contract: Contract): string {
+function describeStep(
+  node: Exclude<SkillNode, { op: 'extract' | 'extract_list' }>,
+  contract: Contract,
+): string {
   switch (node.op) {
     case 'navigate':
       return `Open ${node.path}`;
@@ -70,6 +75,12 @@ function describeCheck(check: SkillAssertion, contract: Contract): string {
       return `${describeValue(check.left, contract)} must equal ${describeValue(check.right, contract)}`;
     case 'one_of':
       return `${describeValue(check.value, contract)} must be one of ${check.allowed.map(quote).join(', ')}`;
+    case 'every_row': {
+      const list = contract.output_schema.properties[check.list.ref.split('.')[1] ?? ''];
+      const column =
+        list?.type === 'array' ? (list.items.properties[check.column]?.title ?? check.column) : '';
+      return `every row of ${describeValue(check.list, contract)} must have ${describeValue(check.equals, contract)} as its ${quote(column)}`;
+    }
   }
 }
 
@@ -80,10 +91,20 @@ const typeNames: Record<string, string> = {
   boolean: 'yes or no',
 };
 
-function describeField(schema: ObjectSchema, name: string, where?: SkillLocator): string {
+function describeField(
+  schema: ObjectSchema | OutputSchema,
+  name: string,
+  where?: SkillLocator,
+): string {
   const field = schema.properties[name];
+  const type =
+    field?.type === 'array'
+      ? `list of ${listColumns(field)
+          .map(([column, { title, type }]) => `${quote(title ?? column)} (${typeNames[type]})`)
+          .join(', ')}`
+      : (typeNames[field?.type ?? 'string'] ?? field?.type);
   const parts = [
-    typeNames[field?.type ?? 'string'] ?? field?.type,
+    type,
     schema.required.includes(name) ? 'required' : 'optional',
     ...(where ? [`read from ${describeLocator(where)}`] : []),
   ];
@@ -94,6 +115,7 @@ function describeField(schema: ObjectSchema, name: string, where?: SkillLocator)
 function resultLocators(contract: Contract): Map<string, SkillLocator> {
   const found = new Map<string, SkillLocator>();
   for (const node of contract.nodes) {
+    if (node.op === 'extract_list' && !found.has(node.field)) found.set(node.field, node.locator);
     if (node.op !== 'extract') continue;
     for (const [name, locator] of Object.entries(node.mapping)) {
       if (!found.has(name)) found.set(name, locator);
@@ -103,8 +125,10 @@ function resultLocators(contract: Contract): Map<string, SkillLocator> {
 }
 
 function notFoundOf(contract: Contract): SkillLocator | undefined {
-  for (const node of contract.nodes)
+  for (const node of contract.nodes) {
     if (node.op === 'extract' && node.not_found) return node.not_found;
+    if (node.op === 'extract_list' && node.empty) return node.empty;
+  }
   return undefined;
 }
 
@@ -192,7 +216,9 @@ function compareText(part: ChangePart, before: string, after: string): Change[] 
 }
 
 const steps = (contract: Contract) =>
-  contract.nodes.flatMap((node) => (node.op === 'extract' ? [] : [describeStep(node, contract)]));
+  contract.nodes.flatMap((node) =>
+    node.op === 'extract' || node.op === 'extract_list' ? [] : [describeStep(node, contract)],
+  );
 const checks = (contract: Contract) =>
   contract.assertions.map((check) => describeCheck(check, contract));
 

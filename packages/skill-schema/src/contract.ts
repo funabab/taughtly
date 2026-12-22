@@ -27,6 +27,41 @@ export const objectSchema = z.strictObject({
   additionalProperties: z.literal(false).default(false),
 });
 
+/** A run keeps at most this many rows of a list, whatever the page shows (ADR 0015). */
+export const MAX_ROWS = 50;
+export const MAX_COLUMNS = 20;
+
+/**
+ * A result that is a list of rows, such as the orders in a table. Each row has the same typed
+ * columns. Still JSON Schema, so Rovo and MCP clients see an array of objects.
+ */
+export const listFieldSchema = z.strictObject({
+  type: z.literal('array'),
+  title: z.string().max(120).optional(),
+  description: z.string().max(500).optional(),
+  /** Rows kept, at most MAX_ROWS. Missing means MAX_ROWS. */
+  maxItems: z.number().int().min(1).max(MAX_ROWS).optional(),
+  /**
+   * Every column once, in the order people see them. Stores may not keep the order of object
+   * keys, so tables, answers and the form use this. Missing means the order of `items.properties`.
+   */
+  column_order: z.array(fieldName).max(MAX_COLUMNS).optional(),
+  items: z.strictObject({
+    type: z.literal('object'),
+    properties: z.record(fieldName, fieldSchema).refine((columns) => {
+      const count = Object.keys(columns).length;
+      return count >= 1 && count <= MAX_COLUMNS;
+    }, `A list needs 1 to ${MAX_COLUMNS} columns`),
+    required: z.array(fieldName).max(MAX_COLUMNS).default([]),
+    additionalProperties: z.literal(false).default(false),
+  }),
+});
+
+/** Results: single values, lists of rows, or both. Inputs are always single values. */
+export const outputSchema = objectSchema.extend({
+  properties: z.record(fieldName, z.union([fieldSchema, listFieldSchema])),
+});
+
 export const locatorSchema = z.union([
   z.strictObject({
     role: z.string().max(40),
@@ -44,6 +79,9 @@ export const locatorSchema = z.union([
 
 const refSchema = z.strictObject({
   ref: z.string().regex(/^(input|output)\.[a-z][a-z0-9_]{0,63}$/),
+});
+const outputRefSchema = z.strictObject({
+  ref: z.string().regex(/^output\.[a-z][a-z0-9_]{0,63}$/),
 });
 export const valueSchema = z.union([
   refSchema,
@@ -87,6 +125,26 @@ const nodeSchema = z.discriminatedUnion('op', [
     /** Visible only when the site says there is no matching record. A verified negative result. */
     not_found: locatorSchema.optional(),
   }),
+  /**
+   * Reads the rows of one table or list into a list result. A table's columns are found by their
+   * heading, or by position counted from 1. Each item of a list is one row with one column.
+   */
+  z.strictObject({
+    id,
+    op: z.literal('extract_list'),
+    field: fieldName,
+    /** The table or list. It must match exactly one element. */
+    locator: locatorSchema,
+    columns: z.record(
+      fieldName,
+      z.union([
+        z.strictObject({ header: z.string().min(1).max(200) }),
+        z.strictObject({ position: z.number().int().min(1).max(MAX_COLUMNS) }),
+      ]),
+    ),
+    /** Visible only when the site says the list is empty. The result is then a list with no rows. */
+    empty: locatorSchema.optional(),
+  }),
 ]);
 
 const assertionSchema = z.discriminatedUnion('op', [
@@ -96,6 +154,16 @@ const assertionSchema = z.discriminatedUnion('op', [
     op: z.literal('one_of'),
     value: refSchema,
     allowed: z.array(z.string().max(200)).min(1).max(50),
+  }),
+  /**
+   * Every row of a list has this value in one column, such as the status that was asked for. Proves
+   * the page shows the list that was asked for. A list with no rows passes.
+   */
+  z.strictObject({
+    op: z.literal('every_row'),
+    list: outputRefSchema,
+    column: fieldName,
+    equals: valueSchema,
   }),
 ]);
 
@@ -119,7 +187,7 @@ export const skillContractSchema = z
     title: z.string().min(1).max(120),
     intent: z.string().min(1).max(500),
     input_schema: objectSchema,
-    output_schema: objectSchema,
+    output_schema: outputSchema,
     allowed_origins: z.array(originSchema).min(1).max(5),
     effect: z.literal('read_only'),
     /**
@@ -136,24 +204,71 @@ export const skillContractSchema = z
   .superRefine((contract, ctx) => {
     const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
     const inputs = Object.keys(contract.input_schema.properties);
-    const outputs = Object.keys(contract.output_schema.properties);
+    const fields = contract.output_schema.properties;
+    const lists = Object.keys(fields).filter((name) => fields[name]?.type === 'array');
+    const outputs = Object.keys(fields).filter((name) => !lists.includes(name));
     const mapped = contract.nodes.flatMap((n) =>
-      n.op === 'extract' ? Object.keys(n.mapping) : [],
+      n.op === 'extract' ? Object.keys(n.mapping) : n.op === 'extract_list' ? [n.field] : [],
     );
 
-    const checkRef = (value: z.infer<typeof valueSchema>) => {
+    /** A list can only be compared row by row, so other checks may only name single values. */
+    const checkRef = (value: z.infer<typeof valueSchema>, allowList = false) => {
       if (!('ref' in value)) return;
       const [scope, name] = value.ref.split('.') as [string, string];
-      if (!(scope === 'input' ? inputs : outputs).includes(name)) fail(`Unknown ref ${value.ref}`);
+      const known = scope === 'input' ? inputs : [...outputs, ...(allowList ? lists : [])];
+      if (!known.includes(name)) fail(`Unknown ref ${value.ref}`);
     };
-    for (const node of contract.nodes) if (node.op === 'fill') checkRef(node.value);
+    for (const node of contract.nodes) {
+      if (node.op === 'fill') checkRef(node.value);
+      if (node.op === 'extract') {
+        for (const name of Object.keys(node.mapping)) {
+          if (lists.includes(name)) fail(`List ${name} must be read with extract_list`);
+        }
+      }
+      if (node.op === 'extract_list') {
+        const list = fields[node.field];
+        if (list?.type !== 'array') {
+          fail(`extract_list ${node.id} must fill a list output`);
+          continue;
+        }
+        const columns = Object.keys(node.columns);
+        for (const name of columns) {
+          if (!(name in list.items.properties)) fail(`Unknown column ${node.field}.${name}`);
+        }
+        for (const name of Object.keys(list.items.properties)) {
+          if (!columns.includes(name)) fail(`Column ${node.field}.${name} is never read`);
+        }
+        for (const name of list.items.required) {
+          if (!(name in list.items.properties)) fail(`Required column ${name} has no definition`);
+        }
+        const order = list.column_order;
+        if (
+          order &&
+          (new Set(order).size !== order.length ||
+            order.length !== Object.keys(list.items.properties).length ||
+            order.some((name) => !(name in list.items.properties)))
+        ) {
+          fail(`column_order of ${node.field} must name every column once`);
+        }
+      }
+    }
     for (const a of contract.assertions) {
       if (a.op === 'equal') {
         checkRef(a.left);
         checkRef(a.right);
-      } else checkRef(a.value);
+      } else if (a.op === 'every_row') {
+        const [, name] = a.list.ref.split('.') as [string, string];
+        const list = fields[name];
+        if (list?.type !== 'array') fail(`every_row needs a list, not ${a.list.ref}`);
+        else if (!(a.column in list.items.properties)) fail(`Unknown column ${name}.${a.column}`);
+        checkRef(a.equals);
+      } else checkRef(a.value, a.op === 'exists');
     }
-    for (const name of mapped) if (!outputs.includes(name)) fail(`Unmapped output field ${name}`);
+    for (const name of mapped) {
+      if (!(name in fields)) fail(`Unmapped output field ${name}`);
+    }
+    const listReads = mapped.filter((name) => lists.includes(name));
+    if (new Set(listReads).size !== listReads.length) fail('Each list is read by one step only');
     for (const name of contract.output_schema.required) {
       if (!mapped.includes(name)) fail(`Required output ${name} is never extracted`);
     }
@@ -175,7 +290,57 @@ export type SkillAssertion = SkillContract['assertions'][number];
 export type SkillLocator = z.infer<typeof locatorSchema>;
 export type SkillValue = z.infer<typeof valueSchema>;
 export type ObjectSchema = z.infer<typeof objectSchema>;
-export type FieldValues = Record<string, string | number | boolean>;
+export type OutputSchema = z.infer<typeof outputSchema>;
+export type ListField = z.infer<typeof listFieldSchema>;
+type FieldSchema = z.infer<typeof fieldSchema>;
+export type Scalar = string | number | boolean;
+export type FieldValues = Record<string, Scalar>;
+/** One row of a list result, keyed by column. An empty cell is left out. */
+export type Row = FieldValues;
+export type OutputValues = Record<string, Scalar | Row[]>;
+/**
+ * What an author knows a list shows, for a test: how many rows, and rows that must be among them.
+ * A known row may give only some columns.
+ */
+export interface ExpectedList {
+  count?: number;
+  rows: Row[];
+}
+export type ExpectedValues = Record<string, Scalar | ExpectedList>;
+
+/** Rows a run keeps of this list. */
+export const rowLimit = (field: ListField) => Math.min(field.maxItems ?? MAX_ROWS, MAX_ROWS);
+
+/** Single-value fields only, for code that handles each kind on its own. */
+export function scalarFields(schema: OutputSchema): ObjectSchema {
+  const properties = Object.fromEntries(
+    Object.entries(schema.properties).flatMap(([name, field]) =>
+      field.type === 'array' ? [] : [[name, field]],
+    ),
+  );
+  return {
+    ...schema,
+    properties,
+    required: schema.required.filter((name) => name in properties),
+  };
+}
+
+export function listFields(schema: OutputSchema): [string, ListField][] {
+  return Object.entries(schema.properties).flatMap(([name, field]) =>
+    field.type === 'array' ? [[name, field] as [string, ListField]] : [],
+  );
+}
+
+/** A list's columns in the order people see them (see `column_order`). */
+export function listColumns(list: ListField): [string, FieldSchema][] {
+  const { properties } = list.items;
+  const order = list.column_order ?? [];
+  const rest = Object.keys(properties).filter((name) => !order.includes(name));
+  return [...order, ...rest].flatMap((name) => {
+    const field = properties[name];
+    return field ? [[name, field] as [string, FieldSchema]] : [];
+  });
+}
 
 /** Checks typed inputs or outputs. Returns every problem, or the validated values. */
 export function validateFields(
@@ -213,6 +378,97 @@ export function validateFields(
       if (value > (field.maximum ?? Infinity)) problems.push(`${name}: too large`);
     }
     result[name] = value as string | number | boolean;
+  }
+  return problems.length ? { ok: false, problems } : { ok: true, values: result };
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Checks the results of a run: single values as validateFields does, and every row of a list. */
+export function validateOutput(
+  schema: OutputSchema,
+  values: Record<string, unknown>,
+): { ok: true; values: OutputValues } | { ok: false; problems: string[] } {
+  const scalars = validateFields(
+    scalarFields(schema),
+    Object.fromEntries(
+      Object.entries(values).filter(([name]) => schema.properties[name]?.type !== 'array'),
+    ),
+  );
+  const problems = scalars.ok ? [] : [...scalars.problems];
+  const result: OutputValues = scalars.ok ? { ...scalars.values } : {};
+  for (const [name, field] of listFields(schema)) {
+    const value = values[name];
+    if (value === undefined || value === null) {
+      if (schema.required.includes(name)) problems.push(`${name}: required`);
+      continue;
+    }
+    if (!Array.isArray(value)) {
+      problems.push(`${name}: expected a list`);
+      continue;
+    }
+    if (value.length > rowLimit(field)) problems.push(`${name}: more than ${rowLimit(field)} rows`);
+    const rows: Row[] = [];
+    for (const [index, row] of value.entries()) {
+      const checked = isRecord(row)
+        ? validateFields(field.items, row)
+        : { ok: false as const, problems: ['row: expected columns'] };
+      if (checked.ok) rows.push(checked.values);
+      else
+        problems.push(...checked.problems.map((problem) => `${name} row ${index + 1} ${problem}`));
+    }
+    result[name] = rows;
+  }
+  return problems.length ? { ok: false, problems } : { ok: true, values: result };
+}
+
+/**
+ * Checks what an author expects. Single values follow the schema. For a list, `count` is the number
+ * of rows, and unless it is 0 at least one known row is given. A known row may leave columns out.
+ */
+export function validateExpected(
+  schema: OutputSchema,
+  values: Record<string, unknown>,
+): { ok: true; values: ExpectedValues } | { ok: false; problems: string[] } {
+  const scalars = validateFields(
+    scalarFields(schema),
+    Object.fromEntries(
+      Object.entries(values).filter(([name]) => schema.properties[name]?.type !== 'array'),
+    ),
+  );
+  const problems = scalars.ok ? [] : [...scalars.problems];
+  const result: ExpectedValues = scalars.ok ? { ...scalars.values } : {};
+  for (const [name, field] of listFields(schema)) {
+    const value = values[name];
+    if (value === undefined || value === null) {
+      if (schema.required.includes(name)) problems.push(`${name}: required`);
+      continue;
+    }
+    if (!isRecord(value) || !Array.isArray(value.rows)) {
+      problems.push(`${name}: expected a row count and known rows`);
+      continue;
+    }
+    const { count } = value;
+    if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) {
+      problems.push(`${name}: give the number of rows as a whole number`);
+    } else if (count > 0 && value.rows.length === 0) {
+      problems.push(`${name}: give at least one row you know is there`);
+    }
+    if (value.rows.length > rowLimit(field)) problems.push(`${name}: too many rows`);
+    const rows: Row[] = [];
+    const optional = { ...field.items, required: [] };
+    for (const [index, row] of value.rows.entries()) {
+      const checked = isRecord(row)
+        ? validateFields(optional, row)
+        : { ok: false as const, problems: ['row: expected columns'] };
+      if (!checked.ok) {
+        problems.push(...checked.problems.map((p) => `${name} row ${index + 1} ${p}`));
+      } else if (Object.keys(checked.values).length === 0) {
+        problems.push(`${name} row ${index + 1}: fill in at least one column`);
+      } else rows.push(checked.values);
+    }
+    result[name] = { ...(typeof count === 'number' ? { count } : {}), rows };
   }
   return problems.length ? { ok: false, problems } : { ok: true, values: result };
 }

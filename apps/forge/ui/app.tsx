@@ -1,16 +1,17 @@
 import { rovo } from '@forge/bridge';
 import { Add01Icon } from '@hugeicons/core-free-icons';
-import type { AgentCall } from '@taughtly/contracts';
+import type { AgentCall, CheckSchedule } from '@taughtly/contracts';
 import { Icon } from '@taughtly/shared-ui';
 import type { RegisteredSkill } from '@taughtly/skill-schema';
 import { useCallback, useEffect, useState } from 'react';
-import { messageOf, registry } from './api.js';
+import { messageOf, registry, schedules } from './api.js';
 import { Button, ConfirmDialog, Message } from './components.js';
 import { AgentCallTable, EmptyLibrary, LibrarySkeleton, SkillTable } from './library.js';
 import { fromRecording } from './recorded-draft.js';
 import { type OpenedRecording, Recorder } from './recorder.js';
 import { RecordingProblems } from './recording-checks.js';
 import { RunPanel } from './run-panel.js';
+import { ScheduleForm, ScheduleTable } from './schedules.js';
 import { SiteLogins } from './site-logins.js';
 import { SkillForm } from './skill-form.js';
 import { SkillVersions } from './skill-versions.js';
@@ -32,6 +33,8 @@ export function App() {
   const [opened, setOpened] = useState<OpenedRecording>();
   const [library, setLibrary] = useState<Library>();
   const [calls, setCalls] = useState<AgentCall[]>([]);
+  const [checks, setChecks] = useState<CheckSchedule[]>([]);
+  const [scheduling, setScheduling] = useState<RegisteredSkill>();
   const [error, setError] = useState<{ title: string; message: string }>();
   const [notice, setNotice] = useState('');
   const [rovoEnabled, setRovoEnabled] = useState(false);
@@ -40,11 +43,16 @@ export function App() {
 
   const load = useCallback(async () => {
     setError(undefined);
-    const [skills, agentCalls] = await Promise.allSettled([registry.list(), registry.agentCalls()]);
+    const [skills, agentCalls, ownChecks] = await Promise.allSettled([
+      registry.list(),
+      registry.agentCalls(),
+      schedules.list(),
+    ]);
     if (skills.status === 'fulfilled') setLibrary(skills.value);
     else setError({ title: 'Your skills didn’t load', message: messageOf(skills.reason) });
     // The activity list is secondary, so the library stays usable without it.
     if (agentCalls.status === 'fulfilled') setCalls(agentCalls.value);
+    if (ownChecks.status === 'fulfilled') setChecks(ownChecks.value);
   }, []);
 
   useEffect(() => {
@@ -127,6 +135,24 @@ export function App() {
             setView('library');
             setExamples(recordedExamples);
             setOpen(skill);
+          }}
+        />
+      </main>
+    );
+  }
+
+  if (scheduling) {
+    return (
+      <main className="p-6">
+        <ScheduleForm
+          skill={scheduling}
+          onClose={() => setScheduling(undefined)}
+          onSaved={(schedule) => {
+            setScheduling(undefined);
+            setNotice(
+              `Scheduled “${schedule.skillName}” for ${schedule.issueKey}. Results arrive as comments from you.`,
+            );
+            void load();
           }}
         />
       </main>
@@ -256,6 +282,10 @@ export function App() {
               setNotice('');
               setOpen(skill);
             }}
+            onSchedule={(skill) => {
+              setNotice('');
+              setScheduling(skill);
+            }}
             onOpen={(skill) => {
               setNotice('');
               setDetail(skill);
@@ -264,6 +294,24 @@ export function App() {
           />
         )}
       </div>
+
+      {checks.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-base leading-5">Your scheduled checks</h2>
+          <p className="mt-1 mb-3 text-subtle">
+            Each one runs as you and adds its verified result to the work item. Only you can see and
+            change them.
+          </p>
+          <ScheduleTable
+            items={checks}
+            onChanged={(message) => {
+              setNotice(message);
+              void load();
+            }}
+            onError={(message) => setError({ title: 'The check didn’t change', message })}
+          />
+        </section>
+      )}
 
       {calls.length > 0 && (
         <section className="mt-10">

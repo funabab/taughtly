@@ -43,6 +43,7 @@ function page(outcome: SignInOutcome | Error, seen: StoredLogin[] = []): SkillPa
     count: async () => 1,
     text: async () => 'INV-9001',
     hasPasswordField: async () => false,
+    readList: async () => null,
     signIn: async (login) => {
       seen.push(login);
       if (outcome instanceof Error) throw outcome;

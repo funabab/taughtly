@@ -19,13 +19,18 @@ import {
   type WorkItemPort,
 } from '@taughtly/contracts';
 import {
+  type ExpectedValues,
   type FieldValues,
   type ObjectSchema,
+  type OutputSchema,
   type RegisteredSkill,
+  type Row,
   type SkillTest,
+  validateExpected,
   validateFields,
 } from '@taughtly/skill-schema';
 import { readableTime } from '../readable-time.js';
+import { outputTitles, rowCount, splitResult } from '../result-table.js';
 import { parseInputs, type Registry, RegistryFailure } from './service.js';
 
 const POLL_MS = 2_000;
@@ -64,15 +69,25 @@ const runNotFound = () =>
     message: 'No run with that ID is available to you.',
   });
 
-function checkFields(schema: ObjectSchema, values: Record<string, unknown>, what: string) {
+export function checkFields(schema: ObjectSchema, values: Record<string, unknown>, what: string) {
   const checked = validateFields(schema, values);
   if (checked.ok) return checked.values;
-  const onlyMissing = checked.problems.every((problem) => problem.endsWith(': required'));
-  throw new RegistryFailure({
+  throw invalidFields(checked.problems, what);
+}
+
+function checkExpected(schema: OutputSchema, values: Record<string, unknown>) {
+  const checked = validateExpected(schema, values);
+  if (checked.ok) return checked.values;
+  throw invalidFields(checked.problems, 'expected results');
+}
+
+function invalidFields(problems: string[], what: string) {
+  const onlyMissing = problems.every((problem) => problem.endsWith(': required'));
+  return new RegistryFailure({
     code: onlyMissing ? 'INPUT_REQUIRED' : 'INPUT_INVALID',
     message: `Nothing was run because the ${what} are not complete and valid.`,
     nextAction: 'Ask the person for the listed values. Do not guess them.',
-    details: { problems: checked.problems },
+    details: { problems },
   });
 }
 
@@ -81,8 +96,34 @@ function toRunError({ code, message }: { code: RunErrorCode; message: string }):
   return { code, message, ...(nextAction ? { nextAction } : {}) };
 }
 
+const quoted = (value: unknown) => `“${String(value)}”`;
+
+/** What is wrong with a list result, compared with the row count and rows the author knows. */
+function judgeList(
+  field: string,
+  actual: unknown,
+  { count, rows }: { count?: number; rows: Row[] },
+  onPage: number | undefined,
+): TestVerdict['problems'] {
+  if (!Array.isArray(actual)) return [{ field, message: 'expected a list, but found none' }];
+  const found = actual as Row[];
+  const problems: TestVerdict['problems'] = [];
+  const total = Math.max(onPage ?? found.length, found.length);
+  if (count !== undefined && count !== total) {
+    problems.push({ field, message: `expected ${count} rows, but found ${total}` });
+  }
+  for (const known of rows) {
+    const cells = Object.entries(known);
+    if (!found.some((row) => cells.every(([column, value]) => row[column] === value))) {
+      const shown = cells.map(([, value]) => quoted(value)).join(', ');
+      problems.push({ field, message: `expected a row with ${shown}, but no row has them` });
+    }
+  }
+  return problems;
+}
+
 /** A test passes only when the site was read successfully and showed what the author expected. */
-export function judgeTest(view: RunView, expected: FieldValues): TestVerdict | null {
+export function judgeTest(view: RunView, expected: ExpectedValues): TestVerdict | null {
   if (!view.finished) return null;
   if (!view.result) {
     const code = view.error?.code ?? 'INTERNAL';
@@ -98,31 +139,64 @@ export function judgeTest(view: RunView, expected: FieldValues): TestVerdict | n
       problems: [{ message: 'The website said that nothing was found.' }],
     };
   }
-  const problems = Object.entries(expected)
-    .filter(([name, value]) => output[name] !== value)
-    .map(([field, value]) => ({
-      field,
-      message: `expected “${value}”, but found “${output[field] ?? 'nothing'}”`,
-    }));
+  const problems = Object.entries(expected).flatMap(([field, value]) => {
+    if (typeof value === 'object') {
+      return judgeList(field, output[field], value, view.result?.evidence.rows_on_page?.[field]);
+    }
+    const found = output[field];
+    if (found === value) return [];
+    const shown = Array.isArray(found) ? 'a list' : quoted(found ?? 'nothing');
+    return [{ field, message: `expected ${quoted(value)}, but found ${shown}` }];
+  });
   return { verdict: problems.length ? 'failed' : 'passed', problems };
 }
 
+/** Rows an answer shows. The whole result, up to 50 rows, stays in `result`. */
+export const ANSWER_ROWS = 20;
+
+/** Website text in a Markdown table cell: one line, and no character that starts formatting. */
+const cell = (value: string) =>
+  value
+    .replace(/[\s\p{Cc}]+/gu, ' ')
+    .trim()
+    .replace(/[\\`*_[\]<>|#~!]/g, (c) => `\\${c}`) || '–';
+
 /** One line an agent can show as it is. Website text can't start a new line in it. */
 export function toAnswer(
-  { outcome, output, evidence }: RunResult,
-  titles: Record<string, string>,
+  result: RunResult,
+  labels: { titles: Record<string, string>; columns?: Record<string, Record<string, string>> },
   proof: RunView['proof'] = null,
 ) {
+  const { outcome, evidence } = result;
   const line = (value: string) => value.replace(/[\s\p{Cc}]+/gu, ' ').trim();
-  const values = Object.entries(output ?? {}).map(
-    ([name, value]) => `${line(titles[name] ?? name)}: ${line(String(value)) || '–'}`,
-  );
+  const { values, tables } = splitResult(result, labels);
   const said =
-    outcome === 'not_found' || values.length === 0
+    outcome === 'not_found' || (values.length === 0 && tables.length === 0)
       ? 'The website reported that nothing matches'
-      : values.join('; ');
+      : [
+          ...values.map(([title, value]) => `${line(title)}: ${line(value) || '–'}`),
+          ...tables.map((table) => `${line(table.title)}: ${rowCount(table)}`),
+        ].join('; ');
   const read = `${said} (read from ${line(evidence.source_url)} at ${readableTime(evidence.observed_at)})`;
-  return proof ? `${read} Proof: ${line(proof.url)}` : read;
+  const first = proof ? `${read} Proof: ${line(proof.url)}` : read;
+  // A list becomes a short Markdown table under the line, so the line still holds the source.
+  const blocks = tables
+    .filter(({ rows }) => rows.length > 0)
+    .map((table) => {
+      const shown = table.rows.slice(0, ANSWER_ROWS);
+      const more =
+        table.total > shown.length
+          ? `\n\nShowing ${shown.length} of ${table.total} rows. ${table.total > table.rows.length ? `The result holds the first ${table.rows.length}.` : 'The result holds them all.'}`
+          : '';
+      return [
+        `| ${table.headings.map(cell).join(' | ')} |`,
+        `| ${table.headings.map(() => '---').join(' | ')} |`,
+        ...shown.map((row) => `| ${row.map(cell).join(' | ')} |`),
+      ]
+        .join('\n')
+        .concat(more);
+    });
+  return [first, ...blocks].join('\n\n');
 }
 
 function describe(view: RunView, skillName: string): string {
@@ -146,19 +220,23 @@ export function createRuns({
     { contract, contractHash }: Pick<RegisteredSkill, 'contract' | 'contractHash'>,
     inputs: FieldValues,
     purpose: SkillRun['purpose'],
-    expected?: FieldValues,
+    expected?: ExpectedValues,
+    idempotencyKey: string = randomUUID(),
   ): Promise<SkillRunReport> {
     const response = await runner.start({
       skill: contract,
       contract_hash: contractHash,
       inputs,
-      idempotency_key: randomUUID(),
+      idempotency_key: idempotencyKey,
       actor_account_id: actor.accountId,
     });
     if (!response.ok) {
       const error = toRunError(response.error);
       throw new RegistryFailure({ ...error, details: { runStarted: false } });
     }
+    // A repeated key returns the first run, which may already be on a work item: keep its record.
+    const earlier = response.duplicate ? await store.getRun(response.run.run_id) : undefined;
+    if (earlier?.actorAccountId === actor.accountId) return report(earlier, response.run);
     const run: SkillRun = {
       runId: response.run.run_id,
       skillId: contract.skill_id,
@@ -249,7 +327,7 @@ export function createRuns({
   }
 
   const requirePublished = (skill: RegisteredSkill) => {
-    if (skill.status === 'published') return;
+    if (skill.status === 'published' && skill.contract.effect === 'read_only') return;
     throw new RegistryFailure({
       code: 'TEST_REQUIRED',
       message: `“${skill.contract.title}” is a draft, so nothing was run.`,
@@ -276,9 +354,8 @@ export function createRuns({
     }
     if (current.finished && current.result) {
       const skill = await store.get(current.skillId);
-      const fields = Object.entries(skill?.contract.output_schema.properties ?? {});
-      const titles = Object.fromEntries(fields.map(([name, { title }]) => [name, title ?? name]));
-      current = { ...current, answer: toAnswer(current.result, titles, current.proof) };
+      const labels = outputTitles(skill?.contract.output_schema);
+      current = { ...current, answer: toAnswer(current.result, labels, current.proof) };
     }
     return forAgent(current);
   }
@@ -300,13 +377,7 @@ export function createRuns({
       }
       const { input_schema, output_schema } = candidate.contract;
       const values = checkFields(input_schema, inputs, 'inputs');
-      return start(
-        actor,
-        candidate,
-        values,
-        'test',
-        checkFields(output_schema, expected, 'expected results'),
-      );
+      return start(actor, candidate, values, 'test', checkExpected(output_schema, expected));
     },
 
     /** Starts a published skill from the page, which then reads the run until it finishes. */
@@ -319,6 +390,22 @@ export function createRuns({
 
     check: (actor: RegistryActor, input: unknown) =>
       check(actor, runIdInputSchema.parse(input).runId),
+
+    /**
+     * Starts a published skill for a scheduled check. The same key gives the same run, so a
+     * repeated trigger cannot start a second one (ADR 0013).
+     */
+    async startScheduled(
+      actor: RegistryActor,
+      skillId: string,
+      inputs: FieldValues,
+      idempotencyKey: string,
+    ): Promise<SkillRunReport> {
+      const skill = await registry.getVisible(actor, skillId);
+      requirePublished(skill);
+      const values = checkFields(skill.contract.input_schema, inputs, 'inputs');
+      return start(actor, skill, values, 'use', undefined, idempotencyKey);
+    },
 
     /** Runs a published skill for an agent and waits as long as one call allows. */
     async runForAgent(actor: RegistryActor, skillId: unknown, inputsJson: unknown) {
@@ -335,7 +422,11 @@ export function createRuns({
     },
 
     /** Adds one verified result to one work item, once. */
-    async addResult(actor: RegistryActor, input: unknown): Promise<AddedResult> {
+    async addResult(
+      actor: RegistryActor,
+      input: unknown,
+      { scheduled = false }: { scheduled?: boolean } = {},
+    ): Promise<AddedResult> {
       const parsed = addResultInputSchema.safeParse(input);
       const issueKey = parsed.success ? parsed.data.issueKey.trim().toUpperCase() : '';
       if (!parsed.success || !/^[A-Z][A-Z0-9_]*-[0-9]+$/.test(issueKey)) {
@@ -364,8 +455,7 @@ export function createRuns({
         });
       }
       const skill = await store.get(run.skillId);
-      const fields = Object.entries(skill?.contract.output_schema.properties ?? {});
-      const titles = Object.fromEntries(fields.map(([name, { title }]) => [name, title ?? name]));
+      const { titles, columns } = outputTitles(skill?.contract.output_schema);
 
       // Claim first, so two calls at the same time can never add two comments.
       const claimed: SkillRun = {
@@ -379,7 +469,15 @@ export function createRuns({
 
       let answer: Awaited<ReturnType<WorkItemPort['addComment']>>;
       try {
-        const comment = { skillName: run.skillName, runId, result, titles, proof };
+        const comment = {
+          skillName: run.skillName,
+          runId,
+          result,
+          titles,
+          columns,
+          proof,
+          ...(scheduled ? { scheduled } : {}),
+        };
         answer = await workItems.addComment(issueKey, comment);
       } catch (error) {
         // Forge stopped the call to ask for consent, so nothing reached Jira.

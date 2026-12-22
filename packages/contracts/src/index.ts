@@ -33,4 +33,5 @@ export * from './pairing.js';
 export * from './registry.js';
 export * from './run-api.js';
 export * from './runs.js';
+export * from './schedules.js';
 export { type Health, healthSchema, systemContract } from './system.js';
