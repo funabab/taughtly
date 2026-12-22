@@ -4,19 +4,50 @@
 
 @layer base {
   html {
-    scroll-padding-top: 1.5rem;
+    scroll-padding-top: 4.5rem;
   }
 
   body {
     font-size: 1.0625rem;
     line-height: 1.6;
+    @apply grain;
   }
+}
+
+/* Fine grain keeps soft light from showing bands. It lies under everything else. */
+@utility grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .52 0 0 0 0 .56 0 0 0 .032 0'/%3E%3C/filter%3E%3Crect width='192' height='192' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* The width every section shares. */
 @utility wrap {
   width: min(100% - 2.5rem, 75rem);
   margin-inline: auto;
+}
+
+/*
+ * The header stays, and slides up a little so it takes less room once you scroll. Its background
+ * arrives with the content that passes under it.
+ */
+@utility site-header {
+  position: sticky;
+  z-index: 20;
+  top: -0.75rem;
+  padding-top: 0.75rem;
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: color-mix(in srgb, var(--tl-canvas) 92%, transparent);
+    box-shadow: 0 1px 0 var(--tl-rim);
+    backdrop-filter: blur(14px) saturate(1.4);
+    @supports (animation-timeline: scroll()) {
+      animation: m-fade linear both;
+      animation-timeline: scroll();
+      animation-range: 0 5rem;
+    }
+  }
 }
 
 @utility nav-link {
@@ -28,13 +59,13 @@
     background-color 140ms ease,
     color 140ms ease;
   &:hover {
+    background: color-mix(in srgb, var(--tl-ink) 6%, transparent);
     color: var(--tl-ink);
   }
   &[aria-current="page"] {
-    background: var(--tl-surface);
+    @apply raised;
     color: var(--tl-ink);
     font-weight: 600;
-    box-shadow: inset 0 0 0 1px var(--tl-line);
   }
 }
 
@@ -65,6 +96,7 @@
   text-decoration: underline;
   text-decoration-color: var(--tl-line-strong);
   text-underline-offset: 0.2em;
+  transition: text-decoration-color 140ms ease;
   &:hover {
     text-decoration-color: currentColor;
   }
@@ -80,11 +112,63 @@
 
 /* Links that look like the shared Button, for places where the action is to go somewhere. */
 @utility button-main {
-  @apply pressable inline-flex min-h-12 items-center justify-center rounded-control bg-accent px-5.5 text-base font-semibold text-on-accent hover:bg-accent/85;
+  @apply pressable relative inline-flex min-h-12 items-center justify-center gap-2 rounded-control px-5.5 text-base font-semibold text-on-accent;
+  background: linear-gradient(
+    color-mix(in srgb, var(--tl-accent) 90%, var(--tl-line-strong)),
+    var(--tl-accent) 60%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 1px 2px var(--tl-shade),
+    0 8px 16px -8px var(--tl-shade);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--tl-on-accent);
+    opacity: 0;
+    transition: opacity 140ms ease;
+  }
+  @media (hover: hover) {
+    &:hover::after {
+      opacity: 0.12;
+    }
+  }
 }
 
 @utility button-plain {
-  @apply pressable inline-flex min-h-12 items-center justify-center rounded-control border border-line bg-surface px-5.5 text-base font-semibold text-ink hover:border-line-strong;
+  @apply pressable raised relative inline-flex min-h-12 items-center justify-center gap-2 rounded-control px-5.5 text-base font-semibold text-ink;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--tl-ink);
+    opacity: 0;
+    transition: opacity 140ms ease;
+  }
+  @media (hover: hover) {
+    &:hover::after {
+      opacity: 0.06;
+    }
+  }
+}
+
+/* Large type catches the same light: brightest at the top. */
+@utility lit {
+  background: linear-gradient(
+    var(--tl-ink) 35%,
+    color-mix(in srgb, var(--tl-ink) 45%, var(--tl-ink-soft))
+  );
+  background-clip: text;
+  color: transparent;
+  /* Room for the tails of letters, which the background would cut. */
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+  @media (forced-colors: active) {
+    color: CanvasText;
+  }
 }
 
 @utility skip-link {
@@ -176,6 +260,44 @@
   }
 }
 
+/* Light that follows the mouse over a card: a little on its face, more along its rim. */
+@utility shine {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+  & > span {
+    position: absolute;
+    overflow: hidden;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0.05;
+  }
+  & > span:last-child {
+    border: 1px solid transparent;
+    mask:
+      linear-gradient(#111 0 0) padding-box exclude,
+      linear-gradient(#111 0 0);
+    opacity: 0.55;
+  }
+  & i {
+    position: absolute;
+    top: -15rem;
+    left: -15rem;
+    width: 30rem;
+    height: 30rem;
+    background: radial-gradient(closest-side, var(--tl-ink), transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :hover > & {
+      opacity: 1;
+    }
+  }
+}
+
 /* The trail between sections: down, across, and down again, always with the same corner. */
 @utility turn {
   --bend: 1.5rem;
@@ -199,7 +321,7 @@
       border-width: 0 2px 2px 0;
       border-bottom-right-radius: var(--bend);
     }
-    & > span:last-child {
+    & > span:nth-child(2) {
       position: absolute;
       border: 0 solid var(--tl-trail);
       inset: calc(50% - 1px) auto 0 calc(var(--to) - 1px);
@@ -217,7 +339,7 @@
       border-width: 0 0 2px 2px;
       border-radius: 0 0 0 var(--bend);
     }
-    & > span:last-child {
+    & > span:nth-child(2) {
       inset: calc(50% - 1px) calc(100% - (var(--to)) - 1px) 0 auto;
       border-width: 2px 2px 0 0;
       border-radius: 0 var(--bend) 0 0;
@@ -225,121 +347,298 @@
   }
 }
 
-/* The window carries the first screen: a lit top edge and a little light behind it in dark. */
-@utility stage {
+/*
+ * Light from above, falling on what matters in a section. Soft and wide, never a glow round a card.
+ * The element needs a stacking context of its own.
+ */
+@utility pool {
   &::before {
     content: "";
     position: absolute;
-    z-index: 1;
-    inset: 0 8% auto;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--tl-ink) 68%, transparent);
-    opacity: 0;
+    z-index: -1;
+    inset: -9rem -10% auto;
+    height: 46rem;
+    max-height: 100vh;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--tl-wash) 70%, transparent),
+      transparent
+    );
+    pointer-events: none;
+    @media (prefers-color-scheme: light) {
+      background: radial-gradient(closest-side, var(--tl-raised), transparent);
+    }
   }
+}
+
+/* A bright line along the top edge of the one window that opens the page. */
+@utility stage {
   &::after {
     content: "";
     position: absolute;
-    z-index: -1;
-    inset: -4.5rem 0 auto 30%;
-    height: 16rem;
-    background: radial-gradient(closest-side, var(--tl-ink), transparent);
-    opacity: 0;
-  }
-  @media (prefers-color-scheme: dark) {
-    &::before {
-      opacity: 0.75;
-    }
-    &::after {
-      opacity: 0.13;
+    z-index: 1;
+    inset: 0 6% auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--tl-ink-soft) 72%, transparent);
+    opacity: 0.75;
+    @media (prefers-color-scheme: light) {
+      opacity: 0;
     }
   }
 }
 
 /* The install steps hang on a trail that runs across, or down on a small screen. */
-@utility install-step {
-  &:not(:last-child)::before {
-    content: "";
-    position: absolute;
-    inset: 1rem auto -1rem calc(0.75rem - 1px);
-    width: 2px;
-    background: var(--tl-trail);
-    @variant lg {
-      inset: -1px 0 auto;
-      width: auto;
-      height: 2px;
+@utility install-line {
+  position: absolute;
+  inset: 1rem auto -2.5rem calc(0.75rem - 1px);
+  width: 2px;
+  background: var(--tl-trail);
+  @variant lg {
+    inset: -1px -1rem auto 0;
+    width: auto;
+    height: 2px;
+    transform-origin: left;
+  }
+}
+
+/* The page ends on the dot, with the last of the light behind it. */
+@utility end-dot {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    0 0 0 8px color-mix(in srgb, var(--tl-ink) 7%, transparent),
+    0 0 90px 24px color-mix(in srgb, var(--tl-ink) 20%, transparent);
+  @media (prefers-color-scheme: light) {
+    box-shadow:
+      0 0 0 8px color-mix(in srgb, var(--tl-ink) 7%, transparent),
+      0 18px 40px -8px var(--tl-shade);
+  }
+}
+
+/*
+ * The trail draws itself down to the line people read at, a bit below the middle of the screen,
+ * and carries the dot there. The quiet trail under it is always complete, so where a browser can't
+ * tie motion to scrolling nothing is missing.
+ */
+@utility tracing {
+  display: none;
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      display: block;
+      view-timeline: --trace;
+      view-timeline-inset: 62% 37%;
     }
   }
 }
 
-/* The dot at the end of the page is lit. */
-@utility end-dot {
-  @media (prefers-color-scheme: dark) {
-    box-shadow: 0 0 60px 6px color-mix(in srgb, var(--tl-accent) 45%, transparent);
+@utility trace-line {
+  stroke-dasharray: 1;
+  animation: trace-draw linear both;
+  animation-timeline: --trace;
+}
+
+@utility trace-dot {
+  offset-rotate: 0deg;
+  animation:
+    trace-along linear both,
+    trace-show linear both;
+  animation-timeline: --trace;
+}
+
+@utility trace-down {
+  animation: trace-down linear both;
+  animation-timeline: --trace;
+}
+
+@utility trace-tip {
+  animation:
+    trace-down linear both,
+    trace-show linear both;
+  animation-timeline: --trace;
+}
+
+@keyframes trace-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes trace-along {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+@keyframes trace-down {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes trace-show {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  1%,
+  99% {
+    opacity: 1;
   }
 }
 
 /* A background: noticed after the words and the product. It fades in once and stays still. */
 @utility strands {
   opacity: 0;
+  mask: linear-gradient(transparent, #111 8rem);
   transition: opacity 1.4s ease;
   &[data-ready] {
     /* The same value reads heavier in light. */
     opacity: 0.26;
     @media (prefers-color-scheme: dark) {
-      opacity: 0.34;
+      opacity: 0.28;
     }
   }
 }
 
 /*
- * The hero plays once: the page is filled in and the recorder writes it down. Without motion it
- * is all there.
+ * Scenes. Inside [data-scene], these play once at `--at`. Without that attribute, without scripts
+ * and with reduced motion, everything is simply in its finished state (landing/motion.tsx).
+ * Only opacity, transform and clip-path move.
  */
-@media (prefers-reduced-motion: no-preference) {
-  .hero-type {
-    animation: hero-type 260ms steps(7) var(--at) both;
+.m-gone,
+.m-during {
+  opacity: 0;
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-scene] {
+    & .m-rise {
+      animation: m-rise 420ms var(--ease-snap) var(--at, 0s) both;
+    }
+    & .m-fade {
+      animation: m-fade 200ms ease var(--at, 0s) both;
+    }
+    & .m-gone {
+      animation: m-gone 110ms ease var(--at, 0s) both;
+    }
+    & .m-during {
+      animation:
+        m-fade 160ms ease calc(var(--at, 0s) + 90ms) both,
+        m-gone 110ms ease var(--until) forwards;
+    }
+    & .m-away {
+      animation:
+        m-gone 110ms ease var(--at, 0s) both,
+        m-fade 160ms ease calc(var(--until) + 90ms) forwards;
+    }
+    & .m-wipe {
+      animation: m-wipe var(--for, 520ms) var(--ease-travel) var(--at, 0s) both;
+    }
+    & .m-grow {
+      animation: m-grow var(--for, 700ms) var(--ease-travel) var(--at, 0s) both;
+    }
+    & .m-travel {
+      animation: m-travel var(--for, 700ms) var(--ease-travel) var(--at, 0s) both;
+    }
+    & .m-type {
+      animation: m-wipe var(--for, 560ms) steps(var(--letters, 7)) var(--at, 0s) both;
+    }
+    & .m-press {
+      animation: m-press 220ms var(--ease-snap) var(--at, 0s) both;
+    }
+    & .m-pop {
+      animation: m-pop 260ms var(--ease-snap) var(--at, 0s) both;
+    }
+    & .m-count {
+      animation: m-count var(--for) step-end var(--at, 0s) both;
+    }
   }
-  .hero-in,
-  .hero-step {
-    animation: hero-in 320ms var(--ease-snap) var(--at) both;
-  }
-  .hero-press {
-    animation: hero-press 260ms ease-out var(--at) both;
-  }
-  .hero-ring {
-    animation: hero-ring 260ms var(--ease-snap) var(--at) both;
+  [data-scene="ready"] [class*="m-"] {
+    animation-play-state: paused;
   }
 }
 
-.hero-ring {
-  box-shadow: 0 0 0 2px var(--tl-ink);
-}
-
-@keyframes hero-type {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
-}
-
-@keyframes hero-in {
+@keyframes m-rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
 }
 
-@keyframes hero-press {
-  50% {
-    transform: scale(0.96);
-    background: var(--tl-line-strong);
-  }
-}
-
-@keyframes hero-ring {
+@keyframes m-fade {
   from {
-    box-shadow: 0 0 0 0 transparent;
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes m-gone {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* The large insets on the other sides keep outlines and shadows whole. */
+@keyframes m-wipe {
+  from {
+    clip-path: inset(-1rem 100% -1rem 0);
+  }
+  to {
+    clip-path: inset(-1rem -1rem -1rem 0);
+  }
+}
+
+@keyframes m-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes m-travel {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes m-press {
+  40% {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes m-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* The number of steps in the hero, one row for each. */
+@keyframes m-count {
+  0% {
+    transform: none;
+  }
+  32% {
+    transform: translateY(-20%);
+  }
+  42% {
+    transform: translateY(-40%);
+  }
+  50% {
+    transform: translateY(-60%);
+  }
+  88%,
+  100% {
+    transform: translateY(-80%);
   }
 }

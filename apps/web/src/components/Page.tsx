@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { cn, Mark } from '@taughtly/shared-ui';
 import type { ReactNode } from 'react';
+import { TraceDown } from '../landing/parts';
 import { EFFECTIVE_DATE, IS_DRAFT, SUPPORT_EMAIL } from '../site';
 
 /** The parts of the landing page worth jumping to. */
@@ -26,35 +27,41 @@ export function Page({ children }: { children: ReactNode }) {
           </p>
         </div>
       )}
-      <header className="wrap flex h-18 items-center gap-x-10">
-        <Link
-          to="/"
-          className="mr-auto flex items-center gap-2.5 font-display text-xl font-semibold tracking-[-0.03em]"
-        >
-          <Mark className="size-7" />
-          Taughtly
-        </Link>
-        <nav aria-label="Main" className="flex items-center gap-x-1">
-          {SECTIONS.map(({ hash, name }) => (
-            <Link
-              key={hash}
-              to="/"
-              hash={hash}
-              activeOptions={{ includeHash: true }}
-              className="nav-link max-md:hidden"
-            >
-              {name}
+      <header className="site-header">
+        <div className="wrap flex h-16 items-center gap-x-10">
+          <Link
+            to="/"
+            className="mr-auto flex items-center gap-2.5 font-display text-xl font-semibold tracking-[-0.03em]"
+          >
+            <Mark className="size-7" />
+            Taughtly
+          </Link>
+          <nav aria-label="Main" className="flex items-center gap-x-1">
+            {SECTIONS.map(({ hash, name }) => (
+              <Link
+                key={hash}
+                to="/"
+                hash={hash}
+                activeOptions={{ includeHash: true }}
+                className="nav-link max-md:hidden"
+              >
+                {name}
+              </Link>
+            ))}
+            <Link to="/support" className="nav-link max-sm:hidden">
+              Support
             </Link>
-          ))}
-          <Link to="/support" className="nav-link max-sm:hidden">
-            Support
-          </Link>
-          <Link to="/" hash="install" className="button-plain ml-3 min-h-9 px-3.5 text-[0.9375rem]">
-            Install
-          </Link>
-        </nav>
+            <Link
+              to="/"
+              hash="install"
+              className="button-plain ml-3 min-h-9 px-3.5 text-[0.9375rem]"
+            >
+              Install
+            </Link>
+          </nav>
+        </div>
       </header>
-      <main id="content" className="grow">
+      <main id="content" className="grow overflow-x-clip">
         {children}
       </main>
       <Footer />
@@ -65,9 +72,10 @@ export function Page({ children }: { children: ReactNode }) {
 /** The top of the footer draws the mark: a bar across the page, a stem, and the dot. */
 function Footer() {
   return (
-    <footer className="mt-28 border-t-2 border-trail lg:mt-40">
+    <footer className="relative isolate mt-28 overflow-hidden bg-sunken shadow-[inset_0_2px_0_var(--tl-trail)] lg:mt-40">
       <div aria-hidden="true" className="relative h-32 [--trail-x:50%] lg:h-44">
         <div className="trail h-full" />
+        <TraceDown />
         <span className="end-dot absolute top-full left-1/2 size-9 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent" />
       </div>
       <div className="wrap grid gap-x-16 gap-y-12 pt-20 pb-16 sm:grid-cols-[1fr_auto] lg:pt-24">
@@ -109,7 +117,7 @@ function Footer() {
           </ul>
         </nav>
       </div>
-      <div className="wrap grid gap-x-16 gap-y-3 border-t border-line py-7 text-sm text-ink-soft lg:grid-cols-2">
+      <div className="wrap grid gap-x-16 gap-y-3 py-7 text-sm shadow-[0_-1px_0_var(--tl-rim)] text-ink-soft lg:grid-cols-2">
         <p>Licensed under Apache 2.0. Taughtly is not made or endorsed by Atlassian or Google.</p>
         <p>
           Taughtly Recorder’s use of information received from Google APIs will adhere to the{' '}

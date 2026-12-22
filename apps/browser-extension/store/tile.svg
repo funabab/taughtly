@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280" width="440" height="280">
   <title>Taughtly Recorder</title>
-  <rect width="440" height="280" fill="#111"/>
-  <g fill="#fff">
+  <rect width="440" height="280" fill="#111316"/>
+  <g fill="#eff0f3">
     <rect x="48" y="72" width="112" height="31" rx="6"/>
     <rect x="88.500" y="103" width="31" height="52"/>
     <circle cx="104" cy="182" r="22"/>
   </g>
-  <rect x="212" y="40" width="260" height="280" rx="10" fill="#f2f2f2"/>
-  <rect x="222" y="50" width="250" height="44" rx="6" fill="#111"/>
-  <circle cx="246" cy="72" r="6" fill="#fff"/><rect x="264" y="66" width="96" height="12" rx="2" fill="#fff"/>
-  <rect x="245" y="94" width="2" height="186" fill="#b0b0b0"/>
-  <g fill="#7a7a7a"><circle cx="246" cy="122" r="4.500"/><circle cx="246" cy="154" r="4.500"/></g>
-  <g fill="#b0b0b0"><rect x="268" y="116" width="122" height="12" rx="2"/><rect x="268" y="148" width="84" height="12" rx="2"/></g>
-  <rect x="246" y="205" width="24" height="3" fill="#111"/><circle cx="246" cy="206.500" r="7" fill="#111"/>
-  <rect x="269.500" y="178.500" width="200" height="60" rx="6" fill="#fff" stroke="#111" stroke-width="3"/>
-  <rect x="284" y="192" width="70" height="11" rx="2" fill="#b0b0b0"/><rect x="284" y="212" width="112" height="15" rx="2" fill="#111"/>
+  <rect x="212" y="40" width="260" height="280" rx="10" fill="#ebedf0"/>
+  <rect x="222" y="50" width="250" height="44" rx="6" fill="#1b1e24"/>
+  <circle cx="246" cy="72" r="6" fill="#f6f7f9"/><rect x="264" y="66" width="96" height="12" rx="2" fill="#f6f7f9"/>
+  <rect x="245" y="94" width="2" height="186" fill="#a5a9b1"/>
+  <g fill="#7c8088"><circle cx="246" cy="122" r="4.500"/><circle cx="246" cy="154" r="4.500"/></g>
+  <g fill="#a5a9b1"><rect x="268" y="116" width="122" height="12" rx="2"/><rect x="268" y="148" width="84" height="12" rx="2"/></g>
+  <rect x="246" y="205" width="24" height="3" fill="#1b1e24"/><circle cx="246" cy="206.500" r="7" fill="#1b1e24"/>
+  <rect x="269.500" y="178.500" width="200" height="60" rx="6" fill="#fbfcfd" stroke="#1b1e24" stroke-width="3"/>
+  <rect x="284" y="192" width="70" height="11" rx="2" fill="#a5a9b1"/><rect x="284" y="212" width="112" height="15" rx="2" fill="#1b1e24"/>
 </svg>

@@ -359,8 +359,8 @@ async function showStatus(before: Recording | null, after: Recording | null): Pr
   // Black and white swap over for a pause. Both are readable on light and dark toolbars.
   const [text, color, textColor] =
     after?.status === 'recording' && !after.hold
-      ? ['REC', '#111111', '#ffffff']
-      : [live ? 'II' : '', '#ffffff', '#111111'];
+      ? ['REC', '#1b1e24', '#f6f7f9']
+      : [live ? 'II' : '', '#f6f7f9', '#1b1e24'];
   await browser.action.setBadgeText({ text });
   await browser.action.setBadgeBackgroundColor({ color });
   await browser.action.setBadgeTextColor({ color: textColor });

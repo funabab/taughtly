@@ -1,7 +1,15 @@
-import { CheckmarkCircle02Icon, Link01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
-import { Badge, cn, Icon } from '@taughtly/shared-ui';
+import {
+  ArrowRight02Icon,
+  ArrowUp02Icon,
+  CheckmarkCircle02Icon,
+  Globe02Icon,
+  Link01Icon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
+import { Badge, Busy, cn, Icon, Mark } from '@taughtly/shared-ui';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { SITE, Step, Title } from './parts';
+import { Scene, Shine } from './motion';
+import { SITE, Title, TraceDown } from './parts';
 import { type Curve, type Point, Strands } from './Strands';
 
 /** One example on the left, and the skill it becomes on the right. */
@@ -12,7 +20,7 @@ export function ToSkill() {
       aria-labelledby="skill-title"
       className="wrap trail scroll-mt-10 [--step-room:3.375rem] [--trail-x:2.1875rem] lg:[--step-room:3rem] lg:[--trail-x:1.75rem]"
     >
-      <div className="grid gap-x-16 gap-y-5 pb-14 pl-(--step-room) lg:grid-cols-[1.15fr_1fr] lg:items-end lg:pb-20">
+      <div className="grid gap-x-16 gap-y-5 pb-14 pl-(--step-room) lg:grid-cols-[1.45fr_1fr] lg:items-end lg:pb-20">
         <Title id="skill-title">Your example becomes a blank to fill in</Title>
         <p className="max-w-[46ch] text-lg text-ink-soft">
           You typed PO-1001. The next person needs a different order. Taughtly turns what you typed
@@ -20,86 +28,79 @@ export function ToSkill() {
           can’t tell from the recording.
         </p>
       </div>
-      <div className="lg:grid lg:grid-cols-[25rem_1fr_31rem]">
-        <ol className="lg:pt-6">
-          <Step number={1} verb="Open" object="/orders" className="lg:h-13" />
-          <Step
-            number={2}
-            verb="Type in"
-            object="Order number"
-            value={<Lifted>PO-1001</Lifted>}
-            className="lg:h-20"
-          />
-          <Step number={3} verb="Click" object="Find order" detail="button" className="lg:h-13" />
-          <Step number={4} verb="Open" object="/orders" className="lg:h-13" />
-          <Step number={5} verb="Result" object="Delivery status" value="Delivered" result />
-        </ol>
-        <svg
+      <TraceDown />
+      <Scene className="grid items-center gap-4 pl-(--step-room) lg:grid-cols-[1fr_auto_1.15fr] lg:gap-6">
+        <Recording />
+        <span
           aria-hidden="true"
-          viewBox="0 0 304 340"
-          preserveAspectRatio="none"
-          className="hidden h-85 w-full overflow-visible text-ink lg:block"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
+          className="raised m-fade mx-auto inline-flex size-10 items-center justify-center rounded-full text-ink-soft max-lg:rotate-90"
+          style={at(0.4)}
         >
-          <path vectorEffect="non-scaling-stroke" d="M-262 129H60C150 129 130 142 210 142H304" />
-          <path vectorEffect="non-scaling-stroke" d="M0 306H60C150 306 130 230 210 230H304" />
-        </svg>
-        <div className="lifted mt-8 rounded-card border border-line bg-surface max-lg:ml-(--step-room) lg:mt-0">
-          <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-5 sm:px-6">
+          <Icon icon={ArrowRight02Icon} size={18} />
+        </span>
+        <div className="lifted relative rounded-card p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-xl font-semibold tracking-[-0.02em]">Look up a supplier order</p>
-              <p className="mt-1 font-mono text-[0.8125rem] text-ink-soft">{SITE}</p>
+              <p className="mt-1 text-[0.9375rem] text-ink-soft">Made from your recording</p>
             </div>
-            <Badge>Draft</Badge>
-          </div>
-          <Row name="Input" className="lg:h-24">
-            <span className="flex min-h-11 grow items-center justify-between gap-3 rounded-control border-2 border-dashed border-line-strong px-3 whitespace-nowrap">
-              Order number
-              <span className="text-[0.8125rem] text-ink-soft">Required</span>
+            <span className="shrink-0 rounded-full bg-wash px-2.5 py-0.5 text-[0.8125rem] text-ink-mid">
+              Draft
             </span>
-          </Row>
-          <Row name="Result" className="lg:h-20">
-            <span className="font-semibold">Delivery status</span>
-          </Row>
-          <Row name="Website">
-            <span>Only {SITE}</span>
-          </Row>
-          <Row name="Effect">
-            <span>Reads the page and changes nothing</span>
-          </Row>
+          </div>
+          <p className="mt-8 text-[0.9375rem] text-ink-soft">Input, asked every time</p>
+          <p className="hollow mt-2 flex h-14 items-center rounded-control px-4 text-lg">
+            <span className="grid *:col-start-1 *:row-start-1">
+              <span className="m-fade font-semibold" style={at(1.15)}>
+                Order number
+              </span>
+              <span aria-hidden="true" className="m-during" style={at(0.65, 1.1)}>
+                <Lifted>PO-1001</Lifted>
+              </span>
+            </span>
+          </p>
+          <p className="mt-6 text-[0.9375rem] text-ink-soft">Result, read from the page</p>
+          <p className="m-rise mt-1.5 text-lg font-semibold" style={at(1.2)}>
+            Delivery status
+          </p>
+          <p className="mt-8 text-[0.9375rem] text-ink-soft">
+            Opens only {SITE}. Reads the page and changes nothing.
+          </p>
+          <Shine />
         </div>
-      </div>
+      </Scene>
     </section>
+  );
+}
+
+const at = (time: number, until?: number) =>
+  ({ '--at': `${time}s`, '--until': `${until}s` }) as React.CSSProperties;
+
+/** What you did, as the recorder wrote it down: only the two steps that change. */
+function Recording() {
+  return (
+    <div className="rounded-card bg-surface p-6 text-[0.9375rem] sm:p-8">
+      <p className="text-ink-soft">Your recording, 5 steps</p>
+      <p className="mt-8">
+        Type in <span className="font-semibold">Order number</span>
+      </p>
+      <p className="mt-2 text-lg">
+        <Lifted>PO-1001</Lifted>
+      </p>
+      <p className="mt-6">
+        Result <span className="font-semibold">Delivery status</span>
+      </p>
+      <p className="mt-1.5 text-lg font-semibold">Delivered</p>
+      <p className="mt-8 text-ink-soft">The other three steps stay as they are.</p>
+    </div>
   );
 }
 
 function Lifted({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-block rounded-chip bg-ink px-2 py-0.5 text-on-ink">{children}</span>
-  );
-}
-
-function Row({
-  name,
-  className,
-  children,
-}: {
-  name: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        'flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-5 py-3 text-[0.9375rem] sm:px-6',
-        className,
-      )}
-    >
-      <span className="w-18 shrink-0 text-ink-soft">{name}</span>
+    <span className="inline-block rounded-chip bg-ink px-2 py-0.5 text-on-ink shadow-[0_2px_6px_var(--tl-shade)]">
       {children}
-    </div>
+    </span>
   );
 }
 
@@ -126,7 +127,8 @@ export function KnownAnswer() {
           runs the skill. It can be published only when both answers match exactly.
         </p>
       </div>
-      <div className="lifted mt-14 overflow-hidden rounded-card border border-line bg-surface">
+      <Scene className="lifted relative isolate mt-14 overflow-hidden rounded-card">
+        <RunLog />
         <div className="grid sm:grid-cols-[1fr_1fr] lg:grid-cols-[1fr_16rem_1fr]">
           <fieldset ref={choices} className="px-6 pt-7 pb-6 sm:px-10 lg:pr-0">
             <legend className="float-left h-12 text-[0.9375rem] text-ink-soft">
@@ -136,7 +138,7 @@ export function KnownAnswer() {
               {STATUSES.map((status, index) => (
                 <label
                   key={status}
-                  className="group flex h-18 cursor-pointer items-center gap-4 text-ink-soft has-checked:text-ink"
+                  className="group flex h-18 cursor-pointer items-center gap-4 text-ink-faint transition-colors duration-150 hover:text-ink-soft has-checked:text-ink"
                 >
                   <input
                     type="radio"
@@ -148,7 +150,7 @@ export function KnownAnswer() {
                   />
                   <span
                     aria-hidden="true"
-                    className="size-5 shrink-0 rounded-full border-2 border-line-strong transition-[border-width,border-color] duration-150 group-has-checked:border-[6px] group-has-checked:border-accent group-hover:border-ink"
+                    className="hollow size-5.5 shrink-0 rounded-full border-2 border-line-strong transition-[border-width,border-color] duration-150 group-has-checked:border-[7px] group-has-checked:border-accent group-hover:border-ink"
                   />
                   <span className="title rounded-chip text-[2rem] whitespace-nowrap peer-focus-visible:outline-2 peer-focus-visible:outline-offset-6 peer-focus-visible:outline-focus lg:text-[2.75rem]">
                     {status}
@@ -158,33 +160,78 @@ export function KnownAnswer() {
             </div>
           </fieldset>
           <Meeting from={expected} />
-          <div className="border-line px-6 pt-7 pb-6 max-sm:border-t sm:px-10 lg:pl-0">
+          <div className="px-6 pt-7 pb-6 sm:px-10 lg:pl-0">
             <p className="h-12 text-[0.9375rem] text-ink-soft">The skill finds</p>
-            <p className="title flex h-18 items-center text-[2rem] sm:mt-18 lg:text-[2.75rem]">
-              {STATUSES[FOUND]}
+            <p className="title relative flex h-18 items-center text-[2rem] sm:mt-18 lg:text-[2.75rem]">
+              <span className="m-rise" style={at(1.35)}>
+                {STATUSES[FOUND]}
+              </span>
+              <span
+                aria-hidden="true"
+                className="m-gone hollow absolute left-0 h-9 w-44 rounded-control"
+                style={at(1.25)}
+              />
             </p>
           </div>
         </div>
-        <div
-          role="status"
-          className={cn(
-            'flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t px-6 py-5 sm:px-10',
-            passed ? 'border-ink bg-ink text-on-ink' : 'border-dashed border-line-strong bg-canvas',
-          )}
-        >
-          <p>
-            <strong className="mr-2">{passed ? 'Test passed' : 'Test failed'}</strong>
-            {passed
-              ? 'The website showed exactly what you expected.'
-              : `Delivery status: expected “${STATUSES[expected]}”, but found “${STATUSES[FOUND]}”.`}
-          </p>
-          <p className="flex items-center gap-2 font-semibold">
-            {passed && <Icon icon={Tick02Icon} />}
-            {passed ? 'Ready to publish' : 'Can’t be published'}
+        <div className="relative p-2">
+          <div
+            role="status"
+            className={cn(
+              'flex flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-control px-4 py-4 transition-colors duration-200 sm:px-8',
+              passed
+                ? 'bg-ink text-on-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.2)]'
+                : 'bg-sunken text-ink shadow-[inset_0_0_0_1.5px_var(--tl-line-strong)]',
+            )}
+          >
+            <p>
+              <strong className="mr-2">{passed ? 'Test passed' : 'Test failed'}</strong>
+              {passed
+                ? 'The website showed exactly what you expected.'
+                : `Delivery status: expected “${STATUSES[expected]}”, but found “${STATUSES[FOUND]}”.`}
+            </p>
+            <p className="flex items-center gap-2 font-semibold">
+              {passed && <Icon icon={Tick02Icon} className="m-pop" />}
+              {passed ? 'Ready to publish' : 'Can’t be published'}
+            </p>
+          </div>
+          <p
+            aria-hidden="true"
+            className="m-gone hollow pointer-events-none absolute inset-2 flex items-center gap-4 rounded-control px-4 sm:px-8"
+            style={at(2.05)}
+          >
+            <span className="absolute inset-0 -z-1 rounded-[inherit] bg-sunken" />
+            <Busy /> Testing in a cloud browser
           </p>
         </div>
-      </div>
+      </Scene>
     </section>
+  );
+}
+
+const RUN = ['Open /orders', 'Type PO-2002', 'Click Find order', 'Read Delivery status'];
+
+/** What the cloud browser does during the test, step by step. */
+function RunLog() {
+  return (
+    <ol className="grid grid-cols-2 gap-px bg-(--tl-rim) text-[0.8125rem] shadow-[0_1px_0_var(--tl-rim)] sm:text-[0.9375rem] lg:grid-cols-4">
+      {RUN.map((step, index) => (
+        <li
+          key={step}
+          className="flex min-h-13 items-center gap-2.5 bg-raised px-3.5 py-2 leading-tight sm:px-6"
+        >
+          <span className="relative inline-flex size-4.5 shrink-0 items-center justify-center rounded-full shadow-[inset_0_0_0_1.5px_var(--tl-line-strong)]">
+            <span
+              className="m-pop absolute inset-0 inline-flex items-center justify-center rounded-full bg-accent text-on-accent"
+              style={at(0.2 + index * 0.3)}
+            >
+              <Icon icon={Tick02Icon} size={12} />
+            </span>
+          </span>
+          {step}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -205,10 +252,17 @@ function Meeting({ from }: { from: number }) {
         className="transition-transform duration-300 ease-snap"
         style={{ transform: `translateY(${y}px)` }}
       >
-        <path d="M0 0H122" />
-        <circle cx="128" r="7" fill="currentColor" stroke="none" />
+        <g className="m-wipe" style={at(1.4)}>
+          <path d="M0 0H122" />
+          <circle cx="128" r="7" fill="currentColor" stroke="none" />
+        </g>
       </g>
-      <path d="M134 108H232" strokeDasharray={met ? undefined : '2 7'} />
+      <path
+        d="M134 108H232"
+        strokeDasharray={met ? undefined : '2 7'}
+        className="m-fade"
+        style={at(1.75)}
+      />
       {!met && <circle cx="128" cy="108" r="7" />}
     </svg>
   );
@@ -245,12 +299,13 @@ export function Ask() {
       aria-labelledby="ask-title"
       className="relative isolate scroll-mt-10 overflow-x-clip pb-40 lg:pb-48"
     >
-      <div className="wrap grid gap-x-14 gap-y-12 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[36rem_1fr] xl:gap-x-20 lg:grid-rows-[auto_1fr]">
+      <Scene className="wrap grid gap-x-14 gap-y-12 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[36rem_1fr] xl:gap-x-20 lg:grid-rows-[auto_1fr]">
         <div className="lg:col-start-2 lg:pt-10">
           <Title id="ask-title">Now anyone on your site can ask</Title>
           <p className="mt-6 max-w-[42ch] text-lg text-ink-soft">
-            Rovo finds the skill, asks for what is missing and waits for approval before it opens
-            the website. The answer comes back with the address it was read from.
+            The Taughtly agent in Rovo finds the skill, asks for what is missing and waits for
+            approval before it opens the website. The answer comes back with the address it was read
+            from.
           </p>
           <p className="mt-4 max-w-[42ch] text-lg text-ink-soft">
             Name a work item, and the answer is added there as a comment. A run that didn’t finish
@@ -258,81 +313,155 @@ export function Ask() {
           </p>
         </div>
         <figure className="relative lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          <div className="lifted rounded-card border border-line bg-surface p-5 text-[0.9375rem] sm:p-8 sm:text-base">
-            <Said>Look up a supplier order</Said>
-            <p className="mt-5">Which order number should I look up?</p>
-            <Said className="mt-5">PO-3003</Said>
-            <div className="mt-5 max-w-[24rem] rounded-control border border-line">
-              <p className="px-4 pt-3.5 pb-3">
-                Run <strong>Look up a supplier order</strong> with order number PO-3003?
-              </p>
-              <p className="flex items-center gap-2 border-t border-line px-4 py-2.5 text-ink-soft">
-                <Icon icon={CheckmarkCircle02Icon} /> Approved by you
-              </p>
+          <div className="lifted relative rounded-card text-[0.9375rem] sm:text-base">
+            <div className="flex h-13 items-center gap-3 px-5 text-[0.9375rem] shadow-[0_1px_0_var(--tl-rim)] sm:px-8">
+              <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
+              <span className="font-semibold">Taughtly</span>
+              <span className="text-ink-soft">agent in Rovo</span>
             </div>
-            <div className="mt-7 border-t border-line pt-6">
-              <p className="text-ink-soft">The delivery status of PO-3003 is</p>
-              <p className="title mt-1 text-6xl sm:text-7xl">Delayed</p>
-              <p className="mt-5 flex items-start gap-2 font-mono text-[0.8125rem] text-ink-soft">
-                <Icon icon={Link01Icon} size={16} className="mt-0.5" />
-                <span className="wrap-anywhere">{SITE}/orders</span>
+            <div className="px-5 pt-6 pb-5 sm:px-8">
+              <Said time={0.1}>Look up a supplier order</Said>
+              <p className="m-rise mt-5" style={at(0.55)}>
+                Which order number should I look up?
               </p>
+              <Said className="mt-5" time={1}>
+                PO-3003
+              </Said>
+              <div
+                className="m-rise raised mt-5 max-w-[24rem] overflow-hidden rounded-control"
+                style={at(1.4)}
+              >
+                <p className="px-4 pt-3.5 pb-3">
+                  Run <strong>Look up a supplier order</strong> with order number PO-3003?
+                </p>
+                <p className="relative flex h-11 items-center gap-2 bg-canvas/70 px-4 text-ink-soft">
+                  <span className="m-fade flex items-center gap-2" style={at(2.05)}>
+                    <Icon icon={CheckmarkCircle02Icon} /> Approved by you
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="m-gone absolute left-4 text-ink"
+                    style={at(1.95)}
+                  >
+                    Waiting for your approval
+                  </span>
+                </p>
+              </div>
+              <p className="relative mt-5 h-6 text-[0.9375rem] text-ink-soft">
+                <span className="m-fade flex items-center gap-2.5" style={at(3)}>
+                  <Icon icon={Globe02Icon} size={16} /> Looked it up in a cloud browser
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="m-during absolute inset-0 flex items-center gap-2.5"
+                  style={at(2.15, 2.9)}
+                >
+                  <Busy /> Looking it up in a cloud browser
+                </span>
+              </p>
+              <div className="m-rise mt-5" style={at(3.05)}>
+                <p className="text-ink-soft">The delivery status of PO-3003 is</p>
+                <p className="title lit mt-1 text-6xl sm:text-7xl">Delayed</p>
+                <p className="mt-4 flex items-start gap-2 font-mono text-[0.8125rem] text-ink-soft">
+                  <Icon icon={Link01Icon} size={16} className="mt-0.5" />
+                  <span className="wrap-anywhere">{SITE}/orders</span>
+                </p>
+              </div>
+              <Said className="mt-6" time={3.7}>
+                Add that result to MOBL-57
+              </Said>
+              <div
+                aria-hidden="true"
+                className="hollow mt-6 flex h-12 items-center justify-between rounded-control pr-2 pl-4 text-ink-faint"
+              >
+                Write a message
+                <span className="raised inline-flex size-8 items-center justify-center rounded-chip text-ink-soft">
+                  <Icon icon={ArrowUp02Icon} size={16} />
+                </span>
+              </div>
             </div>
-            <Said className="mt-7">Add that result to MOBL-57</Said>
+            <Shine />
           </div>
           {/* The result travels to the work item. */}
           <span
             aria-hidden="true"
-            className="absolute bg-trail max-lg:top-full max-lg:left-7 max-lg:h-12 max-lg:w-0.5 lg:bottom-32 lg:left-full lg:h-0.5 lg:w-14 xl:w-20"
+            className="m-grow absolute origin-left bg-ink [--for:400ms] max-lg:hidden lg:bottom-54 lg:left-full lg:h-0.5 lg:w-14 xl:w-20"
+            style={at(4)}
           />
-          <figcaption className="mt-6 max-w-[34rem] text-[0.9375rem] text-ink-soft max-lg:pl-14">
+          <span
+            aria-hidden="true"
+            className="absolute top-full left-7 h-12 w-0.5 bg-trail lg:hidden"
+          />
+          <figcaption className="relative mt-6 max-w-[34rem] text-[0.9375rem] text-ink-soft max-lg:pl-14">
             A real run on 21 December 2026, redrawn here with a changed address. Northwind Supply is
             our practice site, and its orders are invented.
           </figcaption>
         </figure>
         <Comment />
-      </div>
+      </Scene>
       <Strands curve={openPath} />
     </section>
   );
 }
 
-/** The comment a run leaves on a work item, word for word. */
+/** The work item, with the comment a run leaves on it, word for word. */
 function Comment() {
   return (
-    <div
-      data-strand=""
-      className="lifted relative max-w-[27rem] self-start rounded-card border border-line bg-surface"
-    >
-      <p className="flex items-center justify-between gap-4 border-b border-line px-5 py-3 text-[0.9375rem]">
-        <span className="font-semibold">MOBL-57</span>
-        <span className="text-ink-soft">New comment</span>
-      </p>
-      <div className="px-5 pt-4 pb-5 text-[0.9375rem]">
-        <p>
-          <strong>Look up a supplier order</strong> (Taughtly, verified result)
-        </p>
-        <ul className="mt-2 list-disc pl-5">
-          <li>
-            <strong>Delivery status:</strong> Delayed
-          </li>
-          <li>
-            <strong>Order number:</strong> PO-3003
-          </li>
-        </ul>
-        <p className="wrap-anywhere mt-3 text-ink-soft">
-          Read from {SITE}/orders at{' '}
-          <span className="whitespace-nowrap">2026-12-21, 18:37 UTC.</span> Run df2abca1.
-        </p>
-      </div>
+    <div data-strand="" className="relative max-w-[27rem] self-start lg:w-full">
+      <Scene only="(max-width: 1023px)" className="lifted relative rounded-card">
+        <div className="px-5 pt-4 pb-5">
+          <p className="flex items-center justify-between gap-4 text-[0.9375rem]">
+            <span className="font-semibold">MOBL-57</span>
+            <Badge className="raised m-fade border-0 max-lg:[--at:0.5s] lg:[--at:4.5s]">
+              1 comment
+            </Badge>
+          </p>
+          <span aria-hidden="true" className="mt-4 block h-2 w-4/5 rounded-full bg-wash" />
+          <span aria-hidden="true" className="mt-2.5 block h-2 w-1/2 rounded-full bg-wash" />
+        </div>
+        <div className="p-2 pt-0">
+          <div className="m-rise raised rounded-control px-4 pt-3.5 pb-4 text-[0.9375rem] max-lg:[--at:0.3s] lg:[--at:4.35s]">
+            <p className="mb-2.5 flex items-center gap-2.5 text-ink-soft">
+              <Mark className="size-5" /> New comment
+            </p>
+            <p>
+              <strong>Look up a supplier order</strong> (Taughtly, verified result)
+            </p>
+            <ul className="mt-2 list-disc pl-5">
+              <li>
+                <strong>Delivery status:</strong> Delayed
+              </li>
+              <li>
+                <strong>Order number:</strong> PO-3003
+              </li>
+            </ul>
+            <p className="wrap-anywhere mt-3 text-ink-soft italic">
+              Source: https://{SITE}/orders
+              <br />
+              Read: 2026-12-21 18:37 UTC
+              <br />
+              Run: df2abca1…
+            </p>
+          </div>
+        </div>
+        <Shine />
+      </Scene>
     </div>
   );
 }
 
-function Said({ className, children }: { className?: string; children: ReactNode }) {
+function Said({
+  className,
+  time,
+  children,
+}: {
+  className?: string;
+  time: number;
+  children: ReactNode;
+}) {
   return (
-    <p className={cn('flex justify-end', className)}>
-      <span className="rounded-card rounded-br-chip bg-ink px-4 py-2.5 text-on-ink">
+    <p className={cn('m-rise flex justify-end', className)} style={at(time)}>
+      <span className="rounded-card rounded-br-chip bg-ink px-4 py-2.5 text-on-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_2px_6px_var(--tl-shade)]">
         {children}
       </span>
     </p>
