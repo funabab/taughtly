@@ -18,7 +18,7 @@ Times are **UTC**, and each one is the latest finish. On a UTC+1 clock, add one 
 | 2 | 08:30 | Lead | Merge the new design and recorder 0.2.2 | `pnpm check` and `pnpm test:e2e` pass on `main` |
 | 3 | 09:30 | Lead | Release from `main`: demo site, development recorder, production service and app, website | Both recorders say 0.2.2. The website's zip is the production one. The sample skill uses supplier-demo.devfunsho.me |
 | 4 | 09:30 | Submission | Rebuild the cards, thumbnail and pictures with the new design. Merge #48 | Owner or Lead has seen them |
-| 5 | 10:00 | Owner | Turn on the sharing link for the production app in Atlassian's developer console and send it to Lead | Submission has put it in place of `[INSTALL LINK]` here and in the [judge guide](judge-guide.md) |
+| 5 | 10:00 | Owner | Turn on the sharing link for the production app in Atlassian's developer console and send it to Lead | **Done on 22 December.** The link is in this page and the [judge guide](judge-guide.md) |
 | 6 | 11:30 | Owner, Lead helps | Install from that link on a second Jira site. Do the whole judge guide, with both paths | Both skills gave "Delayed" for PO-3003, and the comment is on a work item |
 | 7 | 13:00 | Owner | Film shots 1 and 3 to 11 on the demo site, then record the words. See the [script](video.md) | Submission has all the files |
 | 8 | 14:30 | Submission | Cut, cover the name and picture, render. Take new stills for pictures 3 to 5 | The final file and `captions.srt` are ready |
@@ -76,7 +76,7 @@ Enter only this one. The app also declares a `rovo:mcp` module, but nobody has c
 
 **Try it out links**
 
-> 1. Installation link: `[INSTALL LINK]`
+> 1. Install Taughtly for Jira: https://developer.atlassian.com/console/install/e548f39a-0f03-48a1-94ff-c57feef5a63e?signature=AYABeGyy3w0W9zzXoRTpx9GNjnwAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBgb9Gk5aGrNTNIsLpHU5ixQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDLDJgUBYaugLBUbuAAIBEIA77wi4DJVTGK%2FU2FdShtMR%2Bvqxni4S8OuttHfUfxJ7AdlQotVp56UhqrDZetcyViFYZfqzyJ3KCZa%2BjGQAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgE777NFbzbbYYzFlZlF9xDRAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMVgkY1VzL1O1mbhU4AgEQgDs%2BOO7jGURifDkh7NjFG001csh%2BxT05B8gzYAl18jBqJOYor9YfPYTtA2s%2BXG0VyYM5z4UC1hdrikySEQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAd5S6ocdzQ940yw9f0zXxSUAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzEYH82RQKaIW%2BzKXcCARCAO3%2BqQkt639CwGj0b1JoSxyZyLdAVyZmZQeTTcGkSaIRwAg9Xv8sLuGfV%2F3CI3pnp14v2GxejNX70prWeAgAAAAAMAAAQAAAAAAAAAAAAAAAAAO9MX74Ca8XENZpnT7sI4Vr%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJXZEUG73z4abMBdW9iGZowPQGusfTeGC5QL2onzY%2Falt%2BDBqB3%2By16Erfiif83RFkfgqnsieFT8wHvaEBfk3%2FdxQo%3D&product=jira
 > 2. Website: https://taughtly.devfunsho.me
 > 3. Recorder for Chrome: https://taughtly.devfunsho.me/taughtly-recorder.zip
 > 4. Practice site: https://supplier-demo.devfunsho.me/orders
