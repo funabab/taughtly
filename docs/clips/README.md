@@ -44,7 +44,10 @@ If `import kokoro` fails in `curated_transformers` with `torch.jit has no attrib
 
 ## What was filmed on 22 December 2026
 
-Both clips were filmed on the development install on the demo Jira site, using 2 cloud browser runs.
+The clips were filmed on the development install on the demo Jira site, using 5 cloud browser runs in all.
 
 - **proof-links**: in work item SECOPS-165, the Taughtly agent in Rovo was asked about PO-3003. It ran "Look up a supplier order" (run `2b323ef5`) and answered with a proof link, which was opened, and then added the answer to the work item as an internal note. The proof link in the clip expires after 7 days.
 - **teach-by-describing**: the order lookup on `supplier-demo.devfunsho.me` was described in Rovo chat with PO-1001 as the example. Taughtly saved the draft "Order delivery status", which was tested in the Taughtly app with PO-2002 and passed with "In transit". The draft was deleted afterwards.
+- **lists**: a throwaway skill "List supplier orders by status" was taught, tested (Delayed, 4 rows) and published. In Rovo, the Taughtly agent was asked "Which supplier orders are delayed?" and answered with a table of PO-3003, PO-4117, PO-4131 and PO-4166, read from `/order-list` at 14:14 UTC. The skill was deleted afterwards.
+- **versions**: the same throwaway skill was edited (its purpose gained "with each order's expected delivery date and item count"), tested with In transit (4 rows) and published as v2. The page compared v2 with v1, and v1 was made current again. The skill was deleted afterwards.
+- **schedules**: the Schedule form for "Look up a supplier order" was filled in (PO-3003, PROC-126, every weekday at 08:00) and cancelled, not saved. The comment shown on PROC-126 was added by an earlier scheduled run (run `cc1e885a`, read 13:11 UTC). No run was started for this clip.

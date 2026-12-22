@@ -11,6 +11,30 @@ import { Title } from './parts';
  */
 const FEATURES = [
   {
+    clip: 'schedules',
+    seconds: 35,
+    title: 'Checks that run on a schedule',
+    text: 'Schedule a published skill to run every hour, every day or every weekday. Each run adds the verified result to a work item, with its source, the time it was read and a proof link.',
+    label:
+      'a schedule is set up for order PO-3003 on work item PROC-126 every weekday at 08:00, and a comment from a scheduled run is shown on PROC-126',
+  },
+  {
+    clip: 'versions',
+    seconds: 39,
+    title: 'Every version kept, and rolled back in one click',
+    text: 'An edit becomes a new version, and Rovo uses it only after you test and publish it. Compare any two versions, and roll back in one click.',
+    label:
+      'a skill is edited, tested and published as v2, the two versions are compared, and v1 is made current again',
+  },
+  {
+    clip: 'lists',
+    seconds: 35,
+    title: 'Ask for a list, and get a table',
+    text: 'Ask a question with many answers, such as which orders are delayed. Taughtly reads every row on the page and answers with a table, its source and a proof link.',
+    label:
+      'Rovo is asked which supplier orders are delayed, the run is approved, and the answer is a table of four delayed orders with its source and a proof link',
+  },
+  {
     clip: 'teach-by-describing',
     seconds: 40,
     title: 'Describe it, and Taughtly drafts the skill',
@@ -81,7 +105,7 @@ function Preview({ feature }: { feature: Feature }) {
         className="group lifted relative block w-full overflow-hidden rounded-card bg-sunken text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
       >
         <Loop name={feature.clip} />
-        <span className="absolute bottom-4 left-4 flex h-10 items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--tl-raised)_92%,transparent)] pr-4 pl-3 text-[0.9375rem] font-semibold text-ink shadow-[0_6px_20px_-6px_var(--tl-shade),inset_0_0_0_1px_var(--tl-rim)] backdrop-blur-sm transition-[background-color,color,translate] duration-200 ease-snap group-hover:-translate-y-0.5 group-hover:bg-ink group-hover:text-on-ink">
+        <span className="absolute top-4 right-4 flex h-10 items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--tl-raised)_92%,transparent)] pr-4 pl-3 text-[0.9375rem] font-semibold text-ink shadow-[0_6px_20px_-6px_var(--tl-shade),inset_0_0_0_1px_var(--tl-rim)] backdrop-blur-sm transition-[background-color,color,translate] duration-200 ease-snap group-hover:-translate-y-0.5 group-hover:bg-ink group-hover:text-on-ink">
           <Icon icon={PlayIcon} size={16} />
           Watch with sound
           <span className="font-normal tabular-nums opacity-70">{length(feature.seconds)}</span>

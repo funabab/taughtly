@@ -1,0 +1,49 @@
+{
+  "eyebrow": "Scheduled checks",
+  "title": ["Run a skill on a schedule.", "Read the result in Jira."],
+  "poster": 26,
+  "limits": "Checks that run on their own, with proof.",
+  "captions": [
+    [3.0, 7.0, "Schedule a published skill to run on its own."],
+    [7.0, 13.0, "Pick its inputs and the work item that gets the result."],
+    [13.0, 22.4, "Choose how often and when: every weekday at 08:00."],
+    [
+      22.8,
+      29.6,
+      "Each run adds a comment with the verified result, its source and when it was read."
+    ]
+  ],
+  "narration": [
+    [3.0, "Schedule a published skill to run on its own."],
+    [7.0, "Pick the order to check, and the work item that gets the result."],
+    [13.0, "Then choose how often, and when. Every weekday at eight, for example."],
+    [23.0, "Each run adds a comment with the verified result, its source and the time it was read."]
+  ],
+  "shots": [
+    { "kind": "title", "from": 0, "to": 2.6 },
+    {
+      "kind": "screen",
+      "from": 2.6,
+      "to": 22.6,
+      "tab": "Taughtly - Jira",
+      "url": "atlassian.net/jira/apps/taughtly",
+      "footage": "schedule-form",
+      "pieces": [{ "from": 7.0, "to": 27.0 }],
+      "zooms": [
+        { "from": 7.2, "to": 16.0, "x": 45, "y": 40, "scale": 1.6 },
+        { "from": 16.4, "to": 26.8, "x": 45, "y": 58, "scale": 1.6 }
+      ]
+    },
+    {
+      "kind": "screen",
+      "from": 22.6,
+      "to": 30.1,
+      "tab": "PROC-126 - Jira",
+      "url": "atlassian.net/browse/PROC-126",
+      "footage": "schedule-comment",
+      "pieces": [{ "from": 0.5, "to": 8.0 }],
+      "zooms": [{ "from": 1.0, "to": 7.9, "x": 30, "y": 62, "scale": 1.6 }]
+    },
+    { "kind": "end", "from": 29.9, "to": 35.0 }
+  ]
+}
