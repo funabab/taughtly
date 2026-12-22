@@ -15,6 +15,26 @@ const ORDERS: Record<string, Order> = {
   'PO-3003': { status: 'Delayed', items: 7, expected: '2027-01-08' },
 };
 
+/**
+ * The order list page (ADR 0015): every order, filtered by delivery status. Its own invented data,
+ * so the /orders lookup that judges use stays exactly as it was. The first three agree with it.
+ */
+const ORDER_LIST: [string, Order][] = [
+  ['PO-1001', ORDERS['PO-1001'] as Order],
+  ['PO-2002', ORDERS['PO-2002'] as Order],
+  ['PO-3003', ORDERS['PO-3003'] as Order],
+  ['PO-4104', { status: 'Delivered', items: 20, expected: '2026-12-03' }],
+  ['PO-4117', { status: 'Delayed', items: 4, expected: '2027-01-12' }],
+  ['PO-4125', { status: 'In transit', items: 9, expected: '2026-12-30' }],
+  ['PO-4131', { status: 'Delayed', items: 15, expected: '2027-01-15' }],
+  ['PO-4140', { status: 'Delivered', items: 2, expected: '2026-12-18' }],
+  ['PO-4152', { status: 'In transit', items: 6, expected: '2027-01-04' }],
+  ['PO-4166', { status: 'Delayed', items: 11, expected: '2027-01-20' }],
+  ['PO-4171', { status: 'Delivered', items: 8, expected: '2026-12-10' }],
+  ['PO-4189', { status: 'In transit', items: 1, expected: '2027-01-06' }],
+];
+const STATUSES = ['Delivered', 'In transit', 'Delayed'] as const;
+
 export default {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -29,6 +49,11 @@ export default {
         return Response.redirect(`${url.origin}/orders`, 302);
       case '/orders':
         return page('Orders', search('/orders', number) + result(number));
+      case '/order-list':
+        return page('All orders', orderList(url.searchParams.get('status') ?? ''));
+      // Test route: more rows than a run keeps, to prove the cap.
+      case '/test/many-orders':
+        return page('All orders', table(manyOrders()));
       case '/reports':
         return page('Reports', reports(url.searchParams));
       case '/test/post-search':
@@ -74,6 +99,49 @@ function search(action: string, number: string, method = 'get'): string {
     <div class="row"><input id="number" name="number" value="${escapeHtml(number)}" placeholder="PO-0000" autocomplete="off" required>
     <button>Find order</button></div>
   </form>`;
+}
+
+/** A filter by delivery status, then a table of the matching orders. */
+function orderList(status: string): string {
+  const chosen = STATUSES.find((name) => name.toLowerCase() === status.trim().toLowerCase());
+  const options = STATUSES.map(
+    (name) => `<option${name === chosen ? ' selected' : ''}>${name}</option>`,
+  ).join('');
+  const filter = `<form action="/order-list" method="get">
+    <label for="status">Delivery status</label>
+    <div class="row"><select id="status" name="status"><option value="">Any status</option>${options}</select>
+    <button>Show orders</button></div>
+  </form>`;
+  const rows = ORDER_LIST.filter(([, order]) => !chosen || order.status === chosen);
+  const body = rows.length
+    ? table(rows)
+    : '<p role="status" data-testid="no-orders">No orders match this filter.</p>';
+  return filter + body;
+}
+
+function table(rows: [string, Order][]): string {
+  const body = rows
+    .map(
+      ([number, order]) =>
+        `<tr><td>${number}</td><td>${order.status}</td><td>${order.expected}</td><td>${order.items}</td></tr>`,
+    )
+    .join('');
+  // The page's other styles are shared with /orders, which must not change, so these live here.
+  return `<style>
+    table { width: 100%; border-collapse: collapse; margin: 32px 0 8px; background: #fff; border-radius: 6px }
+    th, td { text-align: left; padding: 12px 16px; border-top: 1px solid #e2e8e4 }
+    th { color: #52645f; font-weight: 600; border: 0 } .count { color: #52645f; margin: 0 0 32px }
+  </style><table data-testid="order-table" aria-label="Orders">
+    <thead><tr><th scope="col">Order number</th><th scope="col">Delivery status</th><th scope="col">Expected delivery</th><th scope="col">Items</th></tr></thead>
+    <tbody>${body}</tbody>
+  </table><p class="count">${rows.length} ${rows.length === 1 ? 'order' : 'orders'}</p>`;
+}
+
+function manyOrders(): [string, Order][] {
+  return Array.from({ length: 73 }, (_, index) => [
+    `PO-${5001 + index}`,
+    { status: 'Delayed', items: (index % 9) + 1, expected: '2027-02-01' },
+  ]);
 }
 
 /** Two sections with the same controls, a list, a checkbox and a switch. */
