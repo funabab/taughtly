@@ -460,7 +460,7 @@ export function writeProblems(contract: Omit<ParsedContract, 'skill_id' | 'versi
   }
   // A skill that sends a change never uses a stored login (ADR 0018, safety rule 5).
   if (contract.nodes.some((n) => n.op === 'sign_in')) {
-    problems.push('A write skill cannot sign in to a website');
+    problems.push('A skill that sends a change cannot sign in');
   }
   if ((contract.lookup_requests ?? []).length) {
     problems.push('A write skill cannot also declare lookup requests');
