@@ -6,6 +6,20 @@ modules:
       resource: ui
       resolver:
         function: resolver
+  # A live answer on a Confluence page (ADR 0017). Runs only when a reader presses Refresh.
+  macro:
+    - key: taughtly-live-answer
+      title: Taughtly live answer
+      description: Shows the last verified answer of a published Taughtly skill, with its source and proof. Refresh runs it again.
+      icon: resource:icons;taughtly.svg
+      resource: ui
+      resolver:
+        function: resolver
+      category: data-and-charts
+      config:
+        resource: ui
+        viewportSize: medium
+        openOnInsert: true
   rovo:agent:
     - key: taughtly-agent
       name: Taughtly
@@ -232,6 +246,13 @@ remotes:
       inScopeEUD: true
 app:
   id: ari:cloud:ecosystem::app/e548f39a-0f03-48a1-94ff-c57feef5a63e
+  # Jira stays required, so install links with product=jira keep working. Confluence is optional
+  # and shares the same installation and storage (ADR 0017).
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
   runtime:
     name: nodejs24.x
   package:
