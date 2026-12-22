@@ -16,7 +16,7 @@ This is the only signature. Don't add a second one.
 |---|---|
 | Didit | Layered cards with fine borders, pill-shaped status, calm large headings, small mono labels, a connected list of steps, a dotted texture used rarely |
 | Vercel | High-contrast single-colour actions, hairlines instead of shadows, tight and consistent corners, a strict spacing grid, visible structure lines |
-| Resend, opencode | True black behind one lit object, large calm type, dense product detail |
+| Resend, opencode | A deep graphite page with surfaces told apart by tone instead of outlines, light falling from above on one object, large calm type, dense product detail |
 | Ours | The dot and trail, the header that turns solid while recording, the faint strands, the solid bar over hidden values, the two typefaces |
 | Avoided | Either company's logo, artwork, palette or typeface (so no Geist), pill-shaped buttons, coloured gradients, glows behind text or buttons |
 
@@ -24,28 +24,47 @@ The test: beside a screenshot of Didit or Vercel, nobody should mistake ours for
 
 ## Colour
 
-**Black, white and neutral greys are the interim choice** until the owner settles on a colour scheme. No grey has a tint. When a scheme is chosen, change `accent`, `record`, `problem` and `focus` in `brand.css`, with their `on-` partners. The icons, the store tile and the badge in the page hold copied values and need the same change.
+**Graphite is the interim choice** until the owner settles on a colour scheme: neutral greys with a faint cool tint (hue 262 in OKLCH), too slight to read as blue. Nothing is pure black or pure white, not even a button, a drawing or the opposite-theme section; `brand.test.ts` checks it. When a scheme is chosen, change `accent`, `record`, `problem` and `focus` in `brand.css`, with their `on-` partners. The icons, the store tile and the recorder's copied values must follow.
+
+Each theme has twelve steps:
+
+| Step | Dark | Light | Use it for |
+|---|---|---|---|
+| `sunken` | #0b0c0f | #dbdee3 | Wells: the footer, the recorder's step list, code |
+| `canvas` | #111316 | #ebedf0 | The page |
+| `surface` | #191b1f | #f6f7f9 | Cards on it |
+| `raised` | #222529 | #fbfcfd | Things on a card: rows, chips, plain buttons |
+| `wash` | #2b2e33 | #e2e4e8 | Quiet fills inside a card |
+| `line` | #34373c | #d3d6db | Dividers, where tone alone doesn't separate |
+| `trail` | #575b62 | #9ea2a9 | The trail between sections |
+| `line-strong` | #777c84 | #7c8088 | Field borders, which must be easy to see |
+| `ink-faint` | #8a8e96 | #666a71 | Placeholders, line numbers, the least important words |
+| `ink-soft` | #a5a9b1 | #585c64 | Supporting text |
+| `ink-mid` | #c8cbd0 | #3e434a | Text a step below the main words |
+| `ink` | #eff0f3 | #1b1e24 | Text, and the accent |
 
 | Role | Use it for |
 |---|---|
-| `canvas`, `surface`, `wash` | The page, cards on it, and quiet fills inside a card |
-| `line`, `line-strong` | Card borders; field borders, which must be easy to see |
-| `ink`, `ink-soft`, `on-ink` | Text, supporting text, and text on a solid bar |
+| `on-ink` | Text on a solid bar |
 | `accent`, `on-accent` | The one next step on a screen, a marked result, section dots |
 | `record`, `on-record` | "Recording now", and nothing else |
 | `problem`, `on-problem` | Problems, and buttons that delete |
 | `focus` | The keyboard focus ring |
 
-The range runs from black to white. In dark, the page is black and cards are only slightly lighter. In light, the page is almost white and cards are white. Use the greys between them for supporting text and lines, not for large areas.
-
-Light and dark follow the person's system setting and get equal care. Text needs a contrast of 4.5 to 1, field borders and the focus ring 3 to 1. `brand.test.ts` checks both themes.
+Separate things by tone before reaching for a line: a card is a step brighter than the page, and what sits on it a step brighter again. Light and dark follow the person's system setting and get equal care. Text needs a contrast of 4.5 to 1, field borders and the focus ring 3 to 1. `brand.test.ts` checks both themes.
 
 `flip` shows one part of a web page in the opposite theme. Use it once per page, for the statement that matters most.
 
 ### Light and depth
 
-- `lifted` makes a card stand off the page: a soft shadow in light, a lit top edge in dark. Use it for one or two large pictures of the product on a screen, not for ordinary cards.
-- In dark, only two things give off light, and only a little: the top edge of the product window that opens the landing page (`stage`), and the dot that ends the page.
+Light comes from above, everywhere. It is quiet: never glossy, never a glow round a card.
+
+- `lifted` is a large picture of the product: a gradient from a lit top to the surface, a bright top rim (`--tl-rim`) and layered shadows (`--tl-shade`), with no border. One or two on a screen.
+- `raised` is something on a card: one step brighter, with a lit top edge and a small shadow. `hollow` is the opposite, a field or well pressed into the card.
+- `pool` puts a wide, soft patch of light above what matters in a section. `stage` adds a bright line along the top of the window that opens the landing page.
+- `lit` lets large headings catch the same light: brightest at the top.
+- `grain` is a fine noise under everything, so soft light doesn't show bands.
+- The page ends on the dot (`end-dot`), with the last of the light behind it.
 
 ## States
 
@@ -84,7 +103,7 @@ The Braille Institute drew Atkinson so that similar letters are easy to tell apa
 | `rounded-card` | 12 px | Cards and the recording header |
 | `rounded-full` | full | Status only: badges and dots |
 
-Actions are rectangles and status is a pill, so the two are never confused. Space comes in steps of 4 px. Hairlines separate things. Only `lifted` cards and the badge the recorder draws on someone else's page have a shadow.
+Actions are rectangles and status is a pill, so the two are never confused. Space comes in steps of 4 px. Tone separates things first, hairlines second. Shadows belong to `lifted`, `raised` and the badge the recorder draws on someone else's page.
 
 ## Components
 
@@ -149,11 +168,19 @@ Strands (`Strands` in `apps/web/src/landing`) are background only. People should
 
 ## Motion
 
-- Buttons shrink slightly when pressed (140 ms). New steps slide in 6 px (220 ms).
-- Only the recording dot and the loading dot move on their own.
-- Use `ease-snap`, and animate only opacity, transform and colour.
-- The landing page plays one short sequence when it opens: the page is filled in and the recorder writes it down. Nothing moves on scroll.
-- Reduced motion turns all of it off and shows the end state. The dot stays, and so does the word beside it.
+Motion shows how the product works, and answers what a person does. It never holds back reading, and nothing moves on its own beside text.
+
+Use `ease-snap` for things that arrive and respond, `ease-travel` for things that cross the screen, and plain `ease` for colour. Animate only opacity, transform and clip-path, and the trail's stroke. The recorder's motion is unchanged: buttons shrink slightly when pressed (140 ms), new steps slide in 6 px (220 ms), and only the recording dot and the loading dot move on their own.
+
+On the landing page:
+
+- **Scenes.** Each product picture plays once, the first time it scrolls into view: the hero demo (about 6 s, then "Play it again"), the value becoming an input, the test landing on "Test passed", the chat in order and then the comment, the covered values, how long things last. Wrap one in `Scene` and mark its parts with the `m-` classes in `styles.css`, timed with `--at`, `--until` and `--for`.
+- **Finished by default.** A scene rests in its finished state and is wound back only just before it comes up from below. So pages without scripts, links into the page, full-page screenshots and reduced motion all show the end state.
+- **The trail follows reading.** Between sections, the trail draws itself down to the line people read at, a little below the middle of the screen, and carries the dot. It is tied to scrolling, so it never plays by itself, and the quiet trail under it is always complete.
+- **Small answers.** The header condenses and gains its background as you scroll. Buttons darken or brighten on hover and shrink when pressed. Product cards catch a little light under the mouse (`Shine`). Copy and Download say what happened on the button itself.
+- **Not:** a fade-up on every block, loops, parallax, or anything that delays text.
+- Reduced motion shows every end state at once. Only the strands still fade in.
+- Hover effects only for a mouse (`hover: hover` and `pointer: fine`).
 
 ## Do and don't
 

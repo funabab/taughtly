@@ -21,13 +21,16 @@ function contrast(theme: string, one: string, other: string): number {
 
 /** Text needs 4.5 to 1, and the edge of a field or the focus ring 3 to 1 (WCAG 2.2 AA). */
 const PAIRS: [text: string, on: string, atLeast: number][] = [
-  ...['canvas', 'surface', 'wash'].flatMap((on): [string, string, number][] => [
+  ...['sunken', 'canvas', 'surface', 'raised', 'wash'].flatMap((on): [string, string, number][] => [
     ['ink', on, 7],
+    ['ink-mid', on, 7],
     ['ink-soft', on, 4.5],
     ['problem', on, 4.5],
     ['accent', on, 3],
     ['focus', on, 3],
   ]),
+  ['ink-faint', 'canvas', 4.5],
+  ['ink-faint', 'surface', 4.5],
   ['on-ink', 'ink', 7],
   ['on-accent', 'accent', 4.5],
   ['on-record', 'record', 4.5],
@@ -54,4 +57,8 @@ test('a flipped part of a page uses the values of the two themes', () => {
       values,
     );
   }
+});
+
+test('nothing is pure black or white', () => {
+  expect(css).not.toMatch(/#(0{3}|f{3}|0{6}|f{6})\b/i);
 });
