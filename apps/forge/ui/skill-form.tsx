@@ -384,8 +384,8 @@ export function SkillForm({
           : editing
             ? 'This changes your draft. It needs a new test before you can publish it.'
             : 'This saves a draft that only you can see. Next, you test it, and then you can publish it.'}{' '}
-        Skills work on public websites that need no sign-in. A skill that sends a change needs a
-        person’s approval each time it runs.
+        A skill only reads its website, unless a step sends a change. Then a person approves the
+        exact change each time it runs.
       </p>
       {!recorded && !editing && (
         <>

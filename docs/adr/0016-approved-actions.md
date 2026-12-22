@@ -114,6 +114,8 @@ Dev deploy on 22 Dec 2026:
 - Forge development, deployed 13:39Z and redeployed through 13:45Z;
 - practice site `taughtly-dev-portal`, version `a81cd39b`.
 
+The final dev deploy, at 14:02Z (worker version `18a27857`) and 14:03Z (Forge app version 7.12.0), was built from the deploy-only branch `deploy/approved-actions-dev`. That branch is this work merged with the unmerged confluence, demo-clips and signed-in-sites branches, so that no one's work was wiped from development. The live practice site serves both `/updates` and the signed-in-sites pages. Whichever of this branch and signed-in sites reaches main second must add a rule refusing `sign_in` steps in a write skill. The deploy branch already has that rule, with a test.
+
 Four Browser Run sessions were used. No secrets appear below.
 
 **Unit and integration tests** (`pnpm check`, 379 tests) cover:
