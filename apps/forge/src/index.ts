@@ -1,6 +1,7 @@
 import api, { route } from '@forge/api';
 import { createActions, type JiraUser } from './actions.js';
 import { forgeDrafter } from './drafter.js';
+import { forgeLoginDependencies } from './logins.js';
 import { forgeScheduleStore } from './registry/forge-schedule-store.js';
 import { forgeStore } from './registry/forge-store.js';
 import { createSchedules } from './registry/schedules.js';
@@ -31,6 +32,7 @@ export const {
 
 export const handler = createResolver({
   ...dependencies,
+  logins: forgeLoginDependencies,
   schedules: forgeScheduleStore,
   jiraAs: jiraWorkItemsAs,
 });

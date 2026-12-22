@@ -29,6 +29,7 @@
     "@playwright/test": "^1.66.1",
     "@taughtly/contracts": "workspace:*",
     "@types/node": "catalog:",
+    "happy-dom": "^21.0.4",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

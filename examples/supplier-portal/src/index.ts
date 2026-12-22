@@ -35,9 +35,19 @@ const ORDER_LIST: [string, Order][] = [
 ];
 const STATUSES = ['Delivered', 'In transit', 'Delayed'] as const;
 
+/** The demo login and cookie key are made-up, non-secret values from wrangler.jsonc. */
+interface Env {
+  DEMO_USERNAME: string;
+  DEMO_PASSWORD: string;
+  SESSION_SIGNING_KEY: string;
+}
+
 export default {
-  async fetch(request: Request): Promise<Response> {
+  /** Without `env`, as in other packages' tests, the sign-in pages are not there. */
+  async fetch(request: Request, env?: Env): Promise<Response> {
     const url = new URL(request.url);
+    const account = env ? await accountRoutes(request, url, env) : null;
+    if (account) return account;
     // Test route: a site that searches with POST.
     const form =
       request.method === 'POST' && url.pathname === '/test/post-search'
@@ -95,6 +105,159 @@ export default {
     }
   },
 };
+
+// --- Sign-in practice (ADR 0018) -------------------------------------------------------------------
+
+/** A short session: ten minutes, then the skill must sign in again. */
+const SESSION_SECONDS = 600;
+const COOKIE = 'nw_session';
+
+interface Invoice {
+  number: string;
+  order: string;
+  amount: string;
+  due: string;
+}
+
+const OPEN_INVOICES: Invoice[] = [
+  { number: 'INV-7001', order: 'PO-2002', amount: '€1,240.00', due: '2027-01-15' },
+  { number: 'INV-7002', order: 'PO-3003', amount: '€860.50', due: '2027-01-22' },
+];
+
+/** Sign-in variants. The test ones ask for what Taughtly must hand to a person. */
+const SIGN_IN_PAGES: Record<string, 'plain' | 'two-factor' | 'remember-me' | 'single-sign-on'> = {
+  '/sign-in': 'plain',
+  '/test/two-factor/sign-in': 'two-factor',
+  '/test/remember-me/sign-in': 'remember-me',
+  '/test/single-sign-on/sign-in': 'single-sign-on',
+};
+
+async function accountRoutes(request: Request, url: URL, env: Env): Promise<Response | null> {
+  const variant = SIGN_IN_PAGES[url.pathname];
+  if (variant && request.method === 'GET') return signInPage(url.pathname, variant);
+  if (variant && request.method === 'POST') {
+    const form = new URLSearchParams((await request.text()).slice(0, 2000));
+    const right =
+      form.get('username') === env.DEMO_USERNAME && form.get('password') === env.DEMO_PASSWORD;
+    if (!right) return signInPage(url.pathname, variant, 'The username or password is wrong.', 401);
+    if (variant === 'two-factor') {
+      return page(
+        'Enter your code',
+        `<form action="${url.pathname}/code" method="post">
+          <label for="code">Six-digit code from your authenticator app</label>
+          <div class="row"><input id="code" name="code" autocomplete="one-time-code" inputmode="numeric">
+          <button>Verify</button></div></form>`,
+      );
+    }
+    return new Response(null, {
+      status: 303,
+      headers: {
+        location: '/account',
+        'set-cookie': `${COOKIE}=${await sessionFor(env, form.get('username') ?? '')}; Max-Age=${SESSION_SECONDS}; Path=/; HttpOnly; Secure; SameSite=Lax`,
+        'cache-control': 'no-store',
+      },
+    });
+  }
+  if (url.pathname === '/account') {
+    const user = await signedInUser(request, env);
+    if (!user) return Response.redirect(`${url.origin}/sign-in`, 303);
+    const rows = OPEN_INVOICES.map(
+      (i) => `<tr><th scope="row" data-testid="invoice-number">${i.number}</th><td>${i.order}</td>
+        <td data-testid="invoice-amount">${i.amount}</td><td data-testid="invoice-due">${i.due}</td></tr>`,
+    ).join('');
+    return page(
+      'Your account',
+      `<p data-testid="signed-in-as">Signed in as ${escapeHtml(user)}. <a href="/sign-out">Sign out</a></p>
+      <section aria-labelledby="open-invoices"><h2 id="open-invoices">Your open invoices</h2>
+      <p data-testid="open-invoice-count">${OPEN_INVOICES.length} open invoices</p>
+      <table><thead><tr><th>Invoice</th><th>Order</th><th>Amount</th><th>Due</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+      <p>First open invoice: <strong data-testid="first-open-invoice">${OPEN_INVOICES[0]?.number}</strong></p></section>`,
+      200,
+      '',
+      true,
+    );
+  }
+  if (url.pathname === '/sign-out') {
+    return new Response(null, {
+      status: 303,
+      headers: {
+        location: '/sign-in',
+        'set-cookie': `${COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`,
+      },
+    });
+  }
+  return null;
+}
+
+function signInPage(
+  path: string,
+  variant: (typeof SIGN_IN_PAGES)[string],
+  problem = '',
+  status = 200,
+): Response {
+  if (variant === 'single-sign-on') {
+    return page(
+      'Sign in',
+      '<p>Northwind Supply uses your company account.</p><a class="button" href="/test/single-sign-on/start">Continue with Google</a>',
+    );
+  }
+  const remember =
+    variant === 'remember-me'
+      ? '<label class="check"><input type="checkbox" name="remember" required> Remember me on this computer (required)</label>'
+      : '<label class="check"><input type="checkbox" name="remember"> Remember me</label>';
+  return page(
+    'Sign in',
+    `${problem ? `<p role="alert" data-testid="sign-in-problem">${problem}</p>` : ''}
+    <form action="${path}" method="post">
+      <label for="username">Username</label><input id="username" name="username" autocomplete="username" required>
+      <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+      ${remember}
+      <button>Sign in</button>
+    </form>
+    <p>Practice account only. The demo login is in Taughtly's practice-site settings.</p>`,
+    status,
+    '',
+    true,
+  );
+}
+
+async function sessionFor(env: Env, user: string): Promise<string> {
+  const payload = btoa(
+    JSON.stringify({ user, exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS }),
+  );
+  return `${payload}.${await sign(env, payload)}`;
+}
+
+async function signedInUser(request: Request, env: Env): Promise<string | null> {
+  const cookie = (request.headers.get('cookie') ?? '')
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${COOKIE}=`))
+    ?.slice(COOKIE.length + 1);
+  const [payload, signature] = (cookie ?? '').split('.');
+  if (!payload || !signature || signature !== (await sign(env, payload))) return null;
+  try {
+    const { user, exp } = JSON.parse(atob(payload)) as { user: string; exp: number };
+    return exp > Date.now() / 1000 ? user : null;
+  } catch {
+    return null;
+  }
+}
+
+async function sign(env: Env, text: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(env.SESSION_SIGNING_KEY),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
+  return btoa(String.fromCharCode(...new Uint8Array(mac))).replace(/[+/=]/g, (c) =>
+    c === '+' ? '-' : c === '/' ? '_' : '',
+  );
+}
 
 const UPDATE_TITLE = 'Request a delivery update';
 const MAX_MESSAGE = 200;
@@ -234,7 +397,8 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-function page(title: string, body: string, status = 200, policy = ''): Response {
+/** `account`: also styles tables and links, for the signed-in pages. Other pages stay byte for byte. */
+function page(title: string, body: string, status = 200, policy = '', account = false): Response {
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width"><meta name="robots" content="noindex">
@@ -253,7 +417,14 @@ function page(title: string, body: string, status = 200, policy = ''): Response 
   dl { display: grid; grid-template-columns: 180px 1fr; margin: 32px 0; background: #fff; border-radius: 6px; padding: 8px 20px }
   dt, dd { margin: 0; padding: 12px 0; border-top: 1px solid #e2e8e4 } dt { color: #52645f }
   dt:first-of-type, dd:first-of-type { border: 0 } dd { font-weight: 600 }
-  footer { color: #52645f; font-size: 14px }
+  footer { color: #52645f; font-size: 14px }${
+    account
+      ? `
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 6px; margin: 16px 0 }
+  th, td { text-align: left; padding: 10px 12px; border-top: 1px solid #e2e8e4 } form input { display: block; width: 100%; box-sizing: border-box; margin-bottom: 16px }
+  form .check input { display: inline; width: auto; margin: 0 8px 16px 0 } [role=alert] { color: #a3261b; font-weight: 600 }`
+      : ''
+  }
 </style>
 <header>Northwind Supply<nav style="display:inline"><a href="/orders">Orders</a><a href="/reports">Reports</a></nav></header>
 <main><h1>${title}</h1>${body}<footer>Fictional company. All orders are invented for Taughtly testing.</footer></main></html>`,
@@ -261,6 +432,7 @@ function page(title: string, body: string, status = 200, policy = ''): Response 
       status,
       headers: {
         'content-type': 'text/html; charset=utf-8',
+        ...(account ? { 'cache-control': 'no-store' } : {}),
         'content-security-policy': `default-src 'none'; ${policy}style-src 'unsafe-inline'; form-action 'self'`,
       },
     },

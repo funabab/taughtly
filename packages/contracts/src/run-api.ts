@@ -68,6 +68,12 @@ export const runErrorCodeSchema = z.enum([
   // Run ended without a verified result.
   'DOMAIN_BLOCKED',
   'AUTH_REQUIRED',
+  /** The skill signs in with a stored login that no longer exists, for example after an admin deleted it. */
+  'LOGIN_MISSING',
+  /** The site turned the stored login down. */
+  'SIGN_IN_REFUSED',
+  /** The site asked for a two-factor code, "remember me" or single sign-on. A person must sign in. */
+  'NEEDS_PERSON',
   'SELECTOR_CHANGED',
   /** The skill asks for something this control cannot do. */
   'UNSUPPORTED_OPERATION',
