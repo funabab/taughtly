@@ -1,9 +1,10 @@
 /**
  * End-to-end check of the run API against a running Worker.
  *
- *   node scripts/verify-runs.ts --url <worker> --portal <https origin> --suite denied|core|pages|controls|writes|allowance|production
+ *   node scripts/verify-runs.ts --url <worker> --portal <https origin> --suite denied|core|pages|controls|writes|allowance|production|proof
  *
- * Browsers opened: denied 0, core 2, pages 5, controls 4, writes 3, allowance 0, production 0. The Worker decides which kind:
+ * Browsers opened: denied 0, core 2, pages 5, controls 4, writes 3, allowance 0, production 0, proof 2.
+ * `proof` saves the pictures it gets to --out, when given. The Worker decides which kind:
  * local Chrome under `wrangler dev`, real Browser Run when deployed.
  */
 import { readFile } from 'node:fs/promises';
@@ -17,6 +18,7 @@ const { values: args } = parseArgs({
     url: { type: 'string', default: 'http://localhost:8788' },
     portal: { type: 'string' },
     suite: { type: 'string', default: 'core' },
+    out: { type: 'string' },
   },
 });
 if (!args.portal) throw new Error('--portal is required');
@@ -271,7 +273,52 @@ async function production() {
   check('development token cannot start a run', start.status === 401, start.status);
 }
 
+/** Each finished run links a picture of its page that only its signed link opens (ADR 0011). */
+async function proof() {
+  const cases: [string, Json, string][] = [
+    ['verified result', skill, 'PO-1001'],
+    ['failed run on the right site', at('/test/redesigned'), 'PO-1001'],
+  ];
+  for (const [name, version, orderId] of cases) {
+    const { body } = await call('/v1/runs', { body: await request(orderId, version) });
+    const run = await finish(body.run.run_id);
+    const link = run.proof as { url: string; expires_at: string } | null;
+    check(
+      `${name}: run links a proof`,
+      Boolean(link?.url),
+      JSON.stringify(run.error ?? run.status),
+    );
+    if (!link) continue;
+    const days = (Date.parse(link.expires_at) - Date.now()) / 86_400_000;
+    check(`${name}: link expires in 7 days`, days > 6.9 && days <= 7, days.toFixed(3));
+    const image = await fetch(link.url);
+    const bytes = new Uint8Array(await image.arrayBuffer());
+    check(
+      `${name}: link opens a JPEG`,
+      image.status === 200 &&
+        image.headers.get('content-type') === 'image/jpeg' &&
+        bytes[0] === 0xff &&
+        bytes[1] === 0xd8,
+      `${image.status} ${(bytes.length / 1024).toFixed(0)} KB`,
+    );
+    check(`${name}: picture is under 400 KB`, bytes.length < 400 * 1024, bytes.length);
+    check(
+      `${name}: picture is private`,
+      image.headers.get('cache-control') === 'private, no-store',
+    );
+    const altered = await fetch(`${link.url.slice(0, -3)}AAA`);
+    check(`${name}: an altered link is refused`, altered.status === 404, altered.status);
+    const other = await call(`/v1/runs/${run.run_id}`, { tenant: 'verify-other' });
+    check(`${name}: another site gets no link`, other.status === 404, other.status);
+    if (args.out) {
+      const { writeFile } = await import('node:fs/promises');
+      await writeFile(join(args.out, `proof-${name.replaceAll(' ', '-')}.jpg`), bytes);
+    }
+  }
+}
+
 const suites: Record<string, () => Promise<void>> = {
+  proof,
   production,
   core,
   denied,

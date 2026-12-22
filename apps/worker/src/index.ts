@@ -3,6 +3,7 @@ import { handleCapture, purgeCaptures } from './capture/handler.js';
 import { handleDrafts } from './drafts/api.js';
 import { handleRuns } from './runs/api.js';
 import { consumeRuns, purgeFinishedRuns, recoverRuns } from './runs/jobs.js';
+import { handleProof } from './runs/proofs.js';
 import { PURGE_SCHEDULE } from './schedules.js';
 
 export { DraftMaker } from './drafts/api.js';
@@ -26,7 +27,11 @@ export default {
       return handleRuns(request, env);
     }
     if (pathname === '/v1/drafts') return handleDrafts(request, env);
-    return (await handleCapture(request, env)) ?? new Response('Not found', { status: 404 });
+    return (
+      (await handleProof(request, env)) ??
+      (await handleCapture(request, env)) ??
+      new Response('Not found', { status: 404 })
+    );
   },
   queue: consumeRuns,
   scheduled: ({ cron }, env) => (cron === PURGE_SCHEDULE ? purge(env) : recoverRuns(env)),

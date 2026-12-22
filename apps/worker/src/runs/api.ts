@@ -13,6 +13,7 @@ import {
 } from '@taughtly/contracts';
 import { contractHash, type SkillContract, validateFields } from '@taughtly/skill-schema';
 import { flushOutbox } from './jobs.js';
+import { type ProofLink, proofLinkFor } from './proofs.js';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const RUN_DEADLINE_MS = 10 * 60_000;
@@ -51,7 +52,9 @@ async function route(request: Request, env: Env): Promise<ApiResult> {
 
   const { pathname } = new URL(request.url);
   const runId = /^\/v1\/runs\/([0-9a-f-]{36})$/.exec(pathname)?.[1];
-  if (runId && request.method === 'GET') return readRun(env, identity.tenantId, runId);
+  if (runId && request.method === 'GET') {
+    return readRun(env, identity.tenantId, runId, new URL(request.url).origin);
+  }
   if (pathname === '/v1/runs' && request.method === 'POST') {
     // Checking a contract takes more than the 10 ms of CPU a Free plan Worker call gets.
     return env.RUN_STARTER.getByName(identity.tenantId).start(
@@ -62,11 +65,23 @@ async function route(request: Request, env: Env): Promise<ApiResult> {
   return refuse(404, 'RUN_NOT_FOUND', 'No such endpoint.');
 }
 
-/** `tenantId` must come from verified credentials, never from the request body. */
-export async function readRun(env: Env, tenantId: string, runId: string): Promise<ApiResult> {
-  const run = await new SqlRunCoordinator(new D1SqlDatabase(env.DB)).get({ tenantId, runId });
+/**
+ * `tenantId` must come from verified credentials, never from the request body. `origin` is this
+ * Worker's public address, for the proof link.
+ */
+export async function readRun(
+  env: Env,
+  tenantId: string,
+  runId: string,
+  origin: string,
+): Promise<ApiResult> {
+  const ref = { tenantId, runId };
+  const run = await new SqlRunCoordinator(new D1SqlDatabase(env.DB)).get(ref);
   if (!run) return refuse(404, 'RUN_NOT_FOUND', 'No such run.');
-  return { httpStatus: 200, body: { ok: true, duplicate: false, run: toView(run) } };
+  // The picture is saved before the run finishes, so an unfinished run has none to show yet.
+  const finished = (TERMINAL_STATUSES as readonly string[]).includes(run.status);
+  const proof = finished ? await proofLinkFor(env, origin, ref) : null;
+  return { httpStatus: 200, body: { ok: true, duplicate: false, run: toView(run, proof) } };
 }
 
 /** `tenantId` must come from verified credentials, never from the request body. */
@@ -145,7 +160,7 @@ export class RunStarter extends DurableObject<Env> {
   }
 }
 
-function toView(run: RunRecord): RunView {
+function toView(run: RunRecord, proof: ProofLink | null = null): RunView {
   const finished = (TERMINAL_STATUSES as readonly string[]).includes(run.status);
   const succeeded = run.status === 'succeeded';
   const failure = run.output as RunFailure | null;
@@ -164,6 +179,7 @@ function toView(run: RunRecord): RunView {
             message: failure?.message ?? 'The run ended without a verified result.',
           }
         : null,
+    proof,
     created_at: new Date(run.createdAt).toISOString(),
     updated_at: new Date(run.updatedAt).toISOString(),
   };

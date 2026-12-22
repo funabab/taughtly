@@ -1,5 +1,5 @@
 import { D1SqlDatabase } from '@taughtly/adapters/cloudflare';
-import { SqlRunCoordinator } from '@taughtly/adapters/sql';
+import { SqlProofStore, SqlRunCoordinator } from '@taughtly/adapters/sql';
 import type { OutboxMessage, RunCoordinatorPort, RunRecord, RunRef } from '@taughtly/contracts';
 import { processRun, purgeRuns, type RunOutcome } from '@taughtly/execution-engine';
 import type { RunPayload } from './api.js';
@@ -74,6 +74,16 @@ async function execute(env: Env, run: RunRecord, signal: AbortSignal): Promise<R
     // The session object crashed or stopped answering. Skills are read-only today, so running again is safe.
     console.error(JSON.stringify({ event: 'session_crashed', text: String(error).slice(0, 300) }));
     return { kind: 'retry', afterMs: 5_000 };
+  }
+  if (outcome.kind !== 'later' && outcome.proof) {
+    // Saved before the run finishes, so a finished run already has its picture. Never worth the result.
+    await new SqlProofStore(new D1SqlDatabase(env.DB))
+      .save(ref, { contentType: 'image/jpeg', image: outcome.proof })
+      .catch((error) =>
+        console.error(
+          JSON.stringify({ event: 'proof_not_saved', text: String(error).slice(0, 300) }),
+        ),
+      );
   }
   if (outcome.kind === 'verified') {
     return { kind: 'finished', status: 'succeeded', output: outcome.result };

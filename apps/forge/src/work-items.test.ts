@@ -192,3 +192,27 @@ it('says so when the website found nothing', () => {
   const result = { ...comment.result, outcome: 'not_found' as const, output: null };
   expect(toRequestCommentBody({ ...comment, result })).toContain('nothing matches');
 });
+
+const proof = {
+  url: 'https://runs.example/v1/proofs/eyJ0.c2ln-_',
+  expires_at: '2026-12-29T00:00:00Z',
+};
+
+it('links the proof picture below the result in both kinds of comment', () => {
+  const withProof = { ...comment, proof };
+  expect(toRequestCommentBody(withProof)).toMatch(
+    /\{noformat\}\nProof \(link valid 7 days\): https:\/\/runs\.example\/v1\/proofs\/eyJ0\.c2ln-_$/,
+  );
+  const body = JSON.stringify(toCommentBody(withProof));
+  expect(body).toContain('"href":"https://runs.example/v1/proofs/eyJ0.c2ln-_"');
+  expect(JSON.stringify(toCommentBody(comment))).not.toContain('Proof');
+  expect(toRequestCommentBody(comment)).not.toContain('Proof');
+});
+
+it('leaves out a proof link that could carry Jira markup', () => {
+  for (const url of ['https://runs.example/a|b', 'http://runs.example/a', 'https://x/[a]']) {
+    const withProof = { ...comment, proof: { ...proof, url } };
+    expect(toRequestCommentBody(withProof)).not.toContain('Proof');
+    expect(JSON.stringify(toCommentBody(withProof))).not.toContain('Proof');
+  }
+});

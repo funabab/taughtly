@@ -111,6 +111,7 @@ export function createFakeRunner(...answers: Partial<RunView>[]) {
     finished: false,
     result: null,
     error: null,
+    proof: null,
     created_at: at,
     updated_at: at,
     ...part,
