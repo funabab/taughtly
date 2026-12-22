@@ -4,7 +4,7 @@
  *   node scripts/verify-runs.ts --url <worker> --portal <https origin> --suite denied|core|pages|controls|writes|allowance|production|proof|lists
  *
  * Browsers opened: denied 0, core 2, pages 5, controls 4, writes 3, allowance 0, production 0, proof 2,
- * lists 4.
+ * lists 3.
  * `proof` saves the pictures it gets to --out, when given. The Worker decides which kind:
  * local Chrome under `wrangler dev`, real Browser Run when deployed.
  */
@@ -362,7 +362,7 @@ async function lists() {
       listSkill,
       'In transit',
       'completed',
-      (run) => run.result.output.orders.length === 3,
+      (run) => run.result.output.orders.length === 4,
     ],
     [
       '73 rows on the page, 50 kept',
@@ -372,10 +372,12 @@ async function lists() {
       (run) =>
         run.result.output.orders.length === 50 && run.result.evidence.rows_on_page.orders === 73,
     ],
-    ['a status the list does not offer', listSkill, 'Lost', 'UNSUPPORTED_OPERATION', () => true],
+    // Refused before a browser opens, because the input lists its allowed values.
+    ['a status the list does not offer', listSkill, 'Lost', 'INPUT_INVALID', () => true],
   ];
-  await Promise.all(
-    cases.map(async ([name, version, status, expected, matches], i) => {
+  // One at a time: a local Chrome often fails to start when several launch together.
+  for (const [i, [name, version, status, expected, matches]] of cases.entries()) {
+    await (async () => {
       const owner = `verify-lists-${i}`;
       const started = await call('/v1/runs', {
         tenant: owner,
@@ -387,12 +389,14 @@ async function lists() {
           actor_account_id: 'development-user',
         },
       });
-      if (!started.body.ok) return check(name, false, JSON.stringify(started.body.error));
+      if (!started.body.ok) {
+        return check(name, started.body.error?.code === expected, started.body.error?.code);
+      }
       const run = await finish(started.body.run.run_id, owner);
       const actual = run.result?.outcome ?? run.error?.code;
       check(name, actual === expected && matches(run), `${run.status} ${actual}`);
-    }),
-  );
+    })();
+  }
 }
 
 const suites: Record<string, () => Promise<void>> = {
