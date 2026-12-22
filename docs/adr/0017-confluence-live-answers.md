@@ -34,7 +34,19 @@ It reuses a refresh already running for the same viewer, refuses a second viewer
 
 ## Evidence
 
-Filled in from the real check below.
+Platform checks, 22 December 2026:
+
+- one-atlas-i6j6e.atlassian.net has Confluence (`/wiki` asks for a Confluence sign-in, and the signed-in browser shows the Confluence home page).
+- `forge lint` on the merged manifest: "No issues found", with no scope approval and no major version. The deployed manifest's `permissions.scopes` are unchanged.
+- After `forge deploy -e development` (version 7.9.0), `forge install -e development -s one-atlas-i6j6e.atlassian.net -p confluence` connected Confluence to the existing installation. `forge install list` shows one installation ID, `42293092-…`, for "Jira (required)" and "Confluence".
+
+The real check, on the development site, used the published skill "Look up a supplier order" against supplier-demo.devfunsho.me. It made one cloud browser run.
+
+1. Created the page "Taughtly demo: supplier order" in the IT Operations space, then inserted "Taughtly live answer (Development)" from the `/` menu. The dialog listed the one published read-only skill. Chose it, entered PO-3003 and saved. The editor showed "No answer yet" and started no run.
+2. Published the page and pressed Refresh. The macro showed Delivery status "Delayed", read from supplier-demo.devfunsho.me at 13:53 UTC, with a proof screenshot link and v1 ([screenshot](../agents/evidence/confluence-1-refreshed.png)).
+3. Reloaded the page twice, the second time at 13:54:15 UTC without pressing Refresh. Both times it showed the same answer read at 13:53, so it came from the saved record and no new run started ([screenshot](../agents/evidence/confluence-2-after-reload.png)).
+
+The page stays on the site as a demo. Unit tests cover the rest with an in-memory store: a page view never starts a run, the cooldown and in-progress rules, failed refreshes keeping the last answer, other inputs never showing an old answer, only the starter reading their run, and refusing write skills, drafts, unknown skills and missing inputs.
 
 ## Consequences
 
