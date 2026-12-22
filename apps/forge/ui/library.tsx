@@ -20,6 +20,7 @@ const toolLabels: Record<AgentTool, string> = {
   'check-run': 'Checked a run',
   'add-result-to-work-item': 'Asked to add a result to a work item',
   'check-identity': 'Checked who you are',
+  'draft-skill': 'Drafted a skill from a description',
 };
 
 const outcomeLabels: Record<AgentCall['outcome'], string> = {

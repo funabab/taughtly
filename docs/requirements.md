@@ -26,6 +26,23 @@ The original SF-01–SF-34 IDs are retained where relevant, with scope broadened
 | SF-36 / P1 | Optional local voice annotations | User explicitly opts in, local client transcription (benchmark Whisper-class model), editable text; audio never sent or retained by server; disabled on unsupported devices. |
 | SF-37 / P0/P1 | Collaborative teaching and takeover | Temporary authorized interaction, pause exclusive agent lease, user correction recorded safely (not secrets), verify handback and create draft changes; expire access. |
 
+#### SF-35 first slice: teach a skill by describing it in Rovo chat
+
+Approved by the owner on 22 December 2026. Design in [ADR 0012](adr/0012-teach-by-describing.md).
+
+A person describes a lookup in Rovo chat, such as "Make a skill that looks up an order's delivery status on https://supplier-demo.devfunsho.me/orders. Input is the order number." Rovo asks for one real example value if none was given, then calls the `draft-skill` action. Taughtly reads the page and saves a draft that only its owner sees. The person opens the Taughtly app in Jira to test and publish it. Read-only, allowed sites and the passed-test rule for publishing are unchanged.
+
+| Works | Does not work yet |
+|---|---|
+| Server-rendered pages with one GET search form and up to 3 text fields | Pages that build their form or results with JavaScript |
+| Fields found by their label, ID or name; one named submit button | Forms that search with POST, sign-in pages, several steps or several pages |
+| Results labelled by `dt`/`dd`, a table header cell and its cell, or `aria-labelledby`, with a test ID or DOM ID | Results without a test ID or DOM ID, or with no label next to them |
+| A check that the record shown is the one asked for, when the page repeats the input | Choosing from a list, checkboxes and other non-text inputs |
+| The site's "nothing matches" message, when it has a test ID or DOM ID | Editing the draft's steps from chat; the draft is changed in the app only |
+| Says what is missing, and what the page shows, instead of guessing | External MCP clients: the action is on the Rovo agent only |
+
+Acceptance: a description of the practice site's order lookup produces a draft that passes its test with PO-2002 ("In transit") without edits, publishes, and answers "Delayed" for PO-3003 in Rovo. A description the page cannot satisfy saves nothing and names what is missing.
+
 ### 6.2 Test, publish, discover and distribute
 
 | ID / Priority | Requirement | Acceptance criteria |

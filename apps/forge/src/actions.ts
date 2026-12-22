@@ -5,10 +5,12 @@ import type {
   RegistryResult,
   RegistryStore,
   SkillDetailsData,
+  SkillDrafterPort,
   SkillRunnerPort,
   WorkItemPort,
 } from '@taughtly/contracts';
 import { actorFrom, type InvocationContext } from './actor.js';
+import { createDescribedDrafts } from './registry/describe.js';
 import { createRuns } from './registry/runs.js';
 import { createRegistry, RegistryFailure, toResult } from './registry/service.js';
 
@@ -27,13 +29,16 @@ interface Dependencies {
   wait?: (ms: number) => Promise<void>;
   /** Asks Jira who the caller is, using the caller's own token. */
   fetchCurrentUser: () => Promise<JiraUser>;
+  /** Reads a described page and drafts its steps (ADR 0012). */
+  drafter: SkillDrafterPort;
 }
 
 /** The functions behind the `action` modules, shared by the Rovo agent and `rovo:mcp`. */
-export function createActions({ fetchCurrentUser, ...dependencies }: Dependencies) {
+export function createActions({ fetchCurrentUser, drafter, ...dependencies }: Dependencies) {
   const { store } = dependencies;
   const registry = createRegistry(store);
   const runs = createRuns({ ...dependencies, registry });
+  const described = createDescribedDrafts({ registry, drafter });
 
   function action<T>(
     tool: AgentTool,
@@ -112,6 +117,11 @@ export function createActions({ fetchCurrentUser, ...dependencies }: Dependencie
     ),
     addResultToWorkItem: action('add-result-to-work-item', (actor, { runId, issueKey }) =>
       runs.addResult(actor, { runId, issueKey }),
+    ),
+    draftSkill: action(
+      'draft-skill',
+      (actor, payload) => described.draft(actor, payload),
+      (data) => (data.drafted ? [data.name] : []),
     ),
     checkIdentity: action('check-identity', async (actor) => {
       const user = await fetchCurrentUser();

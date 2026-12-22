@@ -160,7 +160,7 @@ function quoted(text: string, max = 80): string {
 }
 
 /** snake_case field name accepted by the skill schema: ^[a-z][a-z0-9_]{0,63}$ */
-function slugFieldName(raw: string): string {
+export function slugFieldName(raw: string): string {
   const slug = raw
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
@@ -184,7 +184,7 @@ function uniqueFieldName(base: string, taken: ReadonlySet<string>): string {
   }
 }
 
-function cssIdSelector(id: string): string {
+export function cssIdSelector(id: string): string {
   if (/^[A-Za-z_][A-Za-z0-9_-]*$/.test(id)) return `#${id}`;
   let out = '';
   for (let i = 0; i < id.length; i += 1) {
@@ -196,7 +196,7 @@ function cssIdSelector(id: string): string {
   return `#${out}`;
 }
 
-function cssNameSelector(fieldName: string): string {
+export function cssNameSelector(fieldName: string): string {
   return `[name="${fieldName.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`;
 }
 

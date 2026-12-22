@@ -1,10 +1,12 @@
 import type { Health, OutboxMessage } from '@taughtly/contracts';
 import { handleCapture, purgeCaptures } from './capture/handler.js';
+import { handleDrafts } from './drafts/api.js';
 import { handleRuns } from './runs/api.js';
 import { consumeRuns, purgeFinishedRuns, recoverRuns } from './runs/jobs.js';
 import { handleProof } from './runs/proofs.js';
 import { PURGE_SCHEDULE } from './schedules.js';
 
+export { DraftMaker } from './drafts/api.js';
 export { RunStarter } from './runs/api.js';
 export { BrowserSession } from './runs/browser-session.js';
 
@@ -24,6 +26,7 @@ export default {
     if (pathname === '/v1/runs' || pathname.startsWith('/v1/runs/')) {
       return handleRuns(request, env);
     }
+    if (pathname === '/v1/drafts') return handleDrafts(request, env);
     return (
       (await handleProof(request, env)) ??
       (await handleCapture(request, env)) ??
