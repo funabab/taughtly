@@ -1,7 +1,9 @@
 import {
   Add01Icon,
+  Calendar03Icon,
   Delete02Icon,
   Message01Icon,
+  PencilEdit02Icon,
   PlayIcon,
   TestTube01Icon,
 } from '@hugeicons/core-free-icons';
@@ -20,6 +22,8 @@ const toolLabels: Record<AgentTool, string> = {
   'check-run': 'Checked a run',
   'add-result-to-work-item': 'Asked to add a result to a work item',
   'check-identity': 'Checked who you are',
+  'draft-skill': 'Drafted a skill from a description',
+  'check-change': 'Checked a change waiting for approval',
 };
 
 const outcomeLabels: Record<AgentCall['outcome'], string> = {
@@ -37,9 +41,16 @@ const outcomeLabels: Record<AgentCall['outcome'], string> = {
   IDEMPOTENCY_CONFLICT: 'Failed',
   DOMAIN_BLOCKED: 'Website blocked',
   AUTH_REQUIRED: 'Sign-in needed',
+  LOGIN_MISSING: 'Stored login missing',
+  SIGN_IN_REFUSED: 'Sign-in refused',
+  NEEDS_PERSON: 'Needs a person',
   SELECTOR_CHANGED: 'Website changed',
   UNSUPPORTED_OPERATION: 'Step not supported',
   EFFECT_BLOCKED: 'Change blocked',
+  EFFECT_MISMATCH: 'Change differed',
+  APPROVAL_REQUIRED: 'Approval needed',
+  APPROVAL_EXPIRED: 'Approval expired',
+  APPROVAL_INVALID: 'Approval refused',
   OUTPUT_INVALID: 'Result not valid',
   ASSERTION_FAILED: 'Check failed',
   UNKNOWN_OUTCOME: 'Not confirmed',
@@ -80,11 +91,31 @@ export function Table({
   );
 }
 
-function SkillStatus({ skill: { status, test } }: { skill: RegisteredSkill }) {
-  if (status === 'published') return <Lozenge appearance="success">Published</Lozenge>;
+function SkillStatus({
+  skill: { status, test, contract, nextVersion },
+}: {
+  skill: RegisteredSkill;
+}) {
+  if (status === 'published') {
+    return (
+      <span className="flex flex-col items-start gap-1">
+        <Lozenge appearance="success">Published {contract.version_id}</Lozenge>
+        {nextVersion && <Lozenge>{nextVersion.contract.version_id} in progress</Lozenge>}
+      </span>
+    );
+  }
   if (test.status === 'passed') return <Lozenge appearance="information">Test passed</Lozenge>;
   if (test.status === 'failed') return <Lozenge appearance="danger">Test failed</Lozenge>;
   return <Lozenge>Draft, untested</Lozenge>;
+}
+
+/** Marks a skill that changes something on its website, so it is never mistaken for a lookup. */
+export function ChangesData() {
+  return (
+    <span title="Changes data on its website. Each run needs your approval in Jira.">
+      <Lozenge appearance="change">Changes data</Lozenge>
+    </span>
+  );
 }
 
 export function SkillTable({
@@ -93,6 +124,8 @@ export function SkillTable({
   rovoEnabled,
   onTry,
   onRun,
+  onSchedule,
+  onOpen,
   onDelete,
 }: {
   skills: RegisteredSkill[];
@@ -101,6 +134,10 @@ export function SkillTable({
   onTry: (skill: RegisteredSkill) => void;
   /** Opens the test for a draft, or the run form for a published skill. */
   onRun: (skill: RegisteredSkill) => void;
+  /** Sets a published skill to run on a schedule (ADR 0013). */
+  onSchedule: (skill: RegisteredSkill) => void;
+  /** Shows the skill's versions, where its owner can edit it or roll it back. */
+  onOpen: (skill: RegisteredSkill) => void;
   onDelete: (skill: RegisteredSkill) => void;
 }) {
   return (
@@ -113,7 +150,16 @@ export function SkillTable({
         return (
           <tr key={skill_id}>
             <td className={`${cell} min-w-64`}>
-              <p className="break-words font-medium">{name}</p>
+              <p className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="break-words text-left font-medium hover:underline"
+                  onClick={() => onOpen(skill)}
+                >
+                  {name}
+                </button>
+                {skill.contract.effect === 'write' && <ChangesData />}
+              </p>
               <p className="mt-0.5 max-w-prose break-words text-subtle">{intent}</p>
               <p className="mt-0.5 break-all text-subtlest text-xs">
                 {allowed_origins.map((origin) => new URL(origin).host).join(', ')}
@@ -139,11 +185,23 @@ export function SkillTable({
                   )}
                   {skill.status === 'published' ? 'Run' : 'Test'}
                 </Button>
+                {/* A skill that changes data never runs on a schedule (ADR 0016). */}
+                {skill.status === 'published' && skill.contract.effect === 'read_only' && (
+                  <Button aria-label={`Schedule ${name}`} onClick={() => onSchedule(skill)}>
+                    <Icon icon={Calendar03Icon} size={16} />
+                    Schedule
+                  </Button>
+                )}
                 {rovoEnabled && skill.status === 'published' && (
                   <Button aria-label={`Ask Rovo about ${name}`} onClick={() => onTry(skill)}>
                     <Icon icon={Message01Icon} size={16} />
                     Ask Rovo
                   </Button>
+                )}
+                {skill.ownerAccountId === accountId && (
+                  <IconButton label={`Edit ${name}`} onClick={() => onOpen(skill)}>
+                    <Icon icon={PencilEdit02Icon} size={16} />
+                  </IconButton>
                 )}
                 {skill.ownerAccountId === accountId && (
                   <IconButton label={`Delete ${name}`} onClick={() => onDelete(skill)}>

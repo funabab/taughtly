@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { Page } from '../components/Page';
 import { Hero } from '../landing/Hero';
+import { Latest } from '../landing/Latest';
 import { Turn } from '../landing/parts';
 import { Ask, KnownAnswer, ToSkill } from '../landing/Story';
 import { Contract, Control, Install } from '../landing/Trust';
@@ -28,6 +29,7 @@ function Home() {
       <KnownAnswer />
       <Turn from="50%" to="18rem" />
       <Ask />
+      <Latest />
       <Control />
       <div className="h-24 lg:h-40" />
       <Contract />

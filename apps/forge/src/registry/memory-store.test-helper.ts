@@ -1,5 +1,6 @@
 import type {
   AgentCall,
+  ChangeRequest,
   NewSkillContract,
   RegistryStore,
   RunErrorCode,
@@ -9,24 +10,36 @@ import type {
   SkillRunnerPort,
   StartRunRequest,
 } from '@taughtly/contracts';
-import type { RegisteredSkill } from '@taughtly/skill-schema';
+import type { RegisteredSkill, SkillVersion } from '@taughtly/skill-schema';
 
 /** In-memory stand-in for Forge storage, for unit tests only. */
 export function createMemoryStore() {
   const records = new Map<string, RegisteredSkill>();
   const calls: AgentCall[] = [];
   const runs = new Map<string, SkillRun>();
+  const changes = new Map<string, ChangeRequest>();
+  const versions = new Map<string, SkillVersion>();
+  const versionKey = (skillId: string, versionId: string) => `${skillId}:${versionId}`;
   const store: RegistryStore = {
     get: async (id) => records.get(id),
     listOwnedBy: async (id) => [...records.values()].filter((r) => r.ownerAccountId === id),
     listPublished: async () => [...records.values()].filter((r) => r.status === 'published'),
     insert: async (record) => void records.set(record.contract.skill_id, record),
-    replace: async (record, revision) => {
+    replace: async (record, revision, added = []) => {
       if (records.get(record.contract.skill_id)?.revision !== revision) return false;
+      // Published versions are written once, like the Forge store's condition on a new key.
+      if (added.some((v) => versions.has(versionKey(v.skillId, v.versionId)))) return false;
       records.set(record.contract.skill_id, record);
+      for (const v of added) versions.set(versionKey(v.skillId, v.versionId), v);
       return true;
     },
-    remove: async (id, revision) => records.get(id)?.revision === revision && records.delete(id),
+    remove: async (id, revision) => {
+      if (records.get(id)?.revision !== revision) return false;
+      for (const [key, v] of versions) if (v.skillId === id) versions.delete(key);
+      return records.delete(id);
+    },
+    listVersions: async (id) => [...versions.values()].filter((v) => v.skillId === id),
+    getVersion: async (id, versionId) => versions.get(versionKey(id, versionId)),
     recordAgentCall: async (call) => void calls.push(call),
     listAgentCalls: async (id) => calls.filter((call) => call.actorAccountId === id),
     getRun: async (id) => runs.get(id),
@@ -36,8 +49,17 @@ export function createMemoryStore() {
       runs.set(run.runId, run);
       return true;
     },
+    getChange: async (id) => changes.get(id),
+    insertChange: async (change) => void changes.set(change.changeId, change),
+    replaceChange: async (change, revision) => {
+      if (changes.get(change.changeId)?.revision !== revision) return false;
+      changes.set(change.changeId, change);
+      return true;
+    },
+    listChangesOf: async (id) =>
+      [...changes.values()].filter((change) => change.actorAccountId === id).reverse(),
   };
-  return { store, records, calls, runs };
+  return { store, records, calls, runs, changes, versions };
 }
 
 export const orderStatusContract = {
@@ -111,6 +133,8 @@ export function createFakeRunner(...answers: Partial<RunView>[]) {
     finished: false,
     result: null,
     error: null,
+    proof: null,
+    proof_before: null,
     created_at: at,
     updated_at: at,
     ...part,

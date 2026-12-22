@@ -16,7 +16,9 @@
       "vars": {
         "FORGE_APP_ID": "ari:cloud:ecosystem::app/e548f39a-0f03-48a1-94ff-c57feef5a63e",
         // Workers Free allows 600 seconds a day for the whole account.
-        "BROWSER_DAILY_CAP_SECONDS": 570
+        "BROWSER_DAILY_CAP_SECONDS": 570,
+        // Our own practice site: only here may a test of a skill that changes data really submit (ADR 0016).
+        "PRACTICE_ORIGINS": "https://supplier-demo.devfunsho.me"
       },
       "browser": { "binding": "BROWSER" },
       "d1_databases": [
@@ -42,12 +44,14 @@
       "durable_objects": {
         "bindings": [
           { "name": "BROWSER_SESSION", "class_name": "BrowserSession" },
-          { "name": "RUN_STARTER", "class_name": "RunStarter" }
+          { "name": "RUN_STARTER", "class_name": "RunStarter" },
+          { "name": "DRAFT_MAKER", "class_name": "DraftMaker" }
         ]
       },
       "migrations": [
         { "tag": "v1", "new_sqlite_classes": ["BrowserSession"] },
-        { "tag": "v2", "new_sqlite_classes": ["RunStarter"] }
+        { "tag": "v2", "new_sqlite_classes": ["RunStarter"] },
+        { "tag": "v3", "new_sqlite_classes": ["DraftMaker"] }
       ],
       "queues": {
         "producers": [{ "binding": "RUN_QUEUE", "queue": "taughtly-dev-runs" }],
@@ -72,7 +76,9 @@
       "vars": {
         "FORGE_APP_ID": "ari:cloud:ecosystem::app/e548f39a-0f03-48a1-94ff-c57feef5a63e",
         // The provider count behind this cap covers the whole account, so development shares it.
-        "BROWSER_DAILY_CAP_SECONDS": 570
+        "BROWSER_DAILY_CAP_SECONDS": 570,
+        // Our own practice site: only here may a test of a skill that changes data really submit (ADR 0016).
+        "PRACTICE_ORIGINS": "https://supplier-demo.devfunsho.me"
       },
       "browser": { "binding": "BROWSER" },
       "d1_databases": [
@@ -97,12 +103,14 @@
       "durable_objects": {
         "bindings": [
           { "name": "BROWSER_SESSION", "class_name": "BrowserSession" },
-          { "name": "RUN_STARTER", "class_name": "RunStarter" }
+          { "name": "RUN_STARTER", "class_name": "RunStarter" },
+          { "name": "DRAFT_MAKER", "class_name": "DraftMaker" }
         ]
       },
       "migrations": [
         { "tag": "v1", "new_sqlite_classes": ["BrowserSession"] },
-        { "tag": "v2", "new_sqlite_classes": ["RunStarter"] }
+        { "tag": "v2", "new_sqlite_classes": ["RunStarter"] },
+        { "tag": "v3", "new_sqlite_classes": ["DraftMaker"] }
       ],
       "queues": {
         "producers": [{ "binding": "RUN_QUEUE", "queue": "taughtly-prod-runs" }],

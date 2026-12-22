@@ -1,5 +1,5 @@
 import { D1SqlDatabase } from '@taughtly/adapters/cloudflare';
-import { SqlRunCoordinator } from '@taughtly/adapters/sql';
+import { SqlApprovalStore, SqlProofStore, SqlRunCoordinator } from '@taughtly/adapters/sql';
 import type { OutboxMessage, RunCoordinatorPort, RunRecord, RunRef } from '@taughtly/contracts';
 import { processRun, purgeRuns, type RunOutcome } from '@taughtly/execution-engine';
 import type { RunPayload } from './api.js';
@@ -51,6 +51,8 @@ export async function recoverRuns(env: Env): Promise<void> {
 
 /** Every hour: delete runs that finished 30 days ago. */
 export async function purgeFinishedRuns(env: Env): Promise<void> {
+  // Approvals nobody used. Used ones are deleted with their run.
+  await new SqlApprovalStore(new D1SqlDatabase(env.DB)).purgeUnused();
   const deleted = await purgeRuns(new SqlRunCoordinator(new D1SqlDatabase(env.DB)), (ref) =>
     sessionOf(env, ref).forget(),
   );
@@ -60,20 +62,67 @@ export async function purgeFinishedRuns(env: Env): Promise<void> {
 const sessionOf = (env: Env, { tenantId, runId }: RunRef) =>
   env.BROWSER_SESSION.getByName(`${tenantId}:${runId}`);
 
+const stop = (code: 'UNKNOWN_OUTCOME' | 'APPROVAL_INVALID', message: string): RunOutcome => ({
+  kind: 'finished',
+  status: code === 'UNKNOWN_OUTCOME' ? 'needs_review' : 'failed',
+  errorCode: code,
+  output: { code, message },
+});
+
 async function execute(env: Env, run: RunRecord, signal: AbortSignal): Promise<RunOutcome> {
-  const { skill, inputs } = run.payload as RunPayload;
+  const { skill, inputs, submit = 'read', approvalId } = run.payload as RunPayload;
   const ref = { tenantId: run.tenantId, runId: run.runId };
+  if (submit === 'submit') {
+    // An earlier attempt of a change may have sent it, so it is never tried again by itself.
+    if (run.attempt > 1) {
+      return stop(
+        'UNKNOWN_OUTCOME',
+        'An earlier attempt stopped part way, so the change may or may not have been sent. Check the website before asking again.',
+      );
+    }
+    // The approval was bound to this run when it was accepted. Check that it still is.
+    const approval = approvalId
+      ? await new SqlApprovalStore(new D1SqlDatabase(env.DB)).get(run.tenantId, approvalId)
+      : null;
+    if (approval?.runId !== run.runId) {
+      return stop('APPROVAL_INVALID', 'This run has no approval of its own. Nothing was sent.');
+    }
+  }
   const session = sessionOf(env, ref);
   let outcome: Awaited<ReturnType<typeof session.runSkill>>;
   try {
     const stopped = new Promise<never>((_, reject) => {
       signal.addEventListener('abort', () => reject(signal.reason), { once: true });
     });
-    outcome = await Promise.race([session.runSkill(ref, skill, inputs), stopped]);
+    outcome = await Promise.race([session.runSkill(ref, skill, inputs, submit), stopped]);
   } catch (error) {
-    // The session object crashed or stopped answering. Skills are read-only today, so running again is safe.
+    // The session object crashed or stopped answering.
     console.error(JSON.stringify({ event: 'session_crashed', text: String(error).slice(0, 300) }));
+    if (submit === 'submit') {
+      return stop(
+        'UNKNOWN_OUTCOME',
+        'The browser stopped during the change, so it may or may not have been sent. Check the website before asking again.',
+      );
+    }
+    // Reads and dry runs change nothing, so running again is safe.
     return { kind: 'retry', afterMs: 5_000 };
+  }
+  if (outcome.kind !== 'later') {
+    // Saved before the run finishes, so a finished run already has its pictures. Never worth the result.
+    const pictures = [
+      ['after', outcome.proof],
+      ['before', outcome.proofBefore],
+    ] as const;
+    for (const [kind, image] of pictures) {
+      if (!image) continue;
+      await new SqlProofStore(new D1SqlDatabase(env.DB), kind)
+        .save(ref, { contentType: 'image/jpeg', image })
+        .catch((error) =>
+          console.error(
+            JSON.stringify({ event: 'proof_not_saved', kind, text: String(error).slice(0, 300) }),
+          ),
+        );
+    }
   }
   if (outcome.kind === 'verified') {
     return { kind: 'finished', status: 'succeeded', output: outcome.result };
@@ -84,7 +133,8 @@ async function execute(env: Env, run: RunRecord, signal: AbortSignal): Promise<R
   const { code, message } = outcome;
   return {
     kind: 'finished',
-    status: code === 'TIMEOUT' ? 'timed_out' : 'failed',
+    status:
+      code === 'TIMEOUT' ? 'timed_out' : code === 'UNKNOWN_OUTCOME' ? 'needs_review' : 'failed',
     errorCode: code,
     output: { code, message },
   };

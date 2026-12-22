@@ -3,16 +3,23 @@ import Resolver, { type Request } from '@forge/resolver';
 import type { Health, RegistryActor, RegistryResult } from '@taughtly/contracts';
 import { compileRecording } from '@taughtly/skill-compiler';
 import { actorFrom } from './actor.js';
+import { createLogins, type LoginDependencies } from './logins.js';
 import { createRuns } from './registry/runs.js';
+import { createSchedules } from './registry/schedules.js';
 import { createRegistry, RegistryFailure, toResult } from './registry/service.js';
 
-type ResolverDependencies = Omit<Parameters<typeof createRuns>[0], 'registry'>;
+type ResolverDependencies = Omit<Parameters<typeof createRuns>[0], 'registry'> &
+  Omit<Parameters<typeof createSchedules>[0], 'registry'> & {
+    logins: LoginDependencies;
+  };
 
 /** Resolvers behind the native Taughtly page. */
 export function createResolver(dependencies: ResolverDependencies) {
   const { store } = dependencies;
   const registry = createRegistry(store);
   const runs = createRuns({ ...dependencies, registry });
+  const logins = createLogins(dependencies.logins);
+  const checks = createSchedules({ ...dependencies, registry });
   const resolver = new Resolver();
 
   function define<T>(
@@ -39,17 +46,33 @@ export function createResolver(dependencies: ResolverDependencies) {
     skills: await registry.list(actor),
   }));
   define('skills.create', (actor, payload) => registry.create(actor, payload));
+  define('skills.edit', (actor, payload) => registry.edit(actor, payload));
+  define('skills.discardEdit', (actor, payload) => registry.discardEdit(actor, payload));
   define('skills.publish', (actor, payload) => registry.publish(actor, payload));
+  define('skills.rollback', (actor, payload) => registry.rollback(actor, payload));
+  define('skills.versions', (actor, payload) => registry.versions(actor, payload));
   define('skills.delete', (actor, payload) => registry.remove(actor, payload));
   define('skills.test', (actor, payload) => runs.test(actor, payload));
   define('skills.run', (actor, payload) => runs.start(actor, payload));
   define('runs.check', (actor, payload) => runs.check(actor, payload));
+  // Only this page can approve a change: it gets the approval from the runtime itself, with a token
+  // that names the signed-in person, then starts the run with it here (ADR 0016).
+  define('changes.list', (actor) => runs.listChanges(actor));
+  define('changes.run', (actor, payload) => runs.runApproved(actor, payload));
   define('runs.addResult', (actor, payload) => runs.addResult(actor, payload));
   // The page reads the recording itself, because only its requests carry the person's identity.
   // Compiling is a pure step without access to anything, so it can take the recording as given.
   define('recordings.compile', async (_actor, payload) =>
     compileRecording((payload as { recording?: unknown } | undefined)?.recording),
   );
+  define('logins.list', (actor) => logins.list(actor));
+  define('logins.save', (actor, payload) => logins.save(actor, payload));
+  define('logins.delete', (actor, payload) => logins.remove(actor, payload));
+  // Scheduled checks (ADR 0013). Each person sees and changes only their own.
+  define('schedules.list', (actor) => checks.list(actor));
+  define('schedules.create', (actor, payload) => checks.create(actor, payload));
+  define('schedules.setEnabled', (actor, payload) => checks.setEnabled(actor, payload));
+  define('schedules.delete', (actor, payload) => checks.remove(actor, payload));
   define('agentCalls.list', (actor) => store.listAgentCalls(actor.accountId));
 
   return resolver.getDefinitions();

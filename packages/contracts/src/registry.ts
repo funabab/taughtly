@@ -1,4 +1,12 @@
-import type { FieldValues, RegisteredSkill, SkillContract } from '@taughtly/skill-schema';
+import type {
+  ChangePlan,
+  ExpectedValues,
+  FieldValues,
+  RegisteredSkill,
+  SkillContract,
+  SkillVersion,
+  VersionEvent,
+} from '@taughtly/skill-schema';
 import { z } from 'zod';
 import type { RunErrorCode, RunResponse, RunResult, RunView, StartRunRequest } from './run-api.js';
 
@@ -42,12 +50,36 @@ export const skillRevisionInputSchema = z.strictObject({
 
 export type SkillRevisionInput = z.infer<typeof skillRevisionInputSchema>;
 
+/** Replaces a draft, or the pending next version of a published skill (ADR 0014). */
+export const editSkillInputSchema = skillRevisionInputSchema.extend({
+  contract: z.record(z.string(), z.unknown()),
+});
+/** Makes an earlier published version current again. */
+export const rollbackSkillInputSchema = skillRevisionInputSchema.extend({
+  versionId: z.string().min(1).max(128),
+});
+
+/** Every published version of one skill, and who moved the current version when. */
+export interface SkillVersionsData {
+  skillId: string;
+  currentVersionId: string;
+  /** Newest first. */
+  versions: SkillVersion[];
+  /** Newest first. */
+  history: VersionEvent[];
+}
+
 export interface SkillFieldSummary {
   name: string;
   title: string;
+  /** `list` for a list result, whose columns are below. */
   type: string;
   required: boolean;
   description?: string;
+  /** The only values the field takes, when the skill names them. */
+  choices?: string[];
+  /** The columns of each row of a list result. */
+  columns?: SkillFieldSummary[];
 }
 
 export interface RegistrySkillSummary {
@@ -104,7 +136,7 @@ export interface SkillRun {
   actorAccountId: string;
   purpose: 'test' | 'use';
   /** Set for a test only. */
-  expected?: FieldValues;
+  expected?: ExpectedValues;
   startedAt: string;
   /** `claimed` without `posted` means Jira never confirmed, so the comment may or may not exist. */
   delivery?: {
@@ -139,6 +171,15 @@ export interface SkillRunReport {
   test: TestVerdict | null;
   addedTo: string | null;
   message: string;
+  /** A picture of the page as the run left it, behind a link that expires (ADR 0011). */
+  proof: RunView['proof'];
+  /** For a submitted change: the page just before the submit (ADR 0016). */
+  proofBefore?: RunView['proof_before'];
+  /**
+   * For agents, once finished with a result: the values and their source in one line, such as
+   * "Status: Delayed (read from https://shop.example/orders at 2026-12-22 01:12 UTC) Proof: https://…".
+   */
+  answer?: string;
 }
 
 /** Starts and reads runs in the runtime. The implementation proves which site is calling. */
@@ -153,6 +194,12 @@ export interface ResultComment {
   result: RunResult;
   /** Labels for the output fields. */
   titles: Record<string, string>;
+  /** Labels for the columns of each list result, by list and then column. */
+  columns?: Record<string, Record<string, string>>;
+  /** Signed link to the picture of the page, if the run has one. */
+  proof?: RunView['proof'];
+  /** Set when a scheduled check added it rather than a person (ADR 0013). */
+  scheduled?: boolean;
 }
 
 /**
@@ -183,7 +230,9 @@ export type AgentTool =
   | 'run-skill'
   | 'check-run'
   | 'add-result-to-work-item'
-  | 'check-identity';
+  | 'check-identity'
+  | 'draft-skill'
+  | 'check-change';
 
 /** One call an agent made. It keeps what was asked for and the outcome, never input values. */
 export interface AgentCall {
@@ -196,19 +245,64 @@ export interface AgentCall {
   at: string;
 }
 
+/**
+ * A change a write skill would make, waiting for the person who asked to approve it in the Taughtly
+ * page in Jira (ADR 0016). Only that person can see or approve it.
+ */
+export interface ChangeRequest {
+  changeId: string;
+  skillId: string;
+  versionId: string;
+  contractHash: string;
+  skillName: string;
+  actorAccountId: string;
+  purpose: 'test' | 'use';
+  /** Where the request came from. Neither can approve. */
+  requestedVia: 'app' | 'agent';
+  inputs: FieldValues;
+  plan: ChangePlan;
+  createdAt: string;
+  /** 15 minutes after it was asked for. */
+  expiresAt: string;
+  status: 'pending' | 'approved';
+  approvalId?: string;
+  approvedAt?: string;
+  runId?: string;
+  revision: number;
+}
+
+export const changeIdInputSchema = z.strictObject({ changeId: z.uuid() });
+export const approveChangeInputSchema = changeIdInputSchema.extend({ approvalId: z.uuid() });
+
 /** Storage port. Every implementation is already scoped to one tenant. */
 export interface RegistryStore {
   get(skillId: string): Promise<RegisteredSkill | undefined>;
   listOwnedBy(accountId: string): Promise<RegisteredSkill[]>;
   listPublished(): Promise<RegisteredSkill[]>;
   insert(record: RegisteredSkill): Promise<void>;
-  /** Resolves to false when the stored revision is no longer `expectedRevision`. */
-  replace(record: RegisteredSkill, expectedRevision: number): Promise<boolean>;
+  /**
+   * Resolves to false when the stored revision is no longer `expectedRevision`. `versions` are new
+   * published versions, written in the same transaction and never changed afterwards.
+   */
+  replace(
+    record: RegisteredSkill,
+    expectedRevision: number,
+    versions?: SkillVersion[],
+  ): Promise<boolean>;
+  /** Also removes the skill's published versions, in the same transaction. */
   remove(skillId: string, expectedRevision: number): Promise<boolean>;
+  listVersions(skillId: string): Promise<SkillVersion[]>;
+  getVersion(skillId: string, versionId: string): Promise<SkillVersion | undefined>;
   recordAgentCall(call: AgentCall): Promise<void>;
   listAgentCalls(accountId: string): Promise<AgentCall[]>;
   getRun(runId: string): Promise<SkillRun | undefined>;
   insertRun(run: SkillRun): Promise<void>;
   /** Resolves to false when the stored revision is no longer `expectedRevision`. */
   replaceRun(run: SkillRun, expectedRevision: number): Promise<boolean>;
+  getChange(changeId: string): Promise<ChangeRequest | undefined>;
+  insertChange(change: ChangeRequest): Promise<void>;
+  /** Resolves to false when the stored revision is no longer `expectedRevision`. */
+  replaceChange(change: ChangeRequest, expectedRevision: number): Promise<boolean>;
+  /** Newest first. */
+  listChangesOf(accountId: string): Promise<ChangeRequest[]>;
 }

@@ -1,14 +1,13 @@
 import type { CaptureEvent, CaptureRecording, GapReason } from '@taughtly/contracts';
 import type { CompileResult, CompilerQuestion } from '@taughtly/skill-compiler';
-import type { SkillLocator } from '@taughtly/skill-schema';
 import {
-  type LocatorDraft,
   newInput,
   newResult,
   newStep,
   type ResultDraft,
   type SkillDraft,
   type StepDraft,
+  toLocatorDraft,
 } from './skill-draft.js';
 
 /** One point the compiler could not settle. The person confirms it, or changes the draft. */
@@ -33,17 +32,6 @@ export interface RecordedDraft {
 
 type Compiled = Extract<CompileResult, { status: 'draft' }>;
 
-function toLocatorDraft(locator: SkillLocator): LocatorDraft {
-  if ('label' in locator) return { by: 'label', text: locator.label };
-  if ('test_id' in locator) return { by: 'test_id', text: locator.test_id };
-  if ('css' in locator) return { by: 'css', text: locator.css };
-  const { role, name, within } = locator;
-  const section = within ? { within } : {};
-  return role === 'button' || role === 'link'
-    ? { by: role, text: name, ...section }
-    : { by: 'role', role, text: name, ...section };
-}
-
 const labelOf = (event: CaptureEvent | undefined): string => {
   if (!event || !('target' in event)) return '';
   const { name, fieldName, testId, id, tag } = event.target;
@@ -64,6 +52,7 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
       title: field.title ?? name,
       type: field.type,
       required: contract.input_schema.required.includes(name),
+      choices: field.enum?.join(', ') ?? '',
     };
   });
 
@@ -75,10 +64,13 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
   const early: ResultDraft[] = [];
   const lastStep = contract.nodes.findLastIndex(({ op }) => op !== 'extract');
   contract.nodes.forEach((node, index) => {
+    // Recordings mark single values only (ADR 0015).
+    if (node.op === 'extract_list') return;
     if (node.op === 'extract') {
       for (const [name, locator] of Object.entries(node.mapping)) {
         if (results.has(name)) continue;
-        const field = contract.output_schema.properties[name];
+        const property = contract.output_schema.properties[name];
+        const field = property?.type === 'array' ? undefined : property;
         const equal = contract.assertions.find(
           (check) =>
             check.op === 'equal' && 'ref' in check.left && check.left.ref === `output.${name}`,
@@ -101,8 +93,9 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
     steps.push(step);
     const source = sources[node.id];
     if (source) stepByEvent.set(source, step.key);
-    if (node.op === 'navigate') {
+    if (node.op === 'navigate' || node.op === 'sign_in') {
       step.path = node.path;
+      if (node.op === 'sign_in') step.loginRef = node.login_ref;
       return;
     }
     step.locator = toLocatorDraft(node.locator);
@@ -119,7 +112,20 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
       step.fixed = node.value.literal ? 'on' : 'off';
     else step.text = String(node.value.literal);
   });
-  if (steps[0]?.action !== 'navigate') {
+  // The recorder skipped a sign-in form, so nothing typed there was kept. The skill signs in with a
+  // stored login at that point instead (ADR 0018); the form asks which one.
+  const signIn = recording.events.findIndex(
+    (event) => event.type === 'gap' && event.reason === 'sign-in',
+  );
+  if (signIn !== -1) {
+    const after = (key: number) => {
+      const source = [...stepByEvent].find(([, step]) => step === key)?.[0];
+      return recording.events.findIndex(({ id }) => id === source) > signIn;
+    };
+    const at = steps.findIndex(({ key }) => after(key));
+    steps.splice(at === -1 ? steps.length : at, 0, newStep(nextKey++, 'sign_in'));
+  }
+  if (steps[0]?.action !== 'navigate' && steps[0]?.action !== 'sign_in') {
     // Left empty on purpose: the form asks for the page instead of guessing one.
     steps.unshift({ ...newStep(nextKey++, 'navigate'), path: '' });
   }

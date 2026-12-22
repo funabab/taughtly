@@ -442,12 +442,19 @@ export class SqlRunCoordinator implements RunCoordinatorPort {
       (SELECT value ->> 0, value ->> 1 FROM json_each(?1)) AND ${DELETABLE}`;
     // The run row goes last, because the other statements look it up.
     const results = await this.#db.batch([
-      ...['run_events', 'run_outbox', 'resource_locks', 'browser_usage', 'run_effects'].map(
-        (table) => ({
-          sql: `DELETE FROM ${table} WHERE (tenant_id, run_id) IN (${chosen})`,
-          params,
-        }),
-      ),
+      ...[
+        'run_events',
+        'run_outbox',
+        'resource_locks',
+        'browser_usage',
+        'run_effects',
+        'run_proofs',
+        'run_proofs_before',
+        'change_approvals',
+      ].map((table) => ({
+        sql: `DELETE FROM ${table} WHERE (tenant_id, run_id) IN (${chosen})`,
+        params,
+      })),
       { sql: `DELETE FROM runs WHERE (tenant_id, id) IN (${chosen}) RETURNING id`, params },
     ]);
     return results.at(-1)?.length ?? 0;

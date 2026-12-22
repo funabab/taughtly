@@ -14,6 +14,14 @@ One file per decision, named `NNNN-short-title.md`. Spikes V01 to V14 in [feasib
 | [0008](0008-capture-extension.md) | Capture extension, pairing and recording storage | Accepted |
 | [0009](0009-forge-runs.md) | Test, publish and run skills from Forge, and write results to Jira | Accepted |
 | [0010](0010-one-worker-and-drafts.md) | One worker for runs and recordings, and recordings as skill drafts | Accepted |
+| [0011](0011-proof-screenshots.md) | Proof screenshots in D1 behind signed, expiring links | Accepted |
+| [0012](0012-teach-by-describing.md) | Teach a skill by describing it in Rovo chat | Accepted |
+| [0013](0013-scheduled-checks.md) | Scheduled checks with a Forge scheduled trigger, acting as the person who set them up | Accepted |
+| [0014](0014-skill-versions.md) | Edit a published skill, publish a new version and roll back | Accepted |
+| [0015](0015-list-results.md) | Lists and tables as skill results, capped at 50 rows | Accepted |
+| [0016](0016-approved-actions.md) | Actions with approval: one approved change per run, practice site only | Accepted |
+| [0018](0018-signed-in-sites.md) | Skills on sites behind a sign-in, with a login a site admin stored | Accepted |
+| [0019](0019-demo-clips.md) | Demo clips of new features, narrated with a local voice, served with byte ranges | Accepted |
 
 ## Template
 

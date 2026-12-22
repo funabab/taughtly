@@ -26,6 +26,44 @@ The original SF-01–SF-34 IDs are retained where relevant, with scope broadened
 | SF-36 / P1 | Optional local voice annotations | User explicitly opts in, local client transcription (benchmark Whisper-class model), editable text; audio never sent or retained by server; disabled on unsupported devices. |
 | SF-37 / P0/P1 | Collaborative teaching and takeover | Temporary authorized interaction, pause exclusive agent lease, user correction recorded safely (not secrets), verify handback and create draft changes; expire access. |
 
+#### SF-04 first slice: skills on sites behind a sign-in
+
+Approved by the owner on 22 December 2026, about 14:30 WAT, with the safety rules below. Design in [ADR 0018](adr/0018-signed-in-sites.md).
+
+A skill can read pages that need a login, such as the account area of a supplier portal. It signs in with a login a Jira site admin stored for one website.
+
+| Rule | What it means |
+|---|---|
+| Only a site admin stores the login | A username and password for one allowed origin. The Forge app checks, on its server, that the person holds Jira's "Administer Jira" permission before it stores or deletes one. The runtime encrypts it with a key only the Worker holds, and decrypts it only inside a run, to fill in the sign-in form in the cloud browser. |
+| The login never leaks | Not in recordings, the skill contract, Rovo, MCP, Jira notes, logs, run records, error messages or proof pictures. The contract names it only by an opaque reference. Proof pictures black out the sign-in form, every password box and any text of the login the page shows. Tests search outputs and logs for the test password. |
+| Read-only | A signed-in skill may send only the sign-in form's own POST, once, during sign-in. Everything else stays read-only unless the skill is also an approved action. |
+| First version limits | No two-factor codes, no "remember me" and no sign-in through Google or other providers. If the site asks for one of these, the run stops with "Needs a person". |
+| Practice site first | A made-up sign-in page on the practice site, with one test account, a ten-minute session cookie and an account page that shows "Your open invoices". The test password is a non-secret demo value in the practice site's configuration. `/orders` is unchanged. |
+| Deleting the login | Removes the only copy. Skills that use it then fail with `LOGIN_MISSING` and say why. |
+
+| Works | Does not work yet |
+|---|---|
+| One sign-in form with a username and one password box, on an allowed website | Two-factor codes, "remember me", single sign-on, sign-in spread over several pages |
+| Adding a "Sign in with stored login" step in the skill form, or from a recording that skipped a sign-in form | Choosing the login from Rovo when teaching by describing |
+| Read-only skills on signed-in pages | Changes on signed-in pages, until approved actions are merged |
+
+#### SF-35 first slice: teach a skill by describing it in Rovo chat
+
+Approved by the owner on 22 December 2026. Design in [ADR 0012](adr/0012-teach-by-describing.md).
+
+A person describes a lookup in Rovo chat, such as "Make a skill that looks up an order's delivery status on https://supplier-demo.devfunsho.me/orders. Input is the order number." Rovo asks for one real example value if none was given, then calls the `draft-skill` action. Taughtly reads the page and saves a draft that only its owner sees. The person opens the Taughtly app in Jira to test and publish it. Read-only, allowed sites and the passed-test rule for publishing are unchanged.
+
+| Works | Does not work yet |
+|---|---|
+| Server-rendered pages with one GET search form and up to 3 text fields | Pages that build their form or results with JavaScript |
+| Fields found by their label, ID or name; one named submit button | Forms that search with POST, sign-in pages, several steps or several pages |
+| Results labelled by `dt`/`dd`, a table header cell and its cell, or `aria-labelledby`, with a test ID or DOM ID | Results without a test ID or DOM ID, or with no label next to them |
+| A check that the record shown is the one asked for, when the page repeats the input | Choosing from a list, checkboxes and other non-text inputs |
+| The site's "nothing matches" message, when it has a test ID or DOM ID | Editing the draft's steps from chat; the draft is changed in the app only |
+| Says what is missing, and what the page shows, instead of guessing | External MCP clients: the action is on the Rovo agent only |
+
+Acceptance: a description of the practice site's order lookup produces a draft that passes its test with PO-2002 ("In transit") without edits, publishes, and answers "Delayed" for PO-3003 in Rovo. A description the page cannot satisfy saves nothing and names what is missing.
+
 ### 6.2 Test, publish, discover and distribute
 
 | ID / Priority | Requirement | Acceptance criteria |
@@ -56,6 +94,20 @@ The original SF-01–SF-34 IDs are retained where relevant, with scope broadened
 | SF-42 / P1 | Composable skills | Child versions pinned, inputs/outputs validated, cycle/depth limit, all nested grants and effects checked; completed children retained; failure path/compensation only approved. |
 | SF-43 / P1 | Scheduled/event-driven runs | Configured schedule/time zone or authenticated trigger, explicit service grants; idempotent event and loop prevention; no trigger on revoked skill. |
 | SF-44 / P1 | Batch / parallel / priority | Bound by tenant/connection/resource concurrency and quota; duplicate record writes serialize or stop; per-item status/cancellation; no cross-tenant blocking or effect duplication. |
+
+#### SF-22 first slice: actions with approval
+
+Approved by the owner on 22 December 2026, at about 14:00 WAT, with these safety rules. Design in [ADR 0016](adr/0016-approved-actions.md).
+
+A skill may change something on a website (`effect: "write"`), but only after a person approves the exact change for that one run.
+
+1. **The exact change is shown first:** the site, the page, every field with the value it will fill in, and the button and request it will submit.
+2. **One approval per run.** It covers that run with those exact values and expires after 15 minutes. It is bound to a hash of the contract, the version, the inputs, the planned change and the approver. If anything differs at run time (values, page, target request), the run stops and nothing is submitted.
+3. **Only a Jira user can approve, in Jira.** Approval happens in the Taughtly app. Rovo and outside agents over MCP can ask but never approve. Schedules and Jira Automation can never run changing skills. The server enforces this.
+4. **Tests make no real change.** A test runs up to the final submit and stops, after checking that the form and fields are found. The one exception is our own practice site, where a full test may submit.
+5. **Hard limits, enforced on the server:** no payments, no deletes, no sign-in or credentials, no file uploads, only the skill's allowed sites, only the declared submit request (method and exact path). Every other non-GET request is blocked.
+6. **Proof.** An audit record of who approved what and when, and the run, with a proof picture before and after the submit.
+7. **Practice site only for the first version.** The made-up "Request a delivery update" form on supplier-demo.devfunsho.me. `/orders` stays exactly as it is.
 | SF-45 / P0/P1 | File capability | Read/download/upload/generate approved data types; validated media/size, access/expiry, destination authorization; suspicious file quarantined or blocked; checksum/provenance; no arbitrary execution. |
 | SF-46 / P1 | Execution learning and skill suggestions | Use only authorized sanitized outcomes within tenant; derive repair candidates, diagnose recurrent gaps, recommend teach without hidden browser surveillance; consent/review before material changes. |
 | SF-47 / P0 | Cost-aware execution and quotas | Reserve metered budget, use deterministic first, cap model/work/browser resources, close on completion/pause, meter actual attempts; quota denial visible; no surprise paid overage. |

@@ -76,6 +76,33 @@ export async function verifyForgeCaller(
   };
 }
 
+/** A person who may approve a change, and the tenant their approval belongs to (ADR 0016). */
+export interface Approver {
+  tenantId: string;
+  accountId: string;
+}
+
+/**
+ * Only a token for a named person counts, and Forge names one only for calls from the app's own pages.
+ * Rovo actions, MCP tools, schedules and Automation call without one, so they can never approve.
+ * A development deployment also accepts development tokens with a principal, for tenants that are
+ * kept apart from every real one.
+ */
+export async function verifyApprover(
+  authorization: string | null,
+  options: ForgeVerifierOptions,
+  forgeKeySource: JWTVerifyGetKey = forgeKeys,
+): Promise<Approver | null> {
+  const caller = await verifyForgeCaller(authorization, options.appId, forgeKeySource);
+  if (caller) return { tenantId: caller.installationId, accountId: caller.accountId };
+  const token = bearerToken(authorization);
+  if (!token || !options.developmentJwks) return null;
+  const keys = createLocalJWKSet(JSON.parse(options.developmentJwks));
+  const claims = await verifyClaims(token, keys, DEVELOPMENT_ISSUER, options.appId);
+  if (!claims || typeof claims.principal !== 'string' || !claims.principal) return null;
+  return { tenantId: `development:${claims.installationId}`, accountId: claims.principal };
+}
+
 const bearerToken = (authorization: string | null) =>
   /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(authorization ?? '')?.[1];
 

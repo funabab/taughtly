@@ -44,6 +44,7 @@ Files are scoped object references, not raw paths. Validate approved media type,
 | UNSUPPORTED_OPERATION / EFFECT_UNKNOWN | Block or ask owner for correct procedure/risk review; do not broaden plan. |
 | INPUT_INVALID / INPUT_REQUIRED | Typed field validation and trusted input prompt; no invented data. |
 | AUTH_REQUIRED / SESSION_EXPIRED | Reconnect securely, manual challenge, no credentials in chat; safe expiry. |
+| LOGIN_MISSING / SIGN_IN_REFUSED / NEEDS_PERSON | A skill's stored login was deleted, the site turned it down, or the site asked for a two-factor code, "remember me" or single sign-on. Say which, name the site and never the login; a site admin stores the login again or a person signs in ([ADR 0018](adr/0018-signed-in-sites.md)). |
 | APPROVAL_REQUIRED / EXPIRED / DENIED | Exact effect preview, one-use token hash, no effect without valid approval. |
 | TEST_REQUIRED | No passed test of this exact contract, so publishing is refused; run the test, then publish. |
 | RESULT_NOT_VERIFIED | The run has no verified result, so nothing is written to Jira. |

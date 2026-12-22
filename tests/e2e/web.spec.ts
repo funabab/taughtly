@@ -69,3 +69,44 @@ test('the landing page fits every screen', async ({ page }) => {
     expect(sideways, `${width}px`).toBe(0);
   }
 });
+
+test('the landing page reads as product copy, without hedges or placeholders', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'More of what skills can do' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Install the recorder' })).toBeVisible();
+  const text = await page.locator('#content').innerText();
+  for (const hedge of [
+    /for now/i,
+    /so far/i,
+    /made up/i,
+    /invented/i,
+    /redrawn/i,
+    /in development/i,
+  ]) {
+    expect(text).not.toMatch(hedge);
+  }
+});
+
+test('a clip preview opens the narrated cut with captions, and Escape closes it', async ({
+  page,
+}) => {
+  await page.goto('/#more');
+  const preview = page.getByRole('button', {
+    name: /^Watch with sound: Every answer comes with proof/,
+  });
+  const dialog = page.getByRole('dialog', { name: 'Every answer comes with proof' });
+  // The first press can land before the page has hydrated, so press until the dialog opens.
+  await expect(async () => {
+    await preview.click();
+    await expect(dialog).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  const video = dialog.locator('video');
+  await expect(video).toHaveAttribute('src', '/clips/proof-links-narrated.mp4');
+  await expect(video).toHaveAttribute('preload', 'none');
+  await expect(video.locator('track[kind="captions"]')).toHaveAttribute(
+    'src',
+    '/clips/proof-links.vtt',
+  );
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});

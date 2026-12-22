@@ -1,0 +1,364 @@
+/*
+ * Sized for a 1920 x 1080 frame, in the website's dark theme. build.ts adds the colours, fonts and
+ * corners from the shared brand.css. Taken from the launch video's styles (docs/submission/video).
+ */
+:root {
+  /* The product pages are light: covers and the ring on them keep light-theme colours. */
+  --mask: #e2e4e8;
+  --on-page: #1b1e24;
+  --on-page-soft: #f6f7f9;
+}
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+html,
+body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--tl-canvas);
+}
+#root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--tl-canvas);
+  color: var(--tl-ink);
+  font-family: var(--font-sans);
+  font-size: 30px;
+  line-height: 1.35;
+}
+.clip {
+  position: absolute;
+}
+.title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+.icon {
+  display: block;
+  flex: none;
+}
+
+/* The background: light from above, the strands, and the trail down the left. */
+.wash {
+  position: absolute;
+  left: 160px;
+  top: -520px;
+  width: 1600px;
+  height: 1100px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--tl-wash) 70%, transparent),
+    transparent
+  );
+}
+#strands {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2080px;
+  height: 1080px;
+}
+.trail {
+  position: absolute;
+  left: 95px;
+  top: 0;
+  width: 2px;
+  height: 1080px;
+  background: color-mix(in srgb, var(--tl-trail) 55%, transparent);
+}
+.trail-lit {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, var(--tl-ink-soft) 30%);
+  transform-origin: 50% 0;
+}
+.trail-dot {
+  position: absolute;
+  left: -5px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tl-accent);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--tl-ink) 7%, transparent),
+    0 0 40px 10px color-mix(in srgb, var(--tl-ink) 16%, transparent);
+}
+
+/* Everything that moves as one piece. */
+.rig,
+.cam {
+  position: absolute;
+}
+.cam {
+  inset: 0;
+}
+.back {
+  inset: 0;
+  background: var(--tl-raised);
+  box-shadow:
+    inset 0 1px 0 var(--tl-edge),
+    0 0 0 1px var(--tl-rim),
+    0 2px 4px var(--tl-shade),
+    0 30px 70px -20px var(--tl-shade),
+    0 70px 140px -50px var(--tl-shade);
+}
+
+/* A browser window, as in the website's pictures. */
+.win-rig.page-only {
+  left: 240px;
+  top: 28px;
+  width: 1440px;
+  height: 890px;
+}
+.win-back {
+  border-radius: 14px;
+  background: var(--tl-sunken);
+}
+.chrome {
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 80px;
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
+  font-size: 15px;
+  color: var(--tl-ink-soft);
+}
+/* A bright line along the top edge, as on the window that opens the website. */
+.chrome::after {
+  content: "";
+  position: absolute;
+  inset: 0 6% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--tl-ink-soft) 72%, transparent);
+  opacity: 0.75;
+}
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  height: 38px;
+  padding: 0 12px 0 16px;
+  background: var(--tl-sunken);
+}
+.dots {
+  display: flex;
+  gap: 6px;
+  align-self: center;
+}
+.dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tl-line-strong) 45%, transparent);
+}
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 28px 0 12px;
+  border-radius: 8px 8px 0 0;
+  background: var(--tl-surface);
+  color: var(--tl-ink-mid);
+}
+.tab i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--tl-ink-soft);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 14px;
+  background: var(--tl-surface);
+}
+.url {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--tl-line);
+  color: var(--tl-ink);
+}
+/* Clear: a box stays on the page outside its shot, so only its timed contents may paint. */
+.box {
+  position: absolute;
+  overflow: hidden;
+}
+.page-only .page {
+  left: 0;
+  top: 80px;
+  width: 1440px;
+  height: 810px;
+  border-radius: 0 0 14px 14px;
+}
+.zoom {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+.box video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+/* Covers the owner's name and picture: a plain patch, so it reads as a cover. */
+.mask {
+  background: var(--mask);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-page) 8%, transparent);
+}
+.cut {
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px 9px 12px;
+  border-radius: 8px;
+  background: var(--on-page);
+  color: var(--on-page-soft);
+  font-family: var(--font-mono);
+  font-size: 19px;
+  box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.35);
+}
+.ring {
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 3px solid var(--on-page);
+}
+
+/* Captions: small and quiet, always on the same line under the picture. */
+.caption {
+  left: 260px;
+  width: 1400px;
+  top: 948px;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--tl-ink);
+}
+
+/* Cards. */
+.scene {
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+}
+.inner {
+  position: absolute;
+  inset: 0;
+}
+.ln {
+  display: block;
+  overflow: hidden;
+  padding: 0.02em 0.06em 0.1em;
+  margin: -0.02em -0.06em -0.1em;
+}
+.ln > span {
+  display: inline-block;
+}
+.mark {
+  display: block;
+  fill: var(--tl-ink);
+  overflow: visible;
+}
+.card-feature .inner,
+.card-end .inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.card-end .inner {
+  padding-bottom: 40px;
+}
+.end-glow {
+  position: absolute;
+  left: 860px;
+  top: 150px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--tl-ink) 20%, transparent),
+    transparent
+  );
+}
+.card-end .mark {
+  width: 72px;
+  height: 74px;
+}
+.card-end .name {
+  margin: 26px 0 54px;
+  font-size: 44px;
+  letter-spacing: -0.02em;
+}
+.card-end h2 {
+  font-size: 104px;
+}
+.site {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 30px;
+  font-size: 26px;
+}
+.card-end .small {
+  position: absolute;
+  bottom: 140px;
+  font-size: 20px;
+  color: var(--tl-ink-soft);
+}
+
+/* The feature title at the start of a clip. */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  color: var(--tl-ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.card-feature .mark {
+  width: 64px;
+  height: 66px;
+  margin-bottom: 44px;
+}
+.card-feature .eyebrow {
+  margin-bottom: 26px;
+}
+.card-feature h1 {
+  font-size: 104px;
+}
+/* The feature's limits on the end card, plain and readable. */
+.card-end .limits {
+  max-width: 1100px;
+  font-size: 34px;
+  line-height: 1.35;
+  color: var(--tl-ink-mid);
+}

@@ -3,11 +3,20 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 const request = vi.hoisted(() => vi.fn());
 const info = vi.hoisted(() => vi.fn());
+const asUser = vi.hoisted(() => vi.fn());
 vi.mock('@forge/api', () => ({
-  default: { asUser: () => ({ requestJira: request }), asApp: () => ({ requestJira: info }) },
+  default: {
+    asUser: (accountId?: string) => {
+      asUser(accountId);
+      return { requestJira: request };
+    },
+    asApp: () => ({ requestJira: info }),
+  },
   route: (parts: TemplateStringsArray, ...values: string[]) => String.raw(parts, ...values),
 }));
-const { jiraWorkItems, toCommentBody, toRequestCommentBody } = await import('./work-items.js');
+const { jiraWorkItems, jiraWorkItemsAs, toCommentBody, toRequestCommentBody } = await import(
+  './work-items.js'
+);
 
 const comment: ResultComment = {
   skillName: 'Order status',
@@ -37,6 +46,7 @@ const ISSUE_URL = '/rest/api/3/issue/SUP-1/comment';
 
 beforeEach(() => {
   request.mockReset();
+  asUser.mockReset();
   info.mockReset().mockResolvedValue(created({ isLicensedForUse: true }));
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
@@ -191,4 +201,63 @@ it('still writes a comment when the time or address is odd', () => {
 it('says so when the website found nothing', () => {
   const result = { ...comment.result, outcome: 'not_found' as const, output: null };
   expect(toRequestCommentBody({ ...comment, result })).toContain('nothing matches');
+});
+
+const proof = {
+  url: 'https://runs.example/v1/proofs/eyJ0.c2ln-_',
+  expires_at: '2026-12-29T00:00:00Z',
+};
+
+it('links the proof picture below the result in both kinds of comment', () => {
+  const withProof = { ...comment, proof };
+  expect(toRequestCommentBody(withProof)).toMatch(
+    /\{noformat\}\nProof \(link valid 7 days\): https:\/\/runs\.example\/v1\/proofs\/eyJ0\.c2ln-_$/,
+  );
+  const body = JSON.stringify(toCommentBody(withProof));
+  expect(body).toContain('"href":"https://runs.example/v1/proofs/eyJ0.c2ln-_"');
+  expect(JSON.stringify(toCommentBody(comment))).not.toContain('Proof');
+  expect(toRequestCommentBody(comment)).not.toContain('Proof');
+});
+
+it('leaves out a proof link that could carry Jira markup', () => {
+  for (const url of ['https://runs.example/a|b', 'http://runs.example/a', 'https://x/[a]']) {
+    const withProof = { ...comment, proof: { ...proof, url } };
+    expect(toRequestCommentBody(withProof)).not.toContain('Proof');
+    expect(JSON.stringify(toCommentBody(withProof))).not.toContain('Proof');
+  }
+});
+
+it('says a person can edit a work item only when Jira grants both edit and comment', async () => {
+  const jira = jiraWorkItemsAs('ada');
+  const answer = (edit: boolean, comment: boolean) =>
+    request.mockResolvedValueOnce(
+      created({
+        permissions: {
+          EDIT_ISSUES: { havePermission: edit },
+          ADD_COMMENTS: { havePermission: comment },
+        },
+      }),
+    );
+  answer(true, true);
+  expect(await jira.canEdit('PROC-126')).toBe(true);
+  answer(true, false);
+  expect(await jira.canEdit('PROC-126')).toBe(false);
+  request.mockResolvedValueOnce(refused(404));
+  expect(await jira.canEdit('NOPE-1')).toBe(false);
+  request.mockResolvedValueOnce(refused(503));
+  await expect(jira.canEdit('PROC-126')).rejects.toThrow('503');
+  expect(urls()[0]).toBe(
+    '/rest/api/3/mypermissions?issueKey=PROC-126&permissions=EDIT_ISSUES,ADD_COMMENTS',
+  );
+  // Every call acts as the named person, through Forge offline impersonation.
+  expect(asUser.mock.calls.every(([id]) => id === 'ada')).toBe(true);
+});
+
+it('names a scheduled check in both comment formats', () => {
+  const scheduled = { ...comment, scheduled: true };
+  expect(JSON.stringify(toCommentBody(scheduled))).toContain('Taughtly scheduled check');
+  expect(toRequestCommentBody(scheduled)).toMatch(
+    /^Verified result from a Taughtly scheduled check\n/,
+  );
+  expect(toRequestCommentBody(comment)).toMatch(/^Verified result from Taughtly\n/);
 });

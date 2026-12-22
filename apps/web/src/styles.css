@@ -642,3 +642,55 @@
     transform: translateY(-80%);
   }
 }
+
+/* A picture of the product: nothing in it answers the pointer, and its own words are not read out. */
+@utility illustration {
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The narrated clip opens from a little below and fades in; with reduced motion it only fades. */
+.clip-dialog {
+  transition:
+    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    translate 260ms cubic-bezier(0.23, 1, 0.32, 1),
+    scale 260ms cubic-bezier(0.23, 1, 0.32, 1),
+    overlay 220ms allow-discrete,
+    display 220ms allow-discrete;
+  opacity: 0;
+  translate: 0 0.75rem;
+  scale: 0.98;
+  &[open] {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    @starting-style {
+      opacity: 0;
+      translate: 0 0.75rem;
+      scale: 0.98;
+    }
+  }
+  &::backdrop {
+    transition:
+      opacity 220ms ease,
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+    opacity: 0;
+  }
+  &[open]::backdrop {
+    opacity: 1;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    translate: 0 0;
+    scale: 1;
+    &[open] {
+      @starting-style {
+        translate: 0 0;
+        scale: 1;
+      }
+    }
+  }
+}

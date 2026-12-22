@@ -5,12 +5,13 @@ import { processRun, purgeRuns, type RunExecutor } from '@taughtly/execution-eng
 import { beforeEach, expect, test } from 'vitest';
 import { BrowserBudget } from './browser-budget.js';
 import { NodeSqlDatabase } from './node.js';
+import { MAX_PROOF_BYTES, SqlProofStore } from './proof-store.js';
 import { SqlRunCoordinator } from './run-coordinator.js';
 
-const schema = readFileSync(
-  join(import.meta.dirname, '../../../../infrastructure/migrations/runs/0001_run_state.sql'),
-  'utf8',
-);
+const migrations = join(import.meta.dirname, '../../../../infrastructure/migrations/runs');
+const schema = ['0001_run_state.sql', '0002_run_proofs.sql', '0003_change_approvals.sql']
+  .map((file) => readFileSync(join(migrations, file), 'utf8'))
+  .join('\n');
 const request = {
   tenantId: 't1',
   principalId: 'p1',
@@ -182,7 +183,14 @@ const finishAt = (runId: string, ageMs: number) =>
   db.exec(`UPDATE runs SET updated_at = CAST(unixepoch('subsec') * 1000 AS INTEGER) - ${ageMs}
     WHERE id = '${runId}'`);
 const rowsLeft = async (runId: string) => {
-  const tables = ['run_events', 'run_outbox', 'run_effects', 'resource_locks', 'browser_usage'];
+  const tables = [
+    'run_events',
+    'run_outbox',
+    'run_effects',
+    'resource_locks',
+    'browser_usage',
+    'run_proofs',
+  ];
   const counts = await db.batch(
     [...tables, 'runs'].map((table) => ({
       sql: `SELECT COUNT(*) AS n FROM ${table} WHERE ${table === 'runs' ? 'id' : 'run_id'} = ?1`,
@@ -196,6 +204,7 @@ async function finished(key: string, ageMs: number) {
   await runs.claimEffect(lease, { ...effect, resourceKey: key });
   await runs.settleEffect(lease, 'e1', { status: 'confirmed' });
   await new BrowserBudget(db, DAY).reserve(`usage-${key}`, lease, 1000);
+  await new SqlProofStore(db).save(lease, { contentType: 'image/jpeg', image: new Uint8Array(9) });
   await runs.finish(lease, { status: 'succeeded', output: { x: 1 } });
   finishAt(lease.runId, ageMs);
   return lease;
@@ -210,7 +219,7 @@ test('deletes everything about a run once it finished 30 days ago, and not a min
   const purge = () => purgeRuns(runs, async (ref) => void forgotten.push(ref.runId));
 
   expect(await purge()).toBe(1);
-  expect(await rowsLeft(old.runId)).toEqual([0, 0, 0, 0, 0, 0]);
+  expect(await rowsLeft(old.runId)).toEqual([0, 0, 0, 0, 0, 0, 0]);
   expect(await rowsLeft(recent.runId)).toEqual(before);
   expect(forgotten).toEqual([old.runId]);
   expect(await purge()).toBe(0);
@@ -324,4 +333,24 @@ test('waiting runs start in order and ask for a browser only a few times', async
   expect(result.lastFinish).toBe(265_000);
   // It took 105 when every waiting run asked again at the same moment.
   expect(result.deliveries).toBeLessThanOrEqual(50);
+});
+
+test('keeps one proof per run, replaces it on a later attempt and refuses one that is too large', async () => {
+  const proofs = new SqlProofStore(db);
+  const ref = { tenantId: 't1', runId: 'r1' };
+  expect(await proofs.get(ref)).toBeNull();
+  expect(await proofs.has(ref)).toBe(false);
+  await proofs.save(ref, { contentType: 'image/jpeg', image: new Uint8Array([1, 2, 3]) });
+  await proofs.save(ref, { contentType: 'image/jpeg', image: new Uint8Array([4, 5]) });
+  expect(await proofs.get(ref)).toEqual({
+    contentType: 'image/jpeg',
+    image: new Uint8Array([4, 5]),
+  });
+  expect(await proofs.has(ref)).toBe(true);
+  expect(await proofs.get({ tenantId: 't2', runId: 'r1' })).toBeNull();
+  const large = { contentType: 'image/jpeg', image: new Uint8Array(MAX_PROOF_BYTES + 1) };
+  expect(await proofs.save(ref, large)).toBe(false);
+  expect(await proofs.save(ref, { contentType: 'image/jpeg', image: new Uint8Array() })).toBe(
+    false,
+  );
 });

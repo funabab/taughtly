@@ -1,0 +1,40 @@
+{
+  "eyebrow": "Lists and tables",
+  "title": ["Ask for a list.", "Get a table."],
+  "poster": 27.5,
+  "limits": "Every row, read from the page.",
+  "captions": [
+    [3.0, 10.6, "Ask the Taughtly agent in Rovo which supplier orders are delayed."],
+    [11.1, 16.6, "Approve the run. A cloud browser reads the supplier's order list."],
+    [17.1, 23.5, "The answer names the page and the time it was read, with a proof link."],
+    [23.5, 29.6, "The answer is a table: every delayed order on the page."]
+  ],
+  "narration": [
+    [3.2, "Ask Rovo which supplier orders are delayed."],
+    [11.3, "Approve the run, and a cloud browser reads the order list."],
+    [17.4, "The answer names the page it read, the time, and a proof link."],
+    [24.0, "Then a table, with every delayed order on the page."]
+  ],
+  "shots": [
+    { "kind": "title", "from": 0, "to": 2.6 },
+    {
+      "kind": "screen",
+      "from": 2.6,
+      "to": 30.1,
+      "tab": "Taughtly - Jira",
+      "url": "atlassian.net/jira/apps/taughtly",
+      "footage": "lists-rovo",
+      "pieces": [
+        { "from": 30.0, "to": 38.5 },
+        { "from": 60.0, "to": 66.0, "note": "Waiting time cut" },
+        { "from": 84.0, "to": 97.0, "note": "Waiting time cut" }
+      ],
+      "zooms": [
+        { "from": 30.5, "to": 38.2, "x": 84, "y": 78, "scale": 1.6 },
+        { "from": 60.3, "to": 65.7, "x": 84, "y": 48, "scale": 1.6 },
+        { "from": 84.4, "to": 96.8, "x": 84, "y": 50, "scale": 1.45 }
+      ]
+    },
+    { "kind": "end", "from": 29.9, "to": 35.0 }
+  ]
+}

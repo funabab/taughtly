@@ -13,7 +13,9 @@
   },
   "dependencies": {
     "@taughtly/contracts": "workspace:*",
-    "@taughtly/skill-schema": "workspace:*"
+    "@taughtly/skill-schema": "workspace:*",
+    "domhandler": "^6.0.1",
+    "htmlparser2": "^12.0.0"
   },
   "devDependencies": {
     "typescript": "catalog:"

@@ -36,6 +36,12 @@ For test runs without Atlassian, let the Worker accept your local development ke
 node scripts/dev-token.ts | pnpm exec wrangler secret put DEVELOPMENT_JWKS --env dev
 ```
 
+Links to proof screenshots are signed with a random key ([ADR 0011](../docs/adr/0011-proof-screenshots.md)). Without it, runs keep their pictures but give no links. Set one per deployment, and never reuse it:
+
+```sh
+openssl rand -base64 32 | tr -d '\n' | pnpm exec wrangler secret put PROOF_LINK_KEY --env dev
+```
+
 ## Production deployment
 
 This is for the Forge production app, on the same account and the Workers Free plan. It shares the account's daily browser minutes and Queue operations with development.
@@ -77,7 +83,8 @@ Deploy only from an up-to-date `main` where `pnpm check` passes. The order matte
 3. Check it. None of this opens a browser:
 
    ```sh
-   pnpm exec wrangler secret list --env production   # must be empty
+   openssl rand -base64 32 | tr -d '\n' | pnpm exec wrangler secret put PROOF_LINK_KEY --env production   # once
+   pnpm exec wrangler secret list --env production   # must list PROOF_LINK_KEY and nothing else
    curl https://taughtly-api.cskwasu2019.workers.dev/health   # {"service":"worker","status":"ok"}
    pnpm verify:runs --url https://taughtly-api.cskwasu2019.workers.dev --portal https://supplier-demo.devfunsho.me --suite production
    ```
@@ -135,4 +142,4 @@ pnpm verify:runs --portal <portal origin> --suite core
 pnpm verify:runs --url <worker origin> --portal <portal origin> --suite core
 ```
 
-The suites are `denied`, `core`, `pages`, `controls`, `writes`, `allowance` and `production`. The script lists how many browsers each one opens.
+The suites are `denied`, `core`, `pages`, `controls`, `writes`, `allowance`, `production` and `signin`. `signin` needs the Worker secret `LOGIN_KEY` (32 random bytes, base64; add it to `.dev.vars` locally, or `openssl rand -base64 32 | wrangler secret put LOGIN_KEY --env dev`), see [ADR 0018](../docs/adr/0018-signed-in-sites.md). The script lists how many browsers each one opens.

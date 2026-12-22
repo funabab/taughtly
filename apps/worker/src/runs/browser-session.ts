@@ -1,9 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import { acquire, connect, limits as providerLimits } from '@cloudflare/playwright';
 import { D1SqlDatabase, enforceReadOnly, PlaywrightSkillPage } from '@taughtly/adapters/cloudflare';
-import { BrowserBudget } from '@taughtly/adapters/sql';
+import { BrowserBudget, SqlLoginStore } from '@taughtly/adapters/sql';
 import type { RunErrorCode, RunRef, RunResult } from '@taughtly/contracts';
-import { runSkill, SkillRunError } from '@taughtly/execution-engine';
+import { runSkill, SkillRunError, type SubmitMode } from '@taughtly/execution-engine';
 import type { FieldValues, SkillContract } from '@taughtly/skill-schema';
 
 /** Hard cap on one run's browser time. A typical lookup needs a few seconds. */
@@ -11,9 +11,19 @@ export const MAX_SESSION_MS = 45_000;
 /** The provider closes an abandoned browser after this long without a command. */
 const IDLE_MS = 15_000;
 
+/**
+ * `proof`: a JPEG of the page as the skill left it, when it could be taken (ADR 0011). `proofBefore`:
+ * the page just before a change was submitted (ADR 0016).
+ */
 export type SkillSessionResult =
-  | { kind: 'verified'; result: RunResult }
-  | { kind: 'failed'; code: RunErrorCode; message: string }
+  | { kind: 'verified'; result: RunResult; proof?: Uint8Array; proofBefore?: Uint8Array }
+  | {
+      kind: 'failed';
+      code: RunErrorCode;
+      message: string;
+      proof?: Uint8Array;
+      proofBefore?: Uint8Array;
+    }
   /** No browser was opened. */
   | { kind: 'later'; afterMs: number };
 
@@ -42,6 +52,7 @@ export class BrowserSession extends DurableObject<Env> {
     ref: RunRef,
     skill: SkillContract,
     inputs: FieldValues,
+    submit: SubmitMode = 'read',
   ): Promise<SkillSessionResult> {
     // A crashed earlier attempt may have left its browser open.
     await this.#close('replaced');
@@ -64,15 +75,25 @@ export class BrowserSession extends DurableObject<Env> {
       await this.ctx.storage.put('session', session);
       await this.#budget.opened(session.usageId, sessionId);
 
-      const result = await withTimeout(
-        this.#execute(sessionId, skill, inputs),
+      const { result, proof, before } = await withTimeout(
+        this.#execute(sessionId, ref, skill, inputs, submit),
         MAX_SESSION_MS - 5_000,
       );
-      return { kind: 'verified', result };
+      return {
+        kind: 'verified',
+        result,
+        ...(proof ? { proof } : {}),
+        ...(before ? { proofBefore: before } : {}),
+      };
     } catch (error) {
       const failure = classify(error);
       reason = failure.kind === 'failed' ? failure.code : failure.kind;
-      return failure;
+      if (failure.kind !== 'failed' || !(error instanceof ProofOfFailure)) return failure;
+      return {
+        ...failure,
+        ...(error.proof ? { proof: error.proof } : {}),
+        ...(error.before ? { proofBefore: error.before } : {}),
+      };
     } finally {
       // The result stands even if closing fails: the alarm stays set and closes the browser.
       await this.#close(reason, session.usageId).catch((error) =>
@@ -92,13 +113,48 @@ export class BrowserSession extends DurableObject<Env> {
     await this.ctx.storage.deleteAll();
   }
 
-  async #execute(sessionId: string, skill: SkillContract, inputs: FieldValues) {
+  async #execute(
+    sessionId: string,
+    ref: RunRef,
+    skill: SkillContract,
+    inputs: FieldValues,
+    submit: SubmitMode,
+  ) {
     const browser = await connect(this.env.BROWSER, sessionId);
     try {
       const context = await browser.newContext({ acceptDownloads: false, serviceWorkers: 'block' });
-      const blocked = await enforceReadOnly(context, skill);
-      const page = await context.newPage();
-      return await runSkill(skill, inputs, new PlaywrightSkillPage(page, blocked));
+      const gate = await enforceReadOnly(context, skill);
+      const page = new PlaywrightSkillPage(await context.newPage(), gate);
+      const key = this.env.LOGIN_KEY;
+      // Decrypted only here, inside the run, when the skill reaches its sign-in step (ADR 0018).
+      const openLogin = key
+        ? (loginRef: string, origin: string) =>
+            new SqlLoginStore(new D1SqlDatabase(this.env.DB), key).open(
+              ref.tenantId,
+              loginRef,
+              origin,
+            )
+        : undefined;
+      let before: Uint8Array | null = null;
+      let result: RunResult;
+      try {
+        result = await runSkill(skill, inputs, page, {
+          submit,
+          ...(openLogin ? { openLogin } : {}),
+          beforeSubmit: async () => {
+            before = await page.proof(skill.allowed_origins);
+          },
+        });
+      } catch (error) {
+        // A failed test is easier to understand with the page it failed on.
+        if (!(error instanceof SkillRunError)) {
+          // Browser errors can quote the page or a field, so any login text is removed first.
+          const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
+          throw new Error(page.scrub(text));
+        }
+        throw new ProofOfFailure(error, await page.proof(skill.allowed_origins), before);
+      }
+      return { result, proof: await page.proof(skill.allowed_origins), before };
     } finally {
       // Only disconnects. #close ends the provider session.
       await browser.close().catch(() => {});
@@ -148,7 +204,22 @@ async function closeProviderSession(browser: BrowserRun, sessionId: string): Pro
   }
 }
 
+/** Carries the picture of a failed run out of the browser code. */
+class ProofOfFailure extends Error {
+  readonly failure: SkillRunError;
+  readonly proof: Uint8Array | null;
+  readonly before: Uint8Array | null;
+
+  constructor(failure: SkillRunError, proof: Uint8Array | null, before: Uint8Array | null) {
+    super(failure.message);
+    this.failure = failure;
+    this.proof = proof;
+    this.before = before;
+  }
+}
+
 function classify(error: unknown): SkillSessionResult {
+  if (error instanceof ProofOfFailure) return classify(error.failure);
   if (error instanceof SkillRunError) {
     return { kind: 'failed', code: error.code, message: error.message };
   }
