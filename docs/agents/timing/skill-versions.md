@@ -8,4 +8,4 @@
 | 4. Tests green | 2026-12-22T13:03:30Z | Worktree had no installed dependencies, so the first `pnpm check` failed until `pnpm install`. A few Biome and type fixes. |
 | 5. First dev deploy | 2026-12-22T13:06:01Z | The scheduled-checks thread had deployed new scopes from an unpushed branch and taken ADR 0013, so `forge lint` asked for scope approval. Renamed this ADR to 0014 and deployed from a local merge with that branch (three keep-both conflicts). |
 | 6. Real check passed | 2026-12-22T13:09:15Z | Rovo asked for the order number before running and needed the confirm card clicked. The library needed a reload after publishing (index lag). Three cloud runs. |
-| 7. PR opened | | |
+| 7. PR opened | 2026-12-22T13:13:29Z | Writing the evidence, timing notes and PR text. |
