@@ -1,4 +1,4 @@
-# The demo clips change only when their names change, and a cached copy lets Cloudflare answer the
-# byte-range requests Safari needs to play video.
+# The demo clips change only when their names change, so browsers and Cloudflare can keep them
+# for a day.
 /clips/*
   Cache-Control: public, max-age=86400
