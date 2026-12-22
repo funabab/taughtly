@@ -80,7 +80,7 @@ export function createResolver(dependencies: ResolverDependencies) {
   define('recordings.compile', async (_actor, payload) =>
     compileRecording((payload as { recording?: unknown } | undefined)?.recording),
   );
-  // The Confluence macro (ADR 0015). Its page, instance and configuration come from the context.
+  // The Confluence macro (ADR 0017). Its page, instance and configuration come from the context.
   define('liveAnswer.options', (actor) => liveAnswers.options(actor));
   define('liveAnswer.read', (actor, _payload, context) => {
     const { place, config } = macroOf(context);

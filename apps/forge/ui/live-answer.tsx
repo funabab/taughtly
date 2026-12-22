@@ -9,7 +9,7 @@ import { messageOf, RegistryRequestError } from './api.js';
 import { Button, Field, Message } from './components.js';
 import { type FieldTexts, toFieldValues } from './field-values.js';
 
-/** The Confluence macro (ADR 0015): the last verified answer, and Refresh to run it again. */
+/** The Confluence macro (ADR 0017): the last verified answer, and Refresh to run it again. */
 
 const POLL_MS = 2_000;
 const MAX_POLLS = 60;

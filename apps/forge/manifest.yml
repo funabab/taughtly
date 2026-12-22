@@ -6,7 +6,7 @@ modules:
       resource: ui
       resolver:
         function: resolver
-  # A live answer on a Confluence page (ADR 0015). Runs only when a reader presses Refresh.
+  # A live answer on a Confluence page (ADR 0017). Runs only when a reader presses Refresh.
   macro:
     - key: taughtly-live-answer
       title: Taughtly live answer
@@ -247,7 +247,7 @@ remotes:
 app:
   id: ari:cloud:ecosystem::app/e548f39a-0f03-48a1-94ff-c57feef5a63e
   # Jira stays required, so install links with product=jira keep working. Confluence is optional
-  # and shares the same installation and storage (ADR 0015).
+  # and shares the same installation and storage (ADR 0017).
   compatibility:
     jira:
       required: true

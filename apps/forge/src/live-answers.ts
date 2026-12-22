@@ -4,7 +4,7 @@ import type { Runs } from './registry/runs.js';
 import { type Registry, RegistryFailure } from './registry/service.js';
 
 /**
- * A Taughtly macro on a Confluence page (ADR 0015). Viewing the page only reads the last saved
+ * A Taughtly macro on a Confluence page (ADR 0017). Viewing the page only reads the last saved
  * answer. A browser run starts only when a signed-in viewer presses Refresh.
  */
 
