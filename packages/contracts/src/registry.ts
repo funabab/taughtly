@@ -139,9 +139,11 @@ export interface SkillRunReport {
   test: TestVerdict | null;
   addedTo: string | null;
   message: string;
+  /** A picture of the page as the run left it, behind a link that expires (ADR 0011). */
+  proof: RunView['proof'];
   /**
    * For agents, once finished with a result: the values and their source in one line, such as
-   * "Status: Delayed (read from https://shop.example/orders at 2026-12-22 01:12 UTC)".
+   * "Status: Delayed (read from https://shop.example/orders at 2026-12-22 01:12 UTC) Proof: https://…".
    */
   answer?: string;
 }
@@ -158,6 +160,8 @@ export interface ResultComment {
   result: RunResult;
   /** Labels for the output fields. */
   titles: Record<string, string>;
+  /** Signed link to the picture of the page, if the run has one. */
+  proof?: RunView['proof'];
 }
 
 /**

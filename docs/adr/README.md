@@ -14,6 +14,7 @@ One file per decision, named `NNNN-short-title.md`. Spikes V01 to V14 in [feasib
 | [0008](0008-capture-extension.md) | Capture extension, pairing and recording storage | Accepted |
 | [0009](0009-forge-runs.md) | Test, publish and run skills from Forge, and write results to Jira | Accepted |
 | [0010](0010-one-worker-and-drafts.md) | One worker for runs and recordings, and recordings as skill drafts | Accepted |
+| [0011](0011-proof-screenshots.md) | Proof screenshots in D1 behind signed, expiring links | Accepted |
 
 ## Template
 

@@ -97,6 +97,11 @@ export const runViewSchema = z.object({
   result: runResultSchema.nullable(),
   /** Set only when the run finished without success. */
   error: runErrorSchema.nullable(),
+  /**
+   * A picture of the page as the run left it, behind a signed link that expires (ADR 0011). Set for
+   * finished runs that have one. Supporting proof only: the result above is what was verified.
+   */
+  proof: z.object({ url: z.string().url(), expires_at: z.string() }).nullable().default(null),
   created_at: z.string(),
   updated_at: z.string(),
 });

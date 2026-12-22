@@ -6,6 +6,8 @@ const ACTION_MS = 10_000;
 /** Browser time is scarce, so a missing element fails sooner than a slow page. */
 const APPEAR_MS = 6_000;
 const POLL_MS = 150;
+const PROOF_QUALITY = 60;
+const PROOF_MS = 4_000;
 
 /**
  * Stops requests that could change data. Returns the live list of what was stopped.
@@ -125,6 +127,28 @@ export class PlaywrightSkillPage implements SkillPagePort {
 
   async text(locator: SkillLocator): Promise<string> {
     return (await this.#one(locator)).innerText({ timeout: ACTION_MS });
+  }
+
+  /**
+   * A JPEG of the visible part of the page, for proof (ADR 0011). Null when the page is not on one of
+   * these origins or the picture fails: proof is never worth losing a result over.
+   */
+  async proof(allowedOrigins: readonly string[]): Promise<Uint8Array | null> {
+    try {
+      if (!allowedOrigins.includes(new URL(this.#page.url()).origin)) return null;
+      const image = await this.#page.screenshot({
+        type: 'jpeg',
+        quality: PROOF_QUALITY,
+        fullPage: false,
+        scale: 'css',
+        animations: 'disabled',
+        caret: 'hide',
+        timeout: PROOF_MS,
+      });
+      return new Uint8Array(image);
+    } catch {
+      return null;
+    }
   }
 
   async hasPasswordField(): Promise<boolean> {

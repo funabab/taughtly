@@ -107,7 +107,11 @@ export function judgeTest(view: RunView, expected: FieldValues): TestVerdict | n
 }
 
 /** One line an agent can show as it is. Website text can't start a new line in it. */
-function toAnswer({ outcome, output, evidence }: RunResult, titles: Record<string, string>) {
+export function toAnswer(
+  { outcome, output, evidence }: RunResult,
+  titles: Record<string, string>,
+  proof: RunView['proof'] = null,
+) {
   const line = (value: string) => value.replace(/[\s\p{Cc}]+/gu, ' ').trim();
   const values = Object.entries(output ?? {}).map(
     ([name, value]) => `${line(titles[name] ?? name)}: ${line(String(value)) || '–'}`,
@@ -116,7 +120,8 @@ function toAnswer({ outcome, output, evidence }: RunResult, titles: Record<strin
     outcome === 'not_found' || values.length === 0
       ? 'The website reported that nothing matches'
       : values.join('; ');
-  return `${said} (read from ${line(evidence.source_url)} at ${readableTime(evidence.observed_at)})`;
+  const read = `${said} (read from ${line(evidence.source_url)} at ${readableTime(evidence.observed_at)})`;
+  return proof ? `${read} Proof: ${line(proof.url)}` : read;
 }
 
 function describe(view: RunView, skillName: string): string {
@@ -224,6 +229,7 @@ export function createRuns({
       test,
       addedTo: run.delivery?.status === 'posted' ? run.delivery.issueKey : null,
       message: describe(view, run.skillName),
+      proof: view.proof ?? null,
     };
   }
 
@@ -262,7 +268,7 @@ export function createRuns({
       const skill = await store.get(current.skillId);
       const fields = Object.entries(skill?.contract.output_schema.properties ?? {});
       const titles = Object.fromEntries(fields.map(([name, { title }]) => [name, title ?? name]));
-      current = { ...current, answer: toAnswer(current.result, titles) };
+      current = { ...current, answer: toAnswer(current.result, titles, current.proof) };
     }
     return forAgent(current);
   }
@@ -337,7 +343,7 @@ export function createRuns({
         });
       }
       if (run.delivery) throw unknownDelivery(run.delivery.issueKey);
-      const { result } = await readView(runId);
+      const { result, proof } = await readView(runId);
       if (run.purpose !== 'use' || !result) {
         throw new RegistryFailure({
           code: 'RESULT_NOT_VERIFIED',
@@ -360,7 +366,7 @@ export function createRuns({
 
       let answer: Awaited<ReturnType<WorkItemPort['addComment']>>;
       try {
-        const comment = { skillName: run.skillName, runId, result, titles };
+        const comment = { skillName: run.skillName, runId, result, titles, proof };
         answer = await workItems.addComment(issueKey, comment);
       } catch (error) {
         // Forge stopped the call to ask for consent, so nothing reached Jira.

@@ -146,6 +146,20 @@ describe('running', () => {
     expect(again.answer).toBe(done.answer);
   });
 
+  it('puts the proof link at the end of the answer, on the same line', async () => {
+    publishSkill();
+    const proof = {
+      url: 'https://runs.example/v1/proofs/abc.def',
+      expires_at: '2026-12-28T12:00:00.000Z',
+    };
+    const { runs } = setup({ ...verified({ status: 'Delayed' }), proof });
+    const done = await runs.runForAgent(ada, skillId(), '{"order_id":"A-1"}');
+    expect(done.proof).toEqual(proof);
+    expect(done.answer).toBe(
+      'Status: Delayed (read from https://supplier.example/orders at 2026-12-21 12:00 UTC) Proof: https://runs.example/v1/proofs/abc.def',
+    );
+  });
+
   it('says in the answer when the website found nothing, and gives none while running', async () => {
     publishSkill();
     const nothing = await setup(verified(null)).runs.runForAgent(
@@ -185,6 +199,16 @@ describe('adding a result to a work item', () => {
     return { runs, runId };
   };
 
+  it('passes the proof link on to the note', async () => {
+    const proof = {
+      url: 'https://runs.example/v1/proofs/abc.def',
+      expires_at: '2026-12-28T12:00:00.000Z',
+    };
+    const { runs, runId } = await run({ ...verified({ status: 'Delivered' }), proof });
+    await runs.addResult(ada, { runId, issueKey: 'SUP-12' });
+    expect(addComment.mock.calls[0]?.[1].proof).toEqual(proof);
+  });
+
   it('adds it once, however often it is asked', async () => {
     const { runs, runId } = await run(verified({ status: 'Delivered' }));
     const add = () => runs.addResult(ada, { runId, issueKey: 'sup-12' });
@@ -194,6 +218,7 @@ describe('adding a result to a work item', () => {
     expect(await add()).toEqual(added);
     expect(addComment).toHaveBeenCalledTimes(1);
     expect(addComment.mock.calls[0]?.[1].titles).toEqual({ status: 'Status' });
+    expect(addComment.mock.calls[0]?.[1].proof).toBeNull();
     await expect(runs.addResult(ada, { runId, issueKey: 'SUP-13' })).rejects.toEqual(
       code('RESOURCE_CONFLICT'),
     );

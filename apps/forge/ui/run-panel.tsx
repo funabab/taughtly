@@ -1,3 +1,4 @@
+import { router } from '@forge/bridge';
 import { ArrowLeft02Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import type { AddedResult, SkillRunReport } from '@taughtly/contracts';
 import { Icon } from '@taughtly/shared-ui';
@@ -102,6 +103,34 @@ function Result({ report, schema }: { report: SkillRunReport; schema: ObjectSche
         Read from {evidence.source_url} on {dateTime.format(new Date(evidence.observed_at))}
       </p>
     </div>
+  );
+}
+
+/** The page as the cloud browser left it. Supporting proof only: the values above were checked. */
+function Proof({ report }: { report: SkillRunReport }) {
+  const [broken, setBroken] = useState(false);
+  if (!report.proof || broken) return null;
+  const { url, expires_at } = report.proof;
+  return (
+    <figure className="mt-4">
+      <button
+        type="button"
+        className="block w-full overflow-hidden rounded-xl border border-line bg-neutral text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+        onClick={() => void router.open(url).catch(() => {})}
+        aria-label="Open the picture of the page in a new tab"
+      >
+        <img
+          src={url}
+          alt="The website page the result was read from"
+          className="block h-auto max-h-96 w-full object-cover object-top"
+          onError={() => setBroken(true)}
+        />
+      </button>
+      <figcaption className="mt-2 text-subtlest text-xs">
+        The page as the cloud browser saw it. Select it to open full size. The link works until{' '}
+        {dateTime.format(new Date(expires_at))}.
+      </figcaption>
+    </figure>
   );
 }
 
@@ -370,10 +399,18 @@ function Outcome({ report, schema }: { report: SkillRunReport; schema: ObjectSch
                 .join('. ')}
         </Message>
         <Result report={report} schema={schema} />
+        <Proof report={report} />
       </>
     );
   }
-  if (!result) return <Message title="No verified result">{reason}</Message>;
+  if (!result) {
+    return (
+      <>
+        <Message title="No verified result">{reason}</Message>
+        <Proof report={report} />
+      </>
+    );
+  }
   return (
     <>
       <Message
@@ -385,6 +422,7 @@ function Outcome({ report, schema }: { report: SkillRunReport; schema: ObjectSch
           : 'Every check in this skill passed.'}
       </Message>
       <Result report={report} schema={schema} />
+      <Proof report={report} />
     </>
   );
 }

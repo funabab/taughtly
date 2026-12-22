@@ -11,9 +11,10 @@ export const MAX_SESSION_MS = 45_000;
 /** The provider closes an abandoned browser after this long without a command. */
 const IDLE_MS = 15_000;
 
+/** `proof`: a JPEG of the page as the skill left it, when it could be taken (ADR 0011). */
 export type SkillSessionResult =
-  | { kind: 'verified'; result: RunResult }
-  | { kind: 'failed'; code: RunErrorCode; message: string }
+  | { kind: 'verified'; result: RunResult; proof?: Uint8Array }
+  | { kind: 'failed'; code: RunErrorCode; message: string; proof?: Uint8Array }
   /** No browser was opened. */
   | { kind: 'later'; afterMs: number };
 
@@ -64,15 +65,16 @@ export class BrowserSession extends DurableObject<Env> {
       await this.ctx.storage.put('session', session);
       await this.#budget.opened(session.usageId, sessionId);
 
-      const result = await withTimeout(
+      const { result, proof } = await withTimeout(
         this.#execute(sessionId, skill, inputs),
         MAX_SESSION_MS - 5_000,
       );
-      return { kind: 'verified', result };
+      return { kind: 'verified', result, ...(proof ? { proof } : {}) };
     } catch (error) {
       const failure = classify(error);
       reason = failure.kind === 'failed' ? failure.code : failure.kind;
-      return failure;
+      const proof = error instanceof ProofOfFailure ? error.proof : null;
+      return failure.kind === 'failed' && proof ? { ...failure, proof } : failure;
     } finally {
       // The result stands even if closing fails: the alarm stays set and closes the browser.
       await this.#close(reason, session.usageId).catch((error) =>
@@ -97,8 +99,16 @@ export class BrowserSession extends DurableObject<Env> {
     try {
       const context = await browser.newContext({ acceptDownloads: false, serviceWorkers: 'block' });
       const blocked = await enforceReadOnly(context, skill);
-      const page = await context.newPage();
-      return await runSkill(skill, inputs, new PlaywrightSkillPage(page, blocked));
+      const page = new PlaywrightSkillPage(await context.newPage(), blocked);
+      let result: RunResult;
+      try {
+        result = await runSkill(skill, inputs, page);
+      } catch (error) {
+        // A failed test is easier to understand with the page it failed on.
+        if (!(error instanceof SkillRunError)) throw error;
+        throw new ProofOfFailure(error, await page.proof(skill.allowed_origins));
+      }
+      return { result, proof: await page.proof(skill.allowed_origins) };
     } finally {
       // Only disconnects. #close ends the provider session.
       await browser.close().catch(() => {});
@@ -148,7 +158,20 @@ async function closeProviderSession(browser: BrowserRun, sessionId: string): Pro
   }
 }
 
+/** Carries the picture of a failed run out of the browser code. */
+class ProofOfFailure extends Error {
+  readonly failure: SkillRunError;
+  readonly proof: Uint8Array | null;
+
+  constructor(failure: SkillRunError, proof: Uint8Array | null) {
+    super(failure.message);
+    this.failure = failure;
+    this.proof = proof;
+  }
+}
+
 function classify(error: unknown): SkillSessionResult {
+  if (error instanceof ProofOfFailure) return classify(error.failure);
   if (error instanceof SkillRunError) {
     return { kind: 'failed', code: error.code, message: error.message };
   }
