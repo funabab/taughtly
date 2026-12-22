@@ -3,21 +3,46 @@ import Resolver, { type Request } from '@forge/resolver';
 import type { Health, RegistryActor, RegistryResult } from '@taughtly/contracts';
 import { compileRecording } from '@taughtly/skill-compiler';
 import { actorFrom } from './actor.js';
+import { createLiveAnswers, type LiveAnswerStore, type MacroPlace } from './live-answers.js';
 import { createRuns } from './registry/runs.js';
 import { createRegistry, RegistryFailure, toResult } from './registry/service.js';
 
-type ResolverDependencies = Omit<Parameters<typeof createRuns>[0], 'registry'>;
+type ResolverDependencies = Omit<Parameters<typeof createRuns>[0], 'registry'> & {
+  liveAnswers: LiveAnswerStore;
+};
+
+/** The macro's page and instance, from the context Confluence passes. Absent outside a macro. */
+interface MacroContext {
+  localId?: unknown;
+  extension?: { content?: { id?: unknown }; config?: unknown };
+}
+
+const PLACE_ID = /^[A-Za-z0-9-]{1,100}$/;
+
+function macroOf(context: Request['context']): { place: MacroPlace; config: unknown } {
+  const { localId, extension } = context as MacroContext;
+  const pageId = extension?.content?.id;
+  const place = { pageId: String(pageId ?? ''), localId: String(localId ?? '') };
+  if (!PLACE_ID.test(place.pageId) || !PLACE_ID.test(place.localId)) {
+    throw new RegistryFailure({
+      code: 'INPUT_INVALID',
+      message: 'This only works in a Taughtly macro on a saved Confluence page.',
+    });
+  }
+  return { place, config: extension?.config };
+}
 
 /** Resolvers behind the native Taughtly page. */
 export function createResolver(dependencies: ResolverDependencies) {
-  const { store } = dependencies;
+  const { store, liveAnswers: answers, ...runDependencies } = dependencies;
   const registry = createRegistry(store);
-  const runs = createRuns({ ...dependencies, registry });
+  const runs = createRuns({ ...runDependencies, store, registry });
+  const liveAnswers = createLiveAnswers({ registry, runs, answers });
   const resolver = new Resolver();
 
   function define<T>(
     name: string,
-    useCase: (actor: RegistryActor, payload: unknown) => Promise<T>,
+    useCase: (actor: RegistryActor, payload: unknown, context: Request['context']) => Promise<T>,
   ) {
     resolver.define(name, ({ payload, context }: Request): Promise<RegistryResult<T>> => {
       const actor = actorFrom(context);
@@ -28,7 +53,7 @@ export function createResolver(dependencies: ResolverDependencies) {
             message: 'Sign in to Jira to use Taughtly.',
           });
         }
-        return useCase(actor, payload);
+        return useCase(actor, payload, context);
       });
     });
   }
@@ -54,6 +79,20 @@ export function createResolver(dependencies: ResolverDependencies) {
   define('recordings.compile', async (_actor, payload) =>
     compileRecording((payload as { recording?: unknown } | undefined)?.recording),
   );
+  // The Confluence macro (ADR 0015). Its page, instance and configuration come from the context.
+  define('liveAnswer.options', (actor) => liveAnswers.options(actor));
+  define('liveAnswer.read', (actor, _payload, context) => {
+    const { place, config } = macroOf(context);
+    return liveAnswers.read(actor, place, config);
+  });
+  define('liveAnswer.refresh', (actor, _payload, context) => {
+    const { place, config } = macroOf(context);
+    return liveAnswers.refresh(actor, place, config);
+  });
+  define('liveAnswer.check', (actor, payload, context) => {
+    const { place, config } = macroOf(context);
+    return liveAnswers.check(actor, place, config, payload);
+  });
   define('agentCalls.list', (actor) => store.listAgentCalls(actor.accountId));
 
   return resolver.getDefinitions();
