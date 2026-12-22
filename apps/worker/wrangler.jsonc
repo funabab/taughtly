@@ -42,12 +42,14 @@
       "durable_objects": {
         "bindings": [
           { "name": "BROWSER_SESSION", "class_name": "BrowserSession" },
-          { "name": "RUN_STARTER", "class_name": "RunStarter" }
+          { "name": "RUN_STARTER", "class_name": "RunStarter" },
+          { "name": "DRAFT_MAKER", "class_name": "DraftMaker" }
         ]
       },
       "migrations": [
         { "tag": "v1", "new_sqlite_classes": ["BrowserSession"] },
-        { "tag": "v2", "new_sqlite_classes": ["RunStarter"] }
+        { "tag": "v2", "new_sqlite_classes": ["RunStarter"] },
+        { "tag": "v3", "new_sqlite_classes": ["DraftMaker"] }
       ],
       "queues": {
         "producers": [{ "binding": "RUN_QUEUE", "queue": "taughtly-dev-runs" }],
@@ -97,12 +99,14 @@
       "durable_objects": {
         "bindings": [
           { "name": "BROWSER_SESSION", "class_name": "BrowserSession" },
-          { "name": "RUN_STARTER", "class_name": "RunStarter" }
+          { "name": "RUN_STARTER", "class_name": "RunStarter" },
+          { "name": "DRAFT_MAKER", "class_name": "DraftMaker" }
         ]
       },
       "migrations": [
         { "tag": "v1", "new_sqlite_classes": ["BrowserSession"] },
-        { "tag": "v2", "new_sqlite_classes": ["RunStarter"] }
+        { "tag": "v2", "new_sqlite_classes": ["RunStarter"] },
+        { "tag": "v3", "new_sqlite_classes": ["DraftMaker"] }
       ],
       "queues": {
         "producers": [{ "binding": "RUN_QUEUE", "queue": "taughtly-prod-runs" }],

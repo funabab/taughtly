@@ -188,7 +188,8 @@ export type AgentTool =
   | 'run-skill'
   | 'check-run'
   | 'add-result-to-work-item'
-  | 'check-identity';
+  | 'check-identity'
+  | 'draft-skill';
 
 /** One call an agent made. It keeps what was asked for and the outcome, never input values. */
 export interface AgentCall {

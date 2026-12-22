@@ -21,6 +21,7 @@
     "@taughtly/contracts": "workspace:*",
     "@taughtly/execution-engine": "workspace:*",
     "@taughtly/shared-utils": "workspace:*",
+    "@taughtly/skill-compiler": "workspace:*",
     "@taughtly/skill-schema": "workspace:*"
   },
   "devDependencies": {
