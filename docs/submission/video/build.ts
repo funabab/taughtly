@@ -66,6 +66,11 @@ interface Plan {
   /** Voice seconds and words. "title" marks lines a card already shows: they go only in the file. */
   captions: [number, number, string, string?][];
   shots: Shot[];
+  /**
+   * The music under the voice: a file in assets/music, and its gain in dB while the voice speaks,
+   * while it speaks over a card, and where nobody speaks. `cards` are video seconds.
+   */
+  music?: { file: string; speech: number; card: number; quiet: number; cards: [number, number][] };
 }
 
 const here = import.meta.dirname;
@@ -506,6 +511,43 @@ runs.forEach((run, r) => {
     `<audio id="voice-${r}" src="${voice}" data-start="${n(a)}" data-duration="${n(run.to - run.from)}" data-media-start="${n(run.from)}" data-track-index="10" data-volume="1"></audio>`,
   );
 });
+
+// The music: one bed under the whole film, made louder or quieter by a curve that follows the
+// voice. It dips before the voice starts and comes back after it stops; short pauses stay low.
+const bed = process.env.MUSIC ?? plan.music?.file;
+if (plan.music && bed) {
+  const { speech, card, quiet, cards } = plan.music;
+  const spoken: [number, number][] = [];
+  for (const run of runs) {
+    const a = runStart(run) - 0.6;
+    const b = place(run.to) + 0.6;
+    const last = spoken.at(-1);
+    if (last && a - last[1] < 1.4) last[1] = b;
+    else spoken.push([a, b]);
+  }
+  const ramp = ([a, b]: [number, number]) => `clip(min((t-${n(a)})/0.5,(${n(b)}-t)/0.8),0,1)`;
+  const talking = `max(${spoken.map(ramp).join(',max(')},0${')'.repeat(spoken.length - 1)})`;
+  const onCard = `max(${cards.map(ramp).join(',max(')},0${')'.repeat(cards.length - 1)})`;
+  // dB under the voice: lower on a card while it speaks, fullest where nobody speaks.
+  const db = `(${quiet})+(${talking})*((${speech})+((${card})-(${speech}))*${onCard}-(${quiet}))`;
+  const out = 'assets/ready/music-bed.m4a';
+  ffmpeg([
+    '-i',
+    at('assets/music', bed),
+    '-af',
+    `volume=eval=frame:volume='pow(10,(${db})/20)',afade=t=in:d=1.5,afade=t=out:st=${n(total - 4)}:d=4,atrim=0:${total}`,
+    '-c:a',
+    'aac',
+    '-b:a',
+    '192k',
+    '-ar',
+    '48000',
+    at(out),
+  ]);
+  html.push(
+    `<audio id="music" src="${out}" data-start="0" data-duration="${total}" data-track-index="11" data-volume="1"></audio>`,
+  );
+}
 
 // Captions: the words as said, kept on screen until the next line unless the gap is long.
 const captions = plan.captions.map(([from, to, text, only]) => ({

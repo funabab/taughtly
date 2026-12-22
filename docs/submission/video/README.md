@@ -58,6 +58,22 @@ npx hyperframes@0.10.59 render -q delivery --video-frame-format png -o renders/t
 
 The owner read every part once. Captions follow what was said where it differs slightly from the script. In part 7 the transcription models heard "The customer can see it"; the owner confirmed they said "can't", so the caption reads "The customer can't see it." Nothing is cut, but `cuts` is there if a sentence ever has to go.
 
-Before handing over the final file, watch every second of the screens for a name, an email address or a picture of the owner, and for other companies' logos. There is no music.
+## The music
+
+"Taughtly score (air)", composed for this video by Claude (Anthropic's model) for the owner, in [`music/compose.py`](music/compose.py). Nothing else goes into it: no samples, loops, recordings or AI music models, so no other party holds rights in it or can register it with Content ID. The script is the proof of authorship: it makes the same track on every run, so anyone can check that the music in the video came from it.
+
+```sh
+python3 music/compose.py assets/music/taughtly-score-air.wav air
+```
+
+It needs NumPy. The other variant, `pulse`, was a candidate the owner didn't choose.
+
+`shots.json` sets the mix under `music`: about 21 dB under the voice while it speaks, louder on the title and end cards, faded in at the start and out on the end card. `build.ts` turns that into `assets/ready/music-bed.m4a`. The final file measures -13.7 LUFS with peaks at -1.1 dB. `renders/taughtly-no-music.mp4` is the same cut without music, kept as a fallback.
+
+The first final with music was made by mixing that bed into `taughtly-no-music.mp4`, so the picture is the same frames. A fresh `render` of `index.html` gives the same mix.
+
+## Before handing over
+
+Watch every second of the screens for a name, an email address or a picture of the owner, and for other companies' logos.
 
 Upload `captions.srt` with the video, so people can also read them on YouTube.
