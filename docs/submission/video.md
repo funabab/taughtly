@@ -91,6 +91,8 @@ docs/submission/video/assets/talking-head/
 
 Git ignores that folder.
 
+The owner recorded all nine parts in one take instead, `Taughtly-Studio.mp4`, read once each. The transcription models heard "can see it" in part 7; the owner confirmed they said "can't", and the captions say so.
+
 ## The screens
 
 Recorded in the owner's Chrome through Chrome DevTools, as a page of 1440 x 810 in light mode. The recorder's side panel is recorded as its own page at the same time and shown beside the website. Clicks are drawn in the edit.
@@ -154,6 +156,6 @@ If the answer says "normal comment", don't use the take. `KEY` is then not a rea
 - That the Chrome Web Store, Edge or the Marketplace has Taughtly. None of them do.
 - Customers, saved hours, or any other number we haven't measured.
 - That other AI tools have used our MCP tools. Nobody has tested that.
-- The owner's real name, email address or account picture. Jira shows the picture at the top right, on the request and beside the comment: the edit covers it.
+- The owner's email address or account picture, or their name anywhere but the lower third ("Funsho Abdullahi, Builder, Taughtly"). Jira shows the name and picture at the top right, on the request, in the details and beside the comment: the edit covers them.
 - Other companies' logos, as in Jira's sidebar.
 - A result that didn't come from a real run. Every cut that hides waiting says "Waiting time cut".

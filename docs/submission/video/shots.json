@@ -1,754 +1,680 @@
 {
+  "voice": "Taughtly-Studio",
+  "lead": 0.8,
+  "end": 113.5,
+  "holds": [
+    {
+      "at": 23.3,
+      "seconds": 1.5,
+      "why": "The title holds after the line"
+    },
+    {
+      "at": 39.3,
+      "seconds": 0.8,
+      "why": "The recording reaches Jira"
+    },
+    {
+      "at": 58.15,
+      "seconds": 0.9,
+      "why": "Test passed"
+    },
+    {
+      "at": 62.55,
+      "seconds": 1.7,
+      "why": "Chapter line"
+    },
+    {
+      "at": 76.38,
+      "seconds": 1.2,
+      "why": "Delayed"
+    },
+    {
+      "at": 88.7,
+      "seconds": 1.0,
+      "why": "The internal note"
+    },
+    {
+      "at": 113.5,
+      "seconds": 5.0,
+      "why": "The end card"
+    }
+  ],
+  "cuts": [],
   "parts": [
     {
       "part": 1,
       "title": "The problem",
-      "file": "1-problem",
-      "on": "camera",
-      "seconds": 20,
-      "say": "Every support team has tasks like this. A customer asks: where is my order? The answer is on a supplier's website. So someone opens it, types the order number, reads the status, and copies it back into Jira. Every single time. AI agents could do this for us. But first, someone has to teach them. And today, that means writing code.",
-      "screens": [
-        {
-          "shot": 1,
-          "title": "The question",
-          "footage": "09-rovo",
-          "at": 4,
-          "seconds": 5,
-          "pieces": [
-            {
-              "from": 0.3
-            }
-          ],
-          "masks": [
-            {
-              "x": 96.53,
-              "y": 0.86,
-              "w": 3.06,
-              "h": 5.06
-            },
-            {
-              "x": 3.19,
-              "y": 37.41,
-              "w": 8.06,
-              "h": 4.69
-            },
-            {
-              "x": 77.78,
-              "y": 55.56,
-              "w": 9.03,
-              "h": 4.69,
-              "to": 9.9
-            },
-            {
-              "x": 77.78,
-              "y": 60.99,
-              "w": 9.03,
-              "h": 4.69,
-              "to": 9.9
-            },
-            {
-              "x": 45.56,
-              "y": 69.63,
-              "w": 8.89,
-              "h": 4.94,
-              "from": 9.8
-            },
-            {
-              "x": 45.56,
-              "y": 78.4,
-              "w": 8.89,
-              "h": 4.94,
-              "from": 9.8
-            },
-            {
-              "x": 83.33,
-              "y": 42.47,
-              "w": 13.19,
-              "h": 6.42,
-              "from": 9.8,
-              "to": 24.65
-            },
-            {
-              "x": 74.44,
-              "y": 90.37,
-              "w": 6.67,
-              "h": 4.2,
-              "from": 9.8
-            },
-            {
-              "x": 83.33,
-              "y": 42.47,
-              "w": 13.19,
-              "h": 6.42,
-              "from": 40.0,
-              "to": 40.15
-            }
-          ]
-        }
-      ]
+      "from": 0.05,
+      "to": 19.72
     },
     {
       "part": 2,
-      "title": "The idea",
-      "file": "2-idea",
-      "on": "camera",
-      "seconds": 6,
-      "say": "This is Taughtly. Do a task once. Then just ask for it."
-    },
-    {
-      "title": "Title card",
-      "card": "title",
-      "seconds": 4
+      "title": "Taughtly",
+      "from": 19.75,
+      "to": 23.3
     },
     {
       "part": 3,
       "title": "Record",
-      "file": "3-record",
-      "on": "screen",
-      "seconds": 20,
-      "say": "I open the supplier's website and press Start. Then I do the task once, the normal way. I type an order number, and I click Find order. Then I mark the answer: the order number, and the delivery status. When I stop, I check every step. Nothing leaves my browser until I press Send.",
-      "screens": [
-        {
-          "shot": 3,
-          "title": "Record, mark and send",
-          "footage": "03-record",
-          "panel": true,
-          "pieces": [
-            {
-              "from": 1.4
-            }
-          ],
-          "clicks": [
-            {
-              "at": 2.01,
-              "x": 50,
-              "y": 94.81,
-              "panel": true
-            },
-            {
-              "at": 3.75,
-              "x": 31.94,
-              "y": 26.54
-            },
-            {
-              "at": 5.76,
-              "x": 68.28,
-              "y": 26.54
-            },
-            {
-              "at": 8.21,
-              "x": 50,
-              "y": 88.57,
-              "panel": true
-            },
-            {
-              "at": 9.43,
-              "x": 45.83,
-              "y": 37.28
-            },
-            {
-              "at": 11.11,
-              "x": 50,
-              "y": 89.09,
-              "panel": true
-            },
-            {
-              "at": 12.32,
-              "x": 45.83,
-              "y": 43.27
-            },
-            {
-              "at": 14.54,
-              "x": 73.33,
-              "y": 95.32,
-              "panel": true
-            },
-            {
-              "at": 16.25,
-              "x": 50,
-              "y": 29.57,
-              "panel": true
-            },
-            {
-              "at": 19.28,
-              "x": 64.22,
-              "y": 95.32,
-              "panel": true
-            }
-          ]
-        }
-      ]
+      "from": 23.32,
+      "to": 39.3
     },
     {
       "part": 4,
       "title": "Create and test",
-      "file": "4-create-and-test",
-      "on": "screen",
-      "seconds": 31,
-      "say": "In Jira, Taughtly turns my recording into a skill. The order number I typed becomes an input, so the skill works for any order. Before anyone can use it, the skill must pass a test. I give it a different order, and the answer I expect. A cloud browser opens the website and repeats my steps. The answer matches. The test passed.",
-      "screens": [
-        {
-          "shot": 6,
-          "title": "Create and test the skill",
-          "footage": "06-jira",
-          "masks": [
-            {
-              "x": 96.53,
-              "y": 0.86,
-              "w": 3.06,
-              "h": 5.06
-            }
-          ],
-          "clicks": [
-            {
-              "at": 2.74,
-              "x": 82.64,
-              "y": 21.23
-            },
-            {
-              "at": 10.98,
-              "x": 72.31,
-              "y": 90.62
-            },
-            {
-              "at": 18.68,
-              "x": 25.28,
-              "y": 42.84
-            },
-            {
-              "at": 35.06,
-              "x": 27.27,
-              "y": 94.57
-            },
-            {
-              "at": 43.11,
-              "x": 27.5,
-              "y": 39.14
-            },
-            {
-              "at": 45.27,
-              "x": 27.5,
-              "y": 62.59
-            },
-            {
-              "at": 47.64,
-              "x": 27.5,
-              "y": 71.73
-            },
-            {
-              "at": 54.52,
-              "x": 26.07,
-              "y": 78.77
-            },
-            {
-              "at": 77.5,
-              "x": 27.5,
-              "y": 97.53
-            }
-          ],
-          "pieces": [
-            {
-              "from": 2.4,
-              "to": 5.4
-            },
-            {
-              "from": 10.6,
-              "to": 11.6
-            },
-            {
-              "from": 12.8,
-              "to": 19.6
-            },
-            {
-              "from": 24.9,
-              "to": 28.8
-            },
-            {
-              "from": 34.7,
-              "to": 37.2
-            },
-            {
-              "from": 42.8,
-              "to": 48.6
-            },
-            {
-              "from": 54.1,
-              "to": 56.1
-            },
-            {
-              "from": 69.0,
-              "note": "Waiting time cut"
-            }
-          ],
-          "zooms": [
-            {
-              "from": 25.8,
-              "to": 32.5,
-              "x": 50,
-              "y": 92,
-              "scale": 1.45
-            }
-          ]
-        }
-      ]
+      "from": 39.35,
+      "to": 58.15
     },
     {
       "part": 5,
       "title": "Publish",
-      "file": "5-publish",
-      "on": "screen",
-      "seconds": 7,
-      "say": "Now I publish it to this Jira site. I didn't write a single line of code.",
-      "screens": [
-        {
-          "shot": 8,
-          "title": "Publish",
-          "footage": "06-jira",
-          "masks": [
-            {
-              "x": 96.53,
-              "y": 0.86,
-              "w": 3.06,
-              "h": 5.06
-            }
-          ],
-          "clicks": [
-            {
-              "at": 2.74,
-              "x": 82.64,
-              "y": 21.23
-            },
-            {
-              "at": 10.98,
-              "x": 72.31,
-              "y": 90.62
-            },
-            {
-              "at": 18.68,
-              "x": 25.28,
-              "y": 42.84
-            },
-            {
-              "at": 35.06,
-              "x": 27.27,
-              "y": 94.57
-            },
-            {
-              "at": 43.11,
-              "x": 27.5,
-              "y": 39.14
-            },
-            {
-              "at": 45.27,
-              "x": 27.5,
-              "y": 62.59
-            },
-            {
-              "at": 47.64,
-              "x": 27.5,
-              "y": 71.73
-            },
-            {
-              "at": 54.52,
-              "x": 26.07,
-              "y": 78.77
-            },
-            {
-              "at": 77.5,
-              "x": 27.5,
-              "y": 97.53
-            }
-          ],
-          "pieces": [
-            {
-              "from": 76.6
-            }
-          ]
-        }
-      ]
+      "from": 58.2,
+      "to": 62.55
     },
     {
       "part": 6,
       "title": "Ask Rovo",
-      "file": "6-ask-rovo",
-      "on": "screen",
-      "seconds": 29,
-      "say": "Now anyone on the team can ask for it. I open Rovo and choose the Taughtly agent. I ask about a supplier order. It doesn't guess. It asks me for the order number. I approve the run. The cloud browser looks it up. This order is delayed.",
-      "screens": [
-        {
-          "shot": 9,
-          "title": "Ask Rovo",
-          "footage": "09-rovo",
-          "masks": [
-            {
-              "x": 96.53,
-              "y": 0.86,
-              "w": 3.06,
-              "h": 5.06
-            },
-            {
-              "x": 3.19,
-              "y": 37.41,
-              "w": 8.06,
-              "h": 4.69
-            },
-            {
-              "x": 77.78,
-              "y": 55.56,
-              "w": 9.03,
-              "h": 4.69,
-              "to": 9.9
-            },
-            {
-              "x": 77.78,
-              "y": 60.99,
-              "w": 9.03,
-              "h": 4.69,
-              "to": 9.9
-            },
-            {
-              "x": 45.56,
-              "y": 69.63,
-              "w": 8.89,
-              "h": 4.94,
-              "from": 9.8
-            },
-            {
-              "x": 45.56,
-              "y": 78.4,
-              "w": 8.89,
-              "h": 4.94,
-              "from": 9.8
-            },
-            {
-              "x": 83.33,
-              "y": 42.47,
-              "w": 13.19,
-              "h": 6.42,
-              "from": 9.8,
-              "to": 24.65
-            },
-            {
-              "x": 74.44,
-              "y": 90.37,
-              "w": 6.67,
-              "h": 4.2,
-              "from": 9.8
-            },
-            {
-              "x": 83.33,
-              "y": 42.47,
-              "w": 13.19,
-              "h": 6.42,
-              "from": 40.0,
-              "to": 40.15
-            }
-          ],
-          "clicks": [
-            {
-              "at": 24.5,
-              "x": 76.53,
-              "y": 10.74
-            },
-            {
-              "at": 29.3,
-              "x": 79.86,
-              "y": 21.85
-            },
-            {
-              "at": 39.9,
-              "x": 79.38,
-              "y": 29.01
-            },
-            {
-              "at": 45.8,
-              "x": 76.18,
-              "y": 85.06
-            },
-            {
-              "at": 60.2,
-              "x": 76.18,
-              "y": 85.06
-            },
-            {
-              "at": 72.7,
-              "x": 86.88,
-              "y": 69.75
-            },
-            {
-              "at": 98.5,
-              "x": 76.18,
-              "y": 85.06
-            },
-            {
-              "at": 108.7,
-              "x": 86.88,
-              "y": 64.07
-            }
-          ],
-          "pieces": [
-            {
-              "from": 23.9,
-              "to": 26.5
-            },
-            {
-              "from": 29.1,
-              "to": 30.0
-            },
-            {
-              "from": 33.9,
-              "to": 35.0
-            },
-            {
-              "from": 39.6,
-              "to": 42.5
-            },
-            {
-              "from": 45.6,
-              "to": 49.5
-            },
-            {
-              "from": 54.6,
-              "to": 57.6
-            },
-            {
-              "from": 60.0,
-              "to": 64.0
-            },
-            {
-              "from": 67.8,
-              "to": 74.0
-            },
-            {
-              "from": 89.4,
-              "note": "Waiting time cut"
-            }
-          ],
-          "zooms": [
-            {
-              "from": 25.0,
-              "to": 30,
-              "x": 86,
-              "y": 30,
-              "scale": 1.6
-            }
-          ]
-        }
-      ]
+      "from": 62.6,
+      "to": 76.38
     },
     {
       "part": 7,
-      "title": "Back to the customer",
-      "file": "7-back-to-the-customer",
-      "on": "screen",
-      "seconds": 20,
-      "say": "Then I ask Rovo to add the answer to the customer's request. It asks me first. And here it is in Jira, as an internal note. The customer can't see it. The team can, with the source and the time it was read.",
-      "screens": [
-        {
-          "shot": 11,
-          "title": "Add to the request",
-          "footage": "09-rovo",
-          "seconds": 12.7,
-          "masks": [
-            {
-              "x": 96.53,
-              "y": 0.86,
-              "w": 3.06,
-              "h": 5.06
-            },
-            {
-              "x": 3.19,
-              "y": 37.41,
-              "w": 8.06,
-              "h": 4.69
-            },
-            {
-              "x": 77.78,
-              "y": 55.56,
-              "w": 9.03,
-              "h": 4.69,
-              "to": 9.9
-            },
-            {
-              "x": 77.78,
-              "y": 60.99,
-              "w": 9.03,
-              "h": 4.69,
-              "to": 9.9
-            },
-            {
-              "x": 45.56,
-              "y": 69.63,
-              "w": 8.89,
-              "h": 4.94,
-              "from": 9.8
-            },
-            {
-              "x": 45.56,
-              "y": 78.4,
-              "w": 8.89,
-              "h": 4.94,
-              "from": 9.8
-            },
-            {
-              "x": 83.33,
-              "y": 42.47,
-              "w": 13.19,
-              "h": 6.42,
-              "from": 9.8,
-              "to": 24.65
-            },
-            {
-              "x": 74.44,
-              "y": 90.37,
-              "w": 6.67,
-              "h": 4.2,
-              "from": 9.8
-            },
-            {
-              "x": 83.33,
-              "y": 42.47,
-              "w": 13.19,
-              "h": 6.42,
-              "from": 40.0,
-              "to": 40.15
-            }
-          ],
-          "clicks": [
-            {
-              "at": 24.5,
-              "x": 76.53,
-              "y": 10.74
-            },
-            {
-              "at": 29.3,
-              "x": 79.86,
-              "y": 21.85
-            },
-            {
-              "at": 39.9,
-              "x": 79.38,
-              "y": 29.01
-            },
-            {
-              "at": 45.8,
-              "x": 76.18,
-              "y": 85.06
-            },
-            {
-              "at": 60.2,
-              "x": 76.18,
-              "y": 85.06
-            },
-            {
-              "at": 72.7,
-              "x": 86.88,
-              "y": 69.75
-            },
-            {
-              "at": 98.5,
-              "x": 76.18,
-              "y": 85.06
-            },
-            {
-              "at": 108.7,
-              "x": 86.88,
-              "y": 64.07
-            }
-          ],
-          "pieces": [
-            {
-              "from": 98.2,
-              "to": 100.6
-            },
-            {
-              "from": 101.8,
-              "to": 106.5
-            },
-            {
-              "from": 108.4,
-              "to": 111.2
-            },
-            {
-              "from": 115.2,
-              "note": "Waiting time cut"
-            }
-          ]
-        },
-        {
-          "shot": 11,
-          "title": "The internal note",
-          "footage": "11-note",
-          "pieces": [
-            {
-              "from": 6.4
-            }
-          ],
-          "masks": [
-            {
-              "x": 96.53,
-              "y": 0.86,
-              "w": 3.06,
-              "h": 5.06
-            },
-            {
-              "x": 1.94,
-              "y": 47.9,
-              "w": 3.06,
-              "h": 5.68
-            },
-            {
-              "x": 3.33,
-              "y": 61.36,
-              "w": 9.72,
-              "h": 6.17
-            },
-            {
-              "x": 77.92,
-              "y": 55.8,
-              "w": 8.61,
-              "h": 4.44
-            },
-            {
-              "x": 77.92,
-              "y": 61.23,
-              "w": 8.61,
-              "h": 4.44
-            }
-          ],
-          "zooms": [
-            {
-              "from": 0.6,
-              "to": 9,
-              "x": 30,
-              "y": 76,
-              "scale": 1.5
-            }
-          ]
-        }
-      ]
+      "title": "Add it to the request",
+      "from": 76.38,
+      "to": 88.7
     },
     {
       "part": 8,
       "title": "How it works",
-      "file": "8-how-it-works",
-      "on": "camera",
-      "seconds": 20,
-      "say": "Taughtly runs on Atlassian Forge, with Rovo and a cloud browser. Every skill is tested before it's published, and every result records where it came from. Today, skills can only read websites. They never change anything. That's on purpose, so it's safe to try.",
-      "beside": "how"
+      "from": 88.8,
+      "to": 104.28
     },
     {
       "part": 9,
       "title": "Close",
-      "file": "9-close",
-      "on": "camera",
-      "seconds": 12,
-      "say": "Your team already knows how to do these tasks. With Taughtly, they show it once, and then they just ask. Taughtly. Do a task once. Then just ask for it."
+      "from": 104.3,
+      "to": 113.5
+    }
+  ],
+  "captions": [
+    [0.15, 1.95, "Every support team has tasks like this."],
+    [2.47, 4.6, "The customer asks: where's my order?"],
+    [4.71, 6.6, "The answer is on a supplier's website."],
+    [7.06, 9.75, "So someone opens it, types the order number,"],
+    [9.7, 12.2, "reads the status, and copies it back to Jira."],
+    [12.27, 13.5, "Every single time."],
+    [13.83, 15.35, "AI agents can do this for us."],
+    [15.4, 17.5, "But first, someone has to teach them."],
+    [17.74, 19.6, "And today, that means writing code."],
+    [19.91, 20.62, "This is Taughtly."],
+    [21.05, 21.75, "Do a task once.", "title"],
+    [21.75, 23.2, "Then just ask for it.", "title"],
+    [23.31, 25.9, "I open the supplier's website and I press Start."],
+    [26.23, 27.95, "Then I do the task once, the normal way."],
+    [28.19, 30.8, "I type an order number, and I click Find order."],
+    [30.98, 32.1, "Then I mark the answer:"],
+    [32.18, 34.3, "the order number, and the delivery status."],
+    [34.64, 36.6, "When I stop, I check every step."],
+    [36.75, 39.2, "Nothing leaves my browser until I press Send."],
+    [39.36, 42.3, "In Jira, Taughtly turns my recording into a skill."],
+    [42.5, 44.7, "The order number I typed becomes an input,"],
+    [44.85, 46.6, "so the skill works for any order."],
+    [46.96, 49.6, "Before anyone uses it, the skill must pass a test."],
+    [49.8, 52.6, "I give it a different order, and the answer I expect."],
+    [52.74, 55.7, "A cloud browser opens the website and repeats my steps."],
+    [55.89, 58.0, "The answer matches. The test passed."],
+    [58.25, 60.1, "Now I publish it to this Jira site."],
+    [60.35, 62.4, "I didn't write a single line of code."],
+    [62.56, 64.6, "Now anyone on the team can ask for it."],
+    [64.76, 66.95, "I open Rovo and choose the Taughtly agent."],
+    [67.18, 68.9, "I ask for a supplier order."],
+    [69.2, 71.95, "It doesn't guess. It asks me for the order number."],
+    [72.1, 73.1, "I approve the run."],
+    [73.22, 74.95, "The cloud browser looks it up."],
+    [75.2, 76.3, "The order is delayed."],
+    [76.46, 77.95, "Then I ask Rovo to add the answer"],
+    [78.08, 79.45, "to the customer's request."],
+    [79.74, 80.9, "It asks me first."],
+    [81.12, 83.85, "And here it is in Jira, as an internal note."],
+    [83.87, 85.4, "The customer can't see it."],
+    [85.48, 88.6, "The team can, with the source and the time it was read."],
+    [88.92, 90.75, "Taughtly runs on Atlassian Forge,"],
+    [91.09, 92.4, "with Rovo and a cloud browser."],
+    [92.88, 95.2, "Every skill is tested before it is published,"],
+    [95.21, 97.5, "and every result records where it came from."],
+    [97.67, 99.9, "Today, skills can only read websites."],
+    [99.98, 101.6, "They can never change anything."],
+    [101.92, 104.1, "That's on purpose, so it's safe to try."],
+    [104.32, 106.4, "Your team already knows how to do this task."],
+    [106.62, 108.4, "With Taughtly, they show it once,"],
+    [108.49, 109.9, "and then they just ask."],
+    [110.44, 110.85, "Taughtly.", "title"],
+    [111.0, 111.9, "Do a task once.", "title"],
+    [112.0, 113.2, "Then just ask for it.", "title"]
+  ],
+  "shots": [
+    {
+      "kind": "speaker",
+      "from": 0,
+      "to": 2.4
     },
     {
-      "title": "End card",
+      "kind": "screen",
+      "from": 2.4,
+      "to": 6.85,
+      "tab": "SECOPS-167 - Jira",
+      "url": "atlassian.net/jira/servicedesk",
+      "footage": "09-rovo",
+      "pieces": [
+        {
+          "from": 0.3
+        }
+      ],
+      "masks": [
+        {
+          "x": 96.53,
+          "y": 0.86,
+          "w": 3.06,
+          "h": 5.06
+        },
+        {
+          "x": 3.19,
+          "y": 37.41,
+          "w": 8.06,
+          "h": 4.69
+        },
+        {
+          "x": 77.78,
+          "y": 55.56,
+          "w": 9.03,
+          "h": 4.69,
+          "to": 9.9
+        },
+        {
+          "x": 77.78,
+          "y": 60.99,
+          "w": 9.03,
+          "h": 4.69,
+          "to": 9.9
+        }
+      ]
+    },
+    {
+      "kind": "screen",
+      "from": 6.85,
+      "to": 12.25,
+      "tab": "Orders - Northwind Supply",
+      "url": "supplier-demo.devfunsho.me/orders",
+      "footage": "03-record",
+      "pieces": [
+        {
+          "from": 2.6
+        }
+      ],
+      "clicks": [
+        {
+          "at": 3.75,
+          "x": 31.94,
+          "y": 26.54
+        },
+        {
+          "at": 5.76,
+          "x": 68.28,
+          "y": 26.54
+        }
+      ]
+    },
+    {
+      "kind": "speaker",
+      "from": 12.25,
+      "to": 20.45,
+      "lower": {
+        "from": 13.0,
+        "to": 18.6
+      }
+    },
+    {
+      "kind": "card",
+      "card": "title",
+      "from": 20.4,
+      "to": "23.3+"
+    },
+    {
+      "kind": "screen",
+      "from": 23.32,
+      "to": "39.3+",
+      "tab": "Orders - Northwind Supply",
+      "url": "supplier-demo.devfunsho.me/orders",
+      "footage": "03-record",
+      "panel": true,
+      "pieces": [
+        {
+          "from": 0.4,
+          "to": 3.6
+        },
+        {
+          "from": 3.6,
+          "to": 11.0
+        },
+        {
+          "from": 12.0,
+          "to": 12.9
+        },
+        {
+          "from": 14.2,
+          "to": 16.6
+        },
+        {
+          "from": 18.3
+        }
+      ],
+      "zooms": [
+        {
+          "from": 3.7,
+          "to": 6.4,
+          "x": 0,
+          "y": 26,
+          "scale": 1.35
+        }
+      ],
+      "clicks": [
+        {
+          "at": 2.01,
+          "x": 50,
+          "y": 94.81,
+          "panel": true
+        },
+        {
+          "at": 3.75,
+          "x": 31.94,
+          "y": 26.54
+        },
+        {
+          "at": 5.76,
+          "x": 68.28,
+          "y": 26.54
+        },
+        {
+          "at": 8.21,
+          "x": 50,
+          "y": 88.57,
+          "panel": true
+        },
+        {
+          "at": 9.43,
+          "x": 45.83,
+          "y": 37.28
+        },
+        {
+          "at": 12.32,
+          "x": 45.83,
+          "y": 43.27
+        },
+        {
+          "at": 14.54,
+          "x": 73.33,
+          "y": 95.32,
+          "panel": true
+        },
+        {
+          "at": 16.25,
+          "x": 50,
+          "y": 29.57,
+          "panel": true
+        },
+        {
+          "at": 19.28,
+          "x": 64.22,
+          "y": 95.32,
+          "panel": true
+        }
+      ]
+    },
+    {
+      "kind": "screen",
+      "from": 39.35,
+      "to": 62.55,
+      "tab": "Taughtly - Jira",
+      "url": "atlassian.net/jira/apps/taughtly",
+      "footage": "06-jira",
+      "pieces": [
+        {
+          "from": 9.9,
+          "to": 13.6
+        },
+        {
+          "from": 16.0,
+          "to": 19.4
+        },
+        {
+          "from": 34.2,
+          "to": 37.4
+        },
+        {
+          "from": 43.0,
+          "to": 46.1
+        },
+        {
+          "from": 54.0,
+          "to": 57.0
+        },
+        {
+          "from": 69.0,
+          "to": 72.35,
+          "note": "Waiting time cut"
+        },
+        {
+          "from": 76.6
+        }
+      ],
+      "masks": [
+        {
+          "x": 96.53,
+          "y": 0.86,
+          "w": 3.06,
+          "h": 5.06
+        }
+      ],
+      "zooms": [
+        {
+          "from": 16.4,
+          "to": 19.4,
+          "x": 25.3,
+          "y": 42.8,
+          "scale": 1.6
+        },
+        {
+          "from": 69.5,
+          "to": 72.35,
+          "x": 50,
+          "y": 85,
+          "scale": 1.5
+        },
+        {
+          "from": 78.1,
+          "to": 81.4,
+          "x": 48,
+          "y": 27,
+          "scale": 1.5
+        }
+      ],
+      "clicks": [
+        {
+          "at": 10.98,
+          "x": 72.31,
+          "y": 90.62
+        },
+        {
+          "at": 18.68,
+          "x": 25.28,
+          "y": 42.84
+        },
+        {
+          "at": 35.06,
+          "x": 27.27,
+          "y": 94.57
+        },
+        {
+          "at": 43.11,
+          "x": 27.5,
+          "y": 39.14
+        },
+        {
+          "at": 45.27,
+          "x": 27.5,
+          "y": 62.59
+        },
+        {
+          "at": 54.52,
+          "x": 26.07,
+          "y": 78.77
+        },
+        {
+          "at": 77.5,
+          "x": 27.5,
+          "y": 97.53
+        }
+      ]
+    },
+    {
+      "kind": "lines",
+      "from": 62.55,
+      "to": "62.55+",
+      "lines": ["Then just ask."]
+    },
+    {
+      "kind": "screen",
+      "from": 62.6,
+      "to": "88.7+",
+      "tab": "SECOPS-167 - Jira",
+      "url": "atlassian.net/jira/servicedesk",
+      "footage": "09-rovo",
+      "pieces": [
+        {
+          "from": 7.2,
+          "to": 9.9
+        },
+        {
+          "from": 24.0,
+          "to": 25.2
+        },
+        {
+          "from": 39.6,
+          "to": 41.0
+        },
+        {
+          "from": 47.4,
+          "to": 49.3
+        },
+        {
+          "from": 54.6,
+          "to": 57.2
+        },
+        {
+          "from": 72.3,
+          "to": 73.8
+        },
+        {
+          "from": 75.0,
+          "to": 76.0
+        },
+        {
+          "from": 89.6,
+          "to": 92.28,
+          "note": "Waiting time cut"
+        },
+        {
+          "from": 98.0,
+          "to": 101.0
+        },
+        {
+          "from": 107.6,
+          "to": 109.6
+        },
+        {
+          "from": 114.8,
+          "to": 116.4
+        },
+        {
+          "footage": "11-note",
+          "from": 6.4,
+          "note": "Waiting time cut"
+        }
+      ],
+      "masks": [
+        {
+          "x": 96.53,
+          "y": 0.86,
+          "w": 3.06,
+          "h": 5.06
+        },
+        {
+          "x": 3.19,
+          "y": 37.41,
+          "w": 8.06,
+          "h": 4.69
+        },
+        {
+          "x": 77.78,
+          "y": 55.56,
+          "w": 9.03,
+          "h": 4.69,
+          "to": 9.9
+        },
+        {
+          "x": 77.78,
+          "y": 60.99,
+          "w": 9.03,
+          "h": 4.69,
+          "to": 9.9
+        },
+        {
+          "x": 45.56,
+          "y": 69.63,
+          "w": 8.89,
+          "h": 4.94,
+          "from": 9.8
+        },
+        {
+          "x": 45.56,
+          "y": 78.4,
+          "w": 8.89,
+          "h": 4.94,
+          "from": 9.8
+        },
+        {
+          "x": 83.33,
+          "y": 42.47,
+          "w": 13.19,
+          "h": 6.42,
+          "from": 9.8,
+          "to": 24.65
+        },
+        {
+          "x": 74.44,
+          "y": 90.37,
+          "w": 6.67,
+          "h": 4.2,
+          "from": 9.8
+        },
+        {
+          "x": 83.33,
+          "y": 42.47,
+          "w": 13.19,
+          "h": 6.42,
+          "from": 40.0,
+          "to": 40.15
+        },
+        {
+          "footage": "11-note",
+          "x": 96.53,
+          "y": 0.86,
+          "w": 3.06,
+          "h": 5.06
+        },
+        {
+          "footage": "11-note",
+          "x": 1.94,
+          "y": 47.9,
+          "w": 3.06,
+          "h": 5.68
+        },
+        {
+          "footage": "11-note",
+          "x": 3.33,
+          "y": 61.36,
+          "w": 9.72,
+          "h": 6.17
+        },
+        {
+          "footage": "11-note",
+          "x": 77.92,
+          "y": 55.8,
+          "w": 8.61,
+          "h": 4.44
+        },
+        {
+          "footage": "11-note",
+          "x": 77.92,
+          "y": 61.23,
+          "w": 8.61,
+          "h": 4.44
+        }
+      ],
+      "zooms": [
+        {
+          "from": 39.7,
+          "to": 41.0,
+          "x": 81,
+          "y": 16,
+          "scale": 1.5
+        },
+        {
+          "from": 89.7,
+          "to": 92.28,
+          "x": 84,
+          "y": 27,
+          "scale": 1.7
+        },
+        {
+          "footage": "11-note",
+          "from": 6.6,
+          "to": 13.6,
+          "x": 30,
+          "y": 76,
+          "scale": 1.5
+        }
+      ],
+      "clicks": [
+        {
+          "at": 7.5,
+          "x": 85.4,
+          "y": 3.3
+        },
+        {
+          "at": 24.5,
+          "x": 76.53,
+          "y": 10.74
+        },
+        {
+          "at": 39.9,
+          "x": 79.38,
+          "y": 29.01
+        },
+        {
+          "at": 72.7,
+          "x": 86.88,
+          "y": 69.75
+        },
+        {
+          "at": 98.5,
+          "x": 76.18,
+          "y": 85.06
+        },
+        {
+          "at": 108.7,
+          "x": 86.88,
+          "y": 64.07
+        }
+      ]
+    },
+    {
+      "kind": "card",
+      "card": "how",
+      "from": 88.8,
+      "to": 104.28,
+      "speaker": true
+    },
+    {
+      "kind": "speaker",
+      "from": 104.3,
+      "to": 110.35
+    },
+    {
+      "kind": "card",
       "card": "end",
-      "seconds": 5
+      "from": 110.3,
+      "to": "113.5+"
     }
   ]
 }
