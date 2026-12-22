@@ -113,7 +113,7 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
     else step.text = String(node.value.literal);
   });
   // The recorder skipped a sign-in form, so nothing typed there was kept. The skill signs in with a
-  // stored login at that point instead (ADR 0017); the form asks which one.
+  // stored login at that point instead (ADR 0018); the form asks which one.
   const signIn = recording.events.findIndex(
     (event) => event.type === 'gap' && event.reason === 'sign-in',
   );

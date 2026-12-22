@@ -107,7 +107,7 @@ export class BrowserSession extends DurableObject<Env> {
       const blocked = await enforceReadOnly(context, skill, gate);
       const page = new PlaywrightSkillPage(await context.newPage(), blocked, gate);
       const key = this.env.LOGIN_KEY;
-      // Decrypted only here, inside the run, when the skill reaches its sign-in step (ADR 0017).
+      // Decrypted only here, inside the run, when the skill reaches its sign-in step (ADR 0018).
       const openLogin = key
         ? (loginRef: string, origin: string) =>
             new SqlLoginStore(new D1SqlDatabase(this.env.DB), key).open(

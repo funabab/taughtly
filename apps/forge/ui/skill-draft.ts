@@ -41,7 +41,7 @@ export interface StepDraft {
    * For `sign_in`: the sign-in page.
    */
   path: string;
-  /** For `sign_in`: the opaque reference of a login a site admin stored (ADR 0017). */
+  /** For `sign_in`: the opaque reference of a login a site admin stored (ADR 0018). */
   loginRef: string;
   /** Element for `fill` and `click`. */
   locator: LocatorDraft;

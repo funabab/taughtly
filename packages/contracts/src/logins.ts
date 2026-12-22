@@ -1,7 +1,7 @@
 import { loginRefSchema, originSchema } from '@taughtly/skill-schema';
 import { z } from 'zod';
 
-/** Stored logins for sites behind a sign-in (ADR 0017). Only a Jira site admin may store or delete one. */
+/** Stored logins for sites behind a sign-in (ADR 0018). Only a Jira site admin may store or delete one. */
 export const saveLoginRequestSchema = z.strictObject({
   origin: originSchema,
   username: z.string().min(1).max(500),

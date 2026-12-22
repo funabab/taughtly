@@ -53,7 +53,7 @@ export async function enforceReadOnly(
 }
 
 /**
- * Lets one sign-in form send its own POST, once, while a stored login is being used (ADR 0017). Closed
+ * Lets one sign-in form send its own POST, once, while a stored login is being used (ADR 0018). Closed
  * the rest of the time, so a signed-in skill stays read-only.
  */
 export class SignInGate {

@@ -4,7 +4,7 @@ import { NOW, type SqlDatabase } from './database.js';
 const MAX_TEXT = 500;
 
 /**
- * Logins for sites behind a sign-in (ADR 0017). The username and password are encrypted together
+ * Logins for sites behind a sign-in (ADR 0018). The username and password are encrypted together
  * with AES-GCM under a key only the runtime holds. The tenant, reference and origin are bound to the
  * ciphertext, so a row copied to another site or origin does not open.
  */

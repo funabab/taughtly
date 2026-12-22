@@ -103,7 +103,7 @@ export default {
   },
 };
 
-// --- Sign-in practice (ADR 0017) -------------------------------------------------------------------
+// --- Sign-in practice (ADR 0018) -------------------------------------------------------------------
 
 /** A short session: ten minutes, then the skill must sign in again. */
 const SESSION_SECONDS = 600;

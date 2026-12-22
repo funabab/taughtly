@@ -324,7 +324,7 @@ async function proof() {
 }
 
 /**
- * Skills on a site behind a sign-in (ADR 0017), against the practice site's made-up demo login. Every
+ * Skills on a site behind a sign-in (ADR 0018), against the practice site's made-up demo login. Every
  * answer, run record and error is searched for the password and username.
  */
 async function signin() {

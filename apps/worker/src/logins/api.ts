@@ -5,7 +5,7 @@ import { saveLoginRequestSchema } from '@taughtly/contracts';
 import { loginRefSchema } from '@taughtly/skill-schema';
 
 /**
- * Stored logins for sites behind a sign-in (ADR 0017). Only the Forge app calls this, and only after
+ * Stored logins for sites behind a sign-in (ADR 0018). Only the Forge app calls this, and only after
  * it checked on its server that the person is a Jira site admin. Answers never carry a username or
  * password, and nothing here logs a request body.
  */

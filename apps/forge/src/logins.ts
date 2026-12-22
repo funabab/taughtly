@@ -9,7 +9,7 @@ import { loginRefSchema, originSchema } from '@taughtly/skill-schema';
 import { RegistryFailure } from './registry/service.js';
 
 /**
- * Stored logins for sites behind a sign-in (ADR 0017). Anyone may see which websites have one;
+ * Stored logins for sites behind a sign-in (ADR 0018). Anyone may see which websites have one;
  * only a Jira site admin, checked here on the server, may store or delete one. The username and
  * password pass straight to the runtime, which encrypts them, and never come back.
  */

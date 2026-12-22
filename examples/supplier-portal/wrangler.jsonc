@@ -7,7 +7,7 @@
   "workers_dev": true,
   "routes": [{ "pattern": "supplier-demo.devfunsho.me", "custom_domain": true }],
   "preview_urls": false,
-  // Practice sign-in (ADR 0017). Made-up, non-secret demo values: this login opens nothing but this
+  // Practice sign-in (ADR 0018). Made-up, non-secret demo values: this login opens nothing but this
   // fictional site's invented invoices, and is not used anywhere else.
   "vars": {
     "DEMO_USERNAME": "buyer@northwind.example",

@@ -107,7 +107,7 @@ const nodeSchema = z.discriminatedUnion('op', [
     declared_effect: z.enum(['lookup', 'navigation']),
   }),
   /**
-   * Signs in with a login a site admin stored for one allowed origin (ADR 0017). The contract names the
+   * Signs in with a login a site admin stored for one allowed origin (ADR 0018). The contract names the
    * login only by its opaque reference; the username and password never appear in a skill. `path` is
    * the sign-in page on that origin. The runtime finds the form, fills it, and stops for a person on
    * two-factor codes, "remember me" or single sign-on.

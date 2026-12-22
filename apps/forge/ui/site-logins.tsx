@@ -7,7 +7,7 @@ import { Button, ConfirmDialog, Field, IconButton, Message } from './components.
 import { toOrigin } from './skill-draft.js';
 
 /**
- * Logins for websites behind a sign-in (ADR 0017). Everyone sees which websites have one; only a Jira
+ * Logins for websites behind a sign-in (ADR 0018). Everyone sees which websites have one; only a Jira
  * site admin can store or delete one. The username and password are sent once and never shown again.
  */
 export function SiteLogins({ onBack }: { onBack: () => void }) {

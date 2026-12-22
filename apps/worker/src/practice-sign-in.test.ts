@@ -29,7 +29,7 @@ const post = (path: string, form: Record<string, string>) =>
   );
 
 it('keeps the /orders lookup that judges use byte for byte as it was', async () => {
-  // Hashes of body and headers, taken before the sign-in pages were added (ADR 0017).
+  // Hashes of body and headers, taken before the sign-in pages were added (ADR 0018).
   const before: Record<string, string> = {
     '/orders': '53c85dbbd89dc53f965ceb01581f21ea82a640e851b05bc1ae4688353e8abbdc',
     '/orders?number=PO-1001': 'b862e5e5359ec9ea640876932803b7f16f14327aae6463d3a8334723e56727d2',
