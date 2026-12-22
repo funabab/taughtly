@@ -182,7 +182,8 @@ export function SkillTable({
                   )}
                   {skill.status === 'published' ? 'Run' : 'Test'}
                 </Button>
-                {skill.status === 'published' && (
+                {/* A skill that changes data never runs on a schedule (ADR 0016). */}
+                {skill.status === 'published' && skill.contract.effect === 'read_only' && (
                   <Button aria-label={`Schedule ${name}`} onClick={() => onSchedule(skill)}>
                     <Icon icon={Calendar03Icon} size={16} />
                     Schedule

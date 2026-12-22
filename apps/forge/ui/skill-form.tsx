@@ -384,7 +384,8 @@ export function SkillForm({
           : editing
             ? 'This changes your draft. It needs a new test before you can publish it.'
             : 'This saves a draft that only you can see. Next, you test it, and then you can publish it.'}{' '}
-        Skills can only read public websites that need no sign-in.
+        Skills work on public websites that need no sign-in. A skill that sends a change needs a
+        person’s approval each time it runs.
       </p>
       {!recorded && !editing && (
         <>
@@ -419,7 +420,8 @@ export function SkillForm({
           </div>
           <p className="mt-1 text-subtlest text-xs">
             Uses Northwind Supply, a made-up supplier website. The first looks up one order, the
-            second lists the orders with one delivery status. Replaces what you have entered.
+            second lists the orders with one delivery status, and the third asks for a delivery
+            update, which needs your approval. Replaces what you have entered.
           </p>
         </>
       )}
@@ -475,7 +477,7 @@ export function SkillForm({
         <Field
           label="Website"
           required
-          hint="A public https website that works without signing in. The skill can’t leave this site or change anything on it."
+          hint="A public https website that works without signing in. The skill can’t leave this site, and changes nothing on it unless a step sends a change."
           error={errors.site}
         >
           {(control) => (

@@ -324,8 +324,8 @@ describe('skills that change data (ADR 0016)', () => {
     expect(started).toHaveLength(0);
     expect(asked).toMatchObject({ approvalRequired: true });
     expect('change' in asked && asked.change).toBe(
-      'Site: https://supplier.example. Page: https://supplier.example/updates. ' +
-        'Fills in: Order number: “PO-3003”; Message: “Any news?”. ' +
+      'Site: https://supplier.example | Page: https://supplier.example/updates | ' +
+        'Fills in: Order number: “PO-3003”; Message: “Any news?” | ' +
         'Presses: “Send request”, which sends POST /updates',
     );
     const changeId = 'changeId' in asked ? asked.changeId : '';

@@ -102,7 +102,8 @@ export function describeChange(plan: ChangePlan): string {
     `Page: ${plan.page}`,
     `Fills in: ${fields.join('; ') || 'nothing'}`,
     `Presses: “${line(plan.button)}”, which sends ${plan.request.method} ${path}`,
-  ].join('. ');
+    // A separator, not a full stop, so an address never ends in a dot that Rovo makes part of a link.
+  ].join(' | ');
 }
 
 const runNotFound = () =>
