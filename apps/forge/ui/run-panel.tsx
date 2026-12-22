@@ -13,7 +13,7 @@ const MAX_READ_FAILURES = 3;
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function SchemaFields({
+export function SchemaFields({
   schema,
   texts,
   errors,

@@ -64,7 +64,7 @@ const runNotFound = () =>
     message: 'No run with that ID is available to you.',
   });
 
-function checkFields(schema: ObjectSchema, values: Record<string, unknown>, what: string) {
+export function checkFields(schema: ObjectSchema, values: Record<string, unknown>, what: string) {
   const checked = validateFields(schema, values);
   if (checked.ok) return checked.values;
   const onlyMissing = checked.problems.every((problem) => problem.endsWith(': required'));
@@ -147,18 +147,22 @@ export function createRuns({
     inputs: FieldValues,
     purpose: SkillRun['purpose'],
     expected?: FieldValues,
+    idempotencyKey: string = randomUUID(),
   ): Promise<SkillRunReport> {
     const response = await runner.start({
       skill: contract,
       contract_hash: contractHash,
       inputs,
-      idempotency_key: randomUUID(),
+      idempotency_key: idempotencyKey,
       actor_account_id: actor.accountId,
     });
     if (!response.ok) {
       const error = toRunError(response.error);
       throw new RegistryFailure({ ...error, details: { runStarted: false } });
     }
+    // A repeated key returns the first run, which may already be on a work item: keep its record.
+    const earlier = response.duplicate ? await store.getRun(response.run.run_id) : undefined;
+    if (earlier?.actorAccountId === actor.accountId) return report(earlier, response.run);
     const run: SkillRun = {
       runId: response.run.run_id,
       skillId: contract.skill_id,
@@ -249,7 +253,7 @@ export function createRuns({
   }
 
   const requirePublished = (skill: RegisteredSkill) => {
-    if (skill.status === 'published') return;
+    if (skill.status === 'published' && skill.contract.effect === 'read_only') return;
     throw new RegistryFailure({
       code: 'TEST_REQUIRED',
       message: `“${skill.contract.title}” is a draft, so nothing was run.`,
@@ -320,6 +324,22 @@ export function createRuns({
     check: (actor: RegistryActor, input: unknown) =>
       check(actor, runIdInputSchema.parse(input).runId),
 
+    /**
+     * Starts a published skill for a scheduled check. The same key gives the same run, so a
+     * repeated trigger cannot start a second one (ADR 0013).
+     */
+    async startScheduled(
+      actor: RegistryActor,
+      skillId: string,
+      inputs: FieldValues,
+      idempotencyKey: string,
+    ): Promise<SkillRunReport> {
+      const skill = await registry.getVisible(actor, skillId);
+      requirePublished(skill);
+      const values = checkFields(skill.contract.input_schema, inputs, 'inputs');
+      return start(actor, skill, values, 'use', undefined, idempotencyKey);
+    },
+
     /** Runs a published skill for an agent and waits as long as one call allows. */
     async runForAgent(actor: RegistryActor, skillId: unknown, inputsJson: unknown) {
       const skill = await registry.getVisible(actor, skillId);
@@ -335,7 +355,11 @@ export function createRuns({
     },
 
     /** Adds one verified result to one work item, once. */
-    async addResult(actor: RegistryActor, input: unknown): Promise<AddedResult> {
+    async addResult(
+      actor: RegistryActor,
+      input: unknown,
+      { scheduled = false }: { scheduled?: boolean } = {},
+    ): Promise<AddedResult> {
       const parsed = addResultInputSchema.safeParse(input);
       const issueKey = parsed.success ? parsed.data.issueKey.trim().toUpperCase() : '';
       if (!parsed.success || !/^[A-Z][A-Z0-9_]*-[0-9]+$/.test(issueKey)) {
@@ -379,7 +403,14 @@ export function createRuns({
 
       let answer: Awaited<ReturnType<WorkItemPort['addComment']>>;
       try {
-        const comment = { skillName: run.skillName, runId, result, titles, proof };
+        const comment = {
+          skillName: run.skillName,
+          runId,
+          result,
+          titles,
+          proof,
+          ...(scheduled ? { scheduled } : {}),
+        };
         answer = await workItems.addComment(issueKey, comment);
       } catch (error) {
         // Forge stopped the call to ask for consent, so nothing reached Jira.

@@ -1,5 +1,5 @@
 import api, { route } from '@forge/api';
-import type { ResultComment, WorkItemPort } from '@taughtly/contracts';
+import type { ResultComment, WorkItemAccessPort, WorkItemPort } from '@taughtly/contracts';
 import { readableTime } from './readable-time.js';
 
 const text = (value: string, marks?: object[]) => ({
@@ -35,7 +35,14 @@ export function toCommentBody(comment: ResultComment) {
     type: 'doc',
     version: 1,
     content: [
-      paragraph(text(skillName, [{ type: 'strong' }]), text(' (Taughtly, verified result)')),
+      paragraph(
+        text(skillName, [{ type: 'strong' }]),
+        text(
+          comment.scheduled
+            ? ' (Taughtly scheduled check, verified result)'
+            : ' (Taughtly, verified result)',
+        ),
+      ),
       outcome === 'not_found' || values.length === 0
         ? paragraph(text('The website reported that nothing matches.'))
         : { type: 'bulletList', content: values },
@@ -80,7 +87,10 @@ export function toRequestCommentBody(comment: ResultComment) {
   // Outside the block, so Jira makes it a link. Our own URL has no markup characters.
   const link = proofLink(comment);
   const proof = link ? `\n${proofLabel}${link}` : '';
-  return `Verified result from Taughtly\n{noformat}\n${contained}\n{noformat}${proof}`;
+  const heading = comment.scheduled
+    ? 'Verified result from a Taughtly scheduled check'
+    : 'Verified result from Taughtly';
+  return `${heading}\n{noformat}\n${contained}\n{noformat}${proof}`;
 }
 
 /** Only an https URL made of URL-safe characters, so Jira markup cannot hide in it. */
@@ -132,32 +142,64 @@ async function hasNoServiceDesk() {
   return licensed === false;
 }
 
-export const jiraWorkItems: WorkItemPort = {
-  async addComment(issueKey, comment) {
-    const asUser = api.asUser();
-    // Only this API is documented to add internal comments, and only on customer requests.
-    const request = await asUser.requestJira(
-      route`/rest/servicedeskapi/request/${issueKey}/comment`,
-      post({ body: toRequestCommentBody(comment), public: false }),
-    );
-    // 404 is Jira's documented answer for "not a customer request". A site without Jira Service
-    // Management may refuse instead. Nothing was added in either case. Any other answer is final: a
-    // second comment could be a duplicate, or one that customers can see.
-    const notARequest =
-      request.status === 404 ||
-      ([400, 401, 403].includes(request.status) && (await hasNoServiceDesk()));
-    if (!notARequest) {
-      return readAnswer(request, 'service_desk', (created) => created.public === false);
-    }
-    const response = await asUser.requestJira(
-      route`/rest/api/3/issue/${issueKey}/comment`,
-      post({
-        body: toCommentBody(comment),
-        // Not documented and not always honoured, but it can only help on a work item in a service
-        // project that is not a customer request.
-        properties: [{ key: 'sd.public.comment', value: { internal: true } }],
-      }),
-    );
-    return readAnswer(response, 'platform', (created) => created.jsdPublic === false);
-  },
-};
+/**
+ * Jira as one person: the one in session, or with an account ID, a person who is not, through Forge
+ * offline impersonation. Jira applies that person's own permissions either way (ADR 0013).
+ */
+export function jiraWorkItemsAs(accountId?: string): WorkItemPort & WorkItemAccessPort {
+  const asUser = () => api.asUser(accountId);
+  return {
+    addComment: (issueKey, comment) => addComment(asUser(), issueKey, comment),
+
+    async canEdit(issueKey) {
+      const response = await asUser().requestJira(
+        route`/rest/api/3/mypermissions?issueKey=${issueKey}&permissions=EDIT_ISSUES,ADD_COMMENTS`,
+      );
+      // Jira answers 400 or 404 for a work item that does not exist or that this person cannot see.
+      if (response.status >= 500 || response.status === 408) {
+        throw new Error(`Jira answered ${response.status}`);
+      }
+      if (!response.ok) return false;
+      const { permissions } = (await response.json()) as {
+        permissions?: Record<string, { havePermission?: boolean }>;
+      };
+      return (
+        permissions?.EDIT_ISSUES?.havePermission === true &&
+        permissions?.ADD_COMMENTS?.havePermission === true
+      );
+    },
+  };
+}
+
+export const jiraWorkItems: WorkItemPort = jiraWorkItemsAs();
+
+async function addComment(
+  asUser: ReturnType<typeof api.asUser>,
+  issueKey: string,
+  comment: ResultComment,
+): ReturnType<WorkItemPort['addComment']> {
+  // Only this API is documented to add internal comments, and only on customer requests.
+  const request = await asUser.requestJira(
+    route`/rest/servicedeskapi/request/${issueKey}/comment`,
+    post({ body: toRequestCommentBody(comment), public: false }),
+  );
+  // 404 is Jira's documented answer for "not a customer request". A site without Jira Service
+  // Management may refuse instead. Nothing was added in either case. Any other answer is final: a
+  // second comment could be a duplicate, or one that customers can see.
+  const notARequest =
+    request.status === 404 ||
+    ([400, 401, 403].includes(request.status) && (await hasNoServiceDesk()));
+  if (!notARequest) {
+    return readAnswer(request, 'service_desk', (created) => created.public === false);
+  }
+  const response = await asUser.requestJira(
+    route`/rest/api/3/issue/${issueKey}/comment`,
+    post({
+      body: toCommentBody(comment),
+      // Not documented and not always honoured, but it can only help on a work item in a service
+      // project that is not a customer request.
+      properties: [{ key: 'sd.public.comment', value: { internal: true } }],
+    }),
+  );
+  return readAnswer(response, 'platform', (created) => created.jsdPublic === false);
+}
