@@ -1,11 +1,11 @@
 /**
  * End-to-end check of the run API against a running Worker.
  *
- *   node scripts/verify-runs.ts --url <worker> --portal <https origin> --suite denied|core|pages|controls|writes|allowance|production|proof|lists|signin
+ *   node scripts/verify-runs.ts --url <worker> --portal <https origin> --suite denied|core|pages|controls|writes|allowance|production|proof|lists|changes|refusals|expired|signin
  *
  * Browsers opened: denied 0, core 2, pages 5, controls 4, writes 3, allowance 0, production 0, proof 2,
- * signin 7 (also --leaks <file> to search, such as a dump of the runs database and the Worker log),
- * lists 3.
+ * signin 7 (also --leaks <file>), lists 3, changes 2 (a dry run on --other, which must not be a practice site, and one approved
+ * submit), refusals 0. `expired --approval <id>` uses an approval made by an earlier `refusals` run.
  * `proof` saves the pictures it gets to --out, when given. The Worker decides which kind:
  * local Chrome under `wrangler dev`, real Browser Run when deployed.
  */
@@ -22,6 +22,8 @@ const { values: args } = parseArgs({
     suite: { type: 'string', default: 'core' },
     out: { type: 'string' },
     leaks: { type: 'string' },
+    other: { type: 'string' },
+    approval: { type: 'string' },
   },
 });
 if (!args.portal) throw new Error('--portal is required');
@@ -324,7 +326,7 @@ async function proof() {
 }
 
 /**
- * Skills on a site behind a sign-in (ADR 0018), against the practice site's made-up demo login. Every
+ * Skills on a site behind a sign-in (ADR 0017), against the practice site's made-up demo login. Every
  * answer, run record and error is searched for the password and username.
  */
 async function signin() {
@@ -503,6 +505,161 @@ async function signin() {
   }
 }
 
+// Skills that change data (ADR 0016). The person who approves is named in the development token.
+const changeTemplate = JSON.parse(
+  await readFile(
+    join(import.meta.dirname, '../../../examples/skills/delivery-update-request.json'),
+    'utf8',
+  ),
+) as Json;
+const changeSkill: Json = { ...changeTemplate, allowed_origins: [args.portal] };
+const approver = 'development-user';
+const changeValues = { order_id: 'PO-3003', message: 'Please confirm the new delivery date.' };
+const asPerson = async () => developmentToken(tenant, { principal: approver });
+
+async function approve(inputs: Json = changeValues, version: Json = changeSkill) {
+  const response = await fetch(`${args.url}/v1/approvals`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${await asPerson()}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ skill: version, contract_hash: await contractHash(version), inputs }),
+  });
+  return { status: response.status, body: (await response.json()) as Json };
+}
+
+async function startChange(change: Json = {}, version: Json = changeSkill) {
+  return call('/v1/runs', {
+    body: {
+      skill: version,
+      contract_hash: await contractHash(version),
+      inputs: changeValues,
+      idempotency_key: crypto.randomUUID(),
+      actor_account_id: approver,
+      ...change,
+    },
+  });
+}
+
+/** Refusals only: no browser is opened. Prints an approval ID for the expiry check later. */
+async function refusals() {
+  const none = await startChange();
+  check(
+    'no approval is refused',
+    none.body.error?.code === 'APPROVAL_REQUIRED',
+    none.body.error?.code,
+  );
+  const noPerson = await fetch(`${args.url}/v1/approvals`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${await developmentToken(tenant)}`,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      skill: changeSkill,
+      contract_hash: await contractHash(changeSkill),
+      inputs: changeValues,
+    }),
+  });
+  check('a call that names no person cannot approve', noPerson.status === 403, noPerson.status);
+  for (const trigger of ['schedule', 'automation']) {
+    const fresh = await approve();
+    const run = await startChange({ approval_id: fresh.body.approval?.approval_id, trigger });
+    check(
+      `a ${trigger} is refused even with an approval`,
+      run.body.error?.code === 'ACCESS_DENIED',
+      run.body.error?.code,
+    );
+  }
+  const other = await approve();
+  const changed = await startChange({
+    approval_id: other.body.approval?.approval_id,
+    inputs: { ...changeValues, message: 'Cancel the order.' },
+  });
+  check(
+    'an approval used with other values is refused',
+    changed.body.error?.code === 'APPROVAL_INVALID',
+    changed.body.error?.code,
+  );
+  const someoneElse = await startChange({
+    approval_id: other.body.approval?.approval_id,
+    actor_account_id: 'someone-else',
+  });
+  check(
+    'an approval used by another person is refused',
+    someoneElse.body.error?.code === 'APPROVAL_INVALID',
+    someoneElse.body.error?.code,
+  );
+  const later = await approve();
+  console.log(
+    `For the expiry check after ${later.body.approval?.expires_at}: --approval ${later.body.approval?.approval_id}`,
+  );
+}
+
+async function expired() {
+  if (!args.approval) throw new Error('--approval is required');
+  const run = await startChange({ approval_id: args.approval });
+  check(
+    'an approval older than 15 minutes is refused',
+    run.body.error?.code === 'APPROVAL_EXPIRED',
+    run.body.error?.code,
+  );
+}
+
+async function changes() {
+  if (!args.other)
+    throw new Error(
+      '--other is required: the same site under an address that is not a practice site',
+    );
+  const elsewhere = { ...changeSkill, allowed_origins: [args.other] };
+  const test = await startChange({ purpose: 'test' }, elsewhere);
+  check(
+    'a test away from the practice site starts without an approval',
+    test.status === 202,
+    test.body.error ?? test.status,
+  );
+  if (test.body.run) {
+    const run = await finish(test.body.run.run_id);
+    check(
+      'it is a dry run that stopped before the submit',
+      run.result?.outcome === 'dry_run' && run.result?.change?.submitted === false,
+      run.result ?? run.error,
+    );
+  }
+  const given = await approve();
+  check('a named person can approve', given.status === 201, given.body.error ?? given.status);
+  const approvalId = given.body.approval?.approval_id;
+  const started = await startChange({ approval_id: approvalId });
+  check('the approved change starts', started.status === 202, started.body.error ?? started.status);
+  const again = await startChange({ approval_id: approvalId });
+  check(
+    'the same approval cannot start a second run',
+    again.body.error?.code === 'APPROVAL_INVALID',
+    again.body.error?.code,
+  );
+  if (!started.body.run) return;
+  const run = await finish(started.body.run.run_id);
+  check(
+    'the form was sent once and the confirmation read',
+    run.status === 'succeeded' &&
+      run.result?.change?.submitted === true &&
+      /^UPD-/.test(run.result?.output?.reference ?? ''),
+    run.result ?? run.error,
+  );
+  check('there is a picture before and after', Boolean(run.proof_before?.url && run.proof?.url), [
+    run.proof_before?.url,
+    run.proof?.url,
+  ]);
+  if (args.out && run.proof_before && run.proof) {
+    const { writeFile } = await import('node:fs/promises');
+    for (const [name, link] of [
+      ['before', run.proof_before],
+      ['after', run.proof],
+    ] as const) {
+      const bytes = new Uint8Array(await (await fetch(link.url)).arrayBuffer());
+      await writeFile(join(args.out, `change-${name}.jpg`), bytes);
+    }
+  }
+}
+
 /** List results read from the order list page (ADR 0015). */
 async function lists() {
   const listSkill: Json = {
@@ -586,6 +743,9 @@ async function lists() {
 
 const suites: Record<string, () => Promise<void>> = {
   signin,
+  changes,
+  refusals,
+  expired,
   lists,
   proof,
   production,

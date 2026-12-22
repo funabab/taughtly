@@ -44,6 +44,10 @@ function page(outcome: SignInOutcome | Error, seen: StoredLogin[] = []): SkillPa
     text: async () => 'INV-9001',
     hasPasswordField: async () => false,
     readList: async () => null,
+    value: async () => '',
+    formTarget: async () => null,
+    allowSubmit: () => {},
+    waitForSubmit: async () => ({ sent: false, status: null }),
     signIn: async (login) => {
       seen.push(login);
       if (outcome instanceof Error) throw outcome;
@@ -71,7 +75,10 @@ async function failure(run: Promise<unknown>): Promise<SkillRunError> {
 
 test('signs in with the stored login for the step origin, then reads the page', async () => {
   const seen: StoredLogin[] = [];
-  const result = await runSkill(skill, {}, page({ kind: 'signed_in' }, seen), () => 0, openLogin);
+  const result = await runSkill(skill, {}, page({ kind: 'signed_in' }, seen), {
+    now: () => 0,
+    openLogin: openLogin,
+  });
   expect(result.output).toEqual({ invoice: 'INV-9001' });
   expect(opened.at(-1)).toEqual([LOGIN_REF, 'https://portal.test']);
   expect(seen).toEqual([{ username: USERNAME, password: PASSWORD }]);
@@ -82,7 +89,9 @@ test('signs in with the stored login for the step origin, then reads the page', 
 
 test('a deleted login fails clearly before the browser goes anywhere', async () => {
   const gone = async () => null;
-  const error = await failure(runSkill(skill, {}, page({ kind: 'signed_in' }), () => 0, gone));
+  const error = await failure(
+    runSkill(skill, {}, page({ kind: 'signed_in' }), { now: () => 0, openLogin: gone }),
+  );
   expect(error.code).toBe('LOGIN_MISSING');
   expect(error.message).toContain('no longer exists');
   // Without a way to open logins at all, the same clear failure.
@@ -96,7 +105,10 @@ test.each([
   ['single_sign_on', 'single sign-on'],
 ] as const)('a site that asks for %s needs a person', async (reason, words) => {
   const error = await failure(
-    runSkill(skill, {}, page({ kind: 'needs_person', reason }), () => 0, openLogin),
+    runSkill(skill, {}, page({ kind: 'needs_person', reason }), {
+      now: () => 0,
+      openLogin: openLogin,
+    }),
   );
   expect(error.code).toBe('NEEDS_PERSON');
   expect(error.message).toMatch(/^Needs a person: /);
@@ -107,7 +119,7 @@ test('refused, missing form and browser errors never repeat the login', async ()
   const leaky = new Error(`fill("${PASSWORD}") failed for ${USERNAME}`);
   const errors = await Promise.all(
     [{ kind: 'refused' } as const, { kind: 'no_form' } as const, leaky].map((outcome) =>
-      failure(runSkill(skill, {}, page(outcome), () => 0, openLogin)),
+      failure(runSkill(skill, {}, page(outcome), { now: () => 0, openLogin: openLogin })),
     ),
   );
   expect(errors.map((e) => e.code)).toEqual(['SIGN_IN_REFUSED', 'AUTH_REQUIRED', 'AUTH_REQUIRED']);

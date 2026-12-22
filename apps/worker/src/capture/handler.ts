@@ -19,7 +19,7 @@ const EXTENSION_ORIGIN = /^chrome-extension:\/\/[a-p]{32}$/;
  * `requestRemote` is sent by the Jira page around the app, or by Forge's own CDN frame. The token,
  * not the origin, is what proves the caller.
  */
-const FORGE_UI_ORIGIN =
+export const FORGE_UI_ORIGIN =
   /^https:\/\/([a-z0-9-]+\.atlassian\.net|[a-z0-9.-]+\.cdn\.prod\.atlassian-dev\.net)$/;
 
 const forge = implement(forgeCaptureContract).$context<{

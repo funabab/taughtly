@@ -15,6 +15,7 @@ import { RecordingChecks } from './recording-checks.js';
 import {
   type ColumnDraft,
   canUseSection,
+  changeSampleDraft,
   type DraftErrors,
   emptyLocator,
   type FieldType,
@@ -75,6 +76,7 @@ const actionLabels: Record<StepDraft['action'], string> = {
 const effectLabels: Record<StepDraft['effect'], string> = {
   lookup: 'Searches or shows data',
   navigation: 'Opens another page',
+  submit: 'Sends a change (needs approval)',
 };
 
 const MAX_FIELDS = 20;
@@ -398,7 +400,8 @@ export function SkillForm({
           : editing
             ? 'This changes your draft. It needs a new test before you can publish it.'
             : 'This saves a draft that only you can see. Next, you test it, and then you can publish it.'}{' '}
-        Skills can only read public websites that need no sign-in.
+        A skill only reads its website, unless a step sends a change. Then a person approves the
+        exact change each time it runs.
       </p>
       {!recorded && !editing && (
         <>
@@ -421,10 +424,20 @@ export function SkillForm({
             >
               Fill in a sample list skill
             </Button>
+            <Button
+              onClick={() => {
+                setDraft(changeSampleDraft());
+                setErrors({});
+                nextKey.current = SAMPLE_KEYS;
+              }}
+            >
+              Fill in a sample that sends a change
+            </Button>
           </div>
           <p className="mt-1 text-subtlest text-xs">
             Uses Northwind Supply, a made-up supplier website. The first looks up one order, the
-            second lists the orders with one delivery status. Replaces what you have entered.
+            second lists the orders with one delivery status, and the third asks for a delivery
+            update, which needs your approval. Replaces what you have entered.
           </p>
         </>
       )}
@@ -480,7 +493,7 @@ export function SkillForm({
         <Field
           label="Website"
           required
-          hint="A public https website. If it needs a sign-in, add a “Sign in with stored login” step. The skill can’t leave this site or change anything on it."
+          hint="A public https website. If it needs a sign-in, add a “Sign in with stored login” step. The skill can’t leave this site, and changes nothing on it unless a step sends a change."
           error={errors.site}
         >
           {(control) => (
@@ -1027,7 +1040,7 @@ function StepFields({
   inputOptions: ReactNode;
   onChange: (part: Partial<StepDraft>) => void;
 }) {
-  const { key, action, path, locator, inputKey, fixed, text, effect, loginRef } = step;
+  const { key, action, path, locator, inputKey, fixed, text, effect, request, loginRef } = step;
   if (action === 'sign_in') {
     const known = logins.some((login) => login.login_ref === loginRef);
     return (
@@ -1110,7 +1123,7 @@ function StepFields({
         onChange={(value) => onChange({ locator: value })}
       />
       {action === 'click' ? (
-        <div className="sm:max-w-60">
+        <div className="grid gap-4 sm:grid-cols-[15rem_1fr]">
           <Field label="What the click does">
             {(control) => (
               <select
@@ -1124,6 +1137,24 @@ function StepFields({
               </select>
             )}
           </Field>
+          {effect === 'submit' && (
+            <Field
+              label="Path it sends to with POST"
+              required
+              hint="Only this request may be sent, once, after a person approves the exact change. No payments, deletes, sign-ins or uploads."
+              error={errors[`step-${key}-request`]}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  value={request}
+                  maxLength={300}
+                  placeholder="/updates"
+                  onChange={(event) => onChange({ request: event.target.value })}
+                />
+              )}
+            </Field>
+          )}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
