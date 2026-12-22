@@ -51,7 +51,7 @@ All five are in the production app. The clips below were filmed on the developme
 
 ## Limits today
 
-- Skills **read** by default. A skill that sends a change runs only on the practice site, and a person approves the exact change on every run ([ADR 0016](docs/adr/0016-approved-actions.md)). Skills can't pay, delete or upload. Signing in to a site works only with a login a Jira site admin stored, and two-factor codes and single sign-on stop the run ([ADR 0018](docs/adr/0018-signed-in-sites.md), development install).
+- Skills **read** by default. A skill that sends a change runs only on the practice site, and a person approves the exact change on every run ([ADR 0016](docs/adr/0016-approved-actions.md)). Skills can't pay, delete or upload. Skills can sign in with a login a site admin stored. Two-factor codes, "remember me" and single sign-on stop the run for a person ([ADR 0018](docs/adr/0018-signed-in-sites.md)).
 - Only the practice site has been tested from start to finish.
 - Rovo needs a Jira site with Rovo turned on. Without it you can still record, test and publish.
 - The recorder isn't in the Chrome Web Store yet. You load it from the website's zip.
