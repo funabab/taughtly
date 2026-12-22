@@ -64,11 +64,13 @@ The first two sentences are our main line. The website, the video and the thumbn
 
 > Apps for Business Teams
 
-**Bonus prize**
+**Bonus prizes**
 
 > Best Rovo agent
 
-Enter only this one. The app also declares a `rovo:mcp` module, but nobody has called it from another agent, so don't enter the MCP prize. There is no Teamwork Graph integration and no Marketplace listing.
+> The MCP bonus prize (copy its exact name from the form)
+
+Enter both. The MCP entry rests on a test on the demo site's development install ([#12](https://github.com/funabab/taughtly/issues/12)), not production: Claude Code connected through Atlassian's MCP endpoint and called Taughtly's tools there. A site admin has to turn on the app's MCP tools under Connected apps first. There is no Teamwork Graph integration and no Marketplace listing. One submission can win at most one bonus prize (see the table at the end).
 
 **Built with** (one tag each)
 
@@ -180,6 +182,12 @@ Editing published skills with a new test, websites that need a sign-in, and a Ch
 >
 > To try it: open Rovo chat, choose **Taughtly** at the top, and send "What skills can I use?"
 
+## Bonus: MCP
+
+> Taughtly's tools also work outside Rovo, through Atlassian's own MCP server. The app declares a `rovo:mcp` module, so once a site admin turns on the app's MCP tools under Connected apps, an MCP client can use them once the person signs in. We have tested one client, Claude Code.
+>
+> We showed this on the demo site's development install. Claude Code connected through Atlassian's MCP endpoint after the Atlassian consent screen, called `discover-skills`, `check-identity` and `run-skill`, and got a verified "Delayed" for order PO-3003 from a live run of the published supplier-order skill. The evidence is on issue [#12](https://github.com/funabab/taughtly/issues/12).
+
 ## Testing instructions
 
 > Paste the text of the [judge guide](judge-guide.md) here, or link to it if the form only takes a link.
@@ -201,7 +209,7 @@ Upload them in this order. Texts and sizes are in the [picture list](pictures/RE
 | Ties are decided by those criteria, in that order | Same | Not on the page itself |
 | Installation link with setup instructions; category; a write-up per bonus prize; everything in English | Same | Not on the page itself |
 | Video public on YouTube, under 5 minutes, no copyrighted music or third-party trademarks without permission | Same | Not on the page itself |
-| Judges needn't watch past 3 minutes | Two sources say 3, one says 5 | Conflict. The video is 2:55, so both are fine |
+| Judges needn't watch past 3 minutes | Two sources say 3, one says 5 | Conflict. The video is 2:06, so both are fine |
 | One submission can win one category prize and one bonus prize | Two sources | Not on the page itself |
 | Thumbnail: JPG, PNG or GIF, up to 5 MB, 3:2 | [Devpost help](https://help.devpost.com/article/126-taking-screenshots-or-image-gallery) | Yes, for Devpost in general |
 
