@@ -66,4 +66,4 @@ The check found one display bug, now fixed: the edit form showed "Deleted login"
 - The sign-in POST goes to the website the admin chose. If that website sends the password elsewhere, that is outside what Taughtly can see.
 - Uninstall does not yet delete a site's logins: there is no uninstall hook in the Worker yet (SF-57). `SqlLoginStore.removeAll` is ready for it.
 - Sites whose sign-in uses several pages, CAPTCHAs or JavaScript-only buttons without a form are not supported; they fail with `AUTH_REQUIRED` or `SIGN_IN_REFUSED`.
-- If approved actions are not merged, signed-in skills are read-only. When they are, the sign-in gate lives inside their request gate; the deploy branch shows the merge.
+- Approved actions (ADR 0016) are merged. The sign-in gate lives inside their request gate, and a skill that sends a change can't sign in: `writeProblems` refuses any `sign_in` step. Signed-in skills only ever read.
