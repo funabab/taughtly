@@ -320,6 +320,8 @@ app:
             type: string
           revision:
             type: integer
+          record:
+            type: any
         indexes:
           - name: by-actor
             partition:
