@@ -1,4 +1,5 @@
 import type { ExpectedList, FieldValues, ListField, ObjectSchema } from '@taughtly/skill-schema';
+import { listColumns } from '@taughtly/skill-schema';
 
 /** What is in the form controls, keyed by field name. */
 export type FieldTexts = Record<string, string>;
@@ -48,10 +49,7 @@ export function toExpectedList(
     errors[countKey(list)] = 'Enter a whole number, such as 4.';
   }
   const cells: FieldTexts = Object.fromEntries(
-    Object.keys(field.items.properties).map((column) => [
-      column,
-      texts[cellKey(list, column)] ?? '',
-    ]),
+    listColumns(field).map(([column]) => [column, texts[cellKey(list, column)] ?? '']),
   );
   const row = toFieldValues({ ...field.items, required: [] }, cells);
   if (!row.ok) {
@@ -59,7 +57,7 @@ export function toExpectedList(
       errors[cellKey(list, column)] = message;
     }
   } else if (count > 0 && Object.keys(row.values).length === 0) {
-    const first = Object.keys(field.items.properties)[0] ?? '';
+    const first = listColumns(field)[0]?.[0] ?? '';
     errors[cellKey(list, first)] = 'Fill in at least one column of a row you know is there.';
   }
   if (Object.keys(errors).length > 0 || !row.ok) return { ok: false, errors };

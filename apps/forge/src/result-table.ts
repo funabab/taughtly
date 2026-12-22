@@ -1,5 +1,6 @@
 import type { ResultComment, RunResult } from '@taughtly/contracts';
 import type { OutputSchema, Row, Scalar } from '@taughtly/skill-schema';
+import { listColumns } from '@taughtly/skill-schema';
 
 /** Labels for every result, and for the columns of each list result. */
 export function outputTitles(schema: OutputSchema | undefined) {
@@ -12,10 +13,7 @@ export function outputTitles(schema: OutputSchema | undefined) {
             [
               name,
               Object.fromEntries(
-                Object.entries(field.items.properties).map(([column, { title }]) => [
-                  column,
-                  title ?? column,
-                ]),
+                listColumns(field).map(([column, { title }]) => [column, title ?? column]),
               ),
             ],
           ]

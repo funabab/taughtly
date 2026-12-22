@@ -41,6 +41,11 @@ export const listFieldSchema = z.strictObject({
   description: z.string().max(500).optional(),
   /** Rows kept, at most MAX_ROWS. Missing means MAX_ROWS. */
   maxItems: z.number().int().min(1).max(MAX_ROWS).optional(),
+  /**
+   * Every column once, in the order people see them. Stores may not keep the order of object
+   * keys, so tables, answers and the form use this. Missing means the order of `items.properties`.
+   */
+  column_order: z.array(fieldName).max(MAX_COLUMNS).optional(),
   items: z.strictObject({
     type: z.literal('object'),
     properties: z.record(fieldName, fieldSchema).refine((columns) => {
@@ -221,6 +226,15 @@ export const skillContractSchema = z
         for (const name of list.items.required) {
           if (!(name in list.items.properties)) fail(`Required column ${name} has no definition`);
         }
+        const order = list.column_order;
+        if (
+          order &&
+          (new Set(order).size !== order.length ||
+            order.length !== Object.keys(list.items.properties).length ||
+            order.some((name) => !(name in list.items.properties)))
+        ) {
+          fail(`column_order of ${node.field} must name every column once`);
+        }
       }
     }
     for (const a of contract.assertions) {
@@ -261,6 +275,7 @@ export type SkillValue = z.infer<typeof valueSchema>;
 export type ObjectSchema = z.infer<typeof objectSchema>;
 export type OutputSchema = z.infer<typeof outputSchema>;
 export type ListField = z.infer<typeof listFieldSchema>;
+type FieldSchema = z.infer<typeof fieldSchema>;
 export type Scalar = string | number | boolean;
 export type FieldValues = Record<string, Scalar>;
 /** One row of a list result, keyed by column. An empty cell is left out. */
@@ -297,6 +312,17 @@ export function listFields(schema: OutputSchema): [string, ListField][] {
   return Object.entries(schema.properties).flatMap(([name, field]) =>
     field.type === 'array' ? [[name, field] as [string, ListField]] : [],
   );
+}
+
+/** A list's columns in the order people see them (see `column_order`). */
+export function listColumns(list: ListField): [string, FieldSchema][] {
+  const { properties } = list.items;
+  const order = list.column_order ?? [];
+  const rest = Object.keys(properties).filter((name) => !order.includes(name));
+  return [...order, ...rest].flatMap((name) => {
+    const field = properties[name];
+    return field ? [[name, field] as [string, FieldSchema]] : [];
+  });
 }
 
 /** Checks typed inputs or outputs. Returns every problem, or the validated values. */

@@ -25,6 +25,7 @@
         "type": "array",
         "title": "Orders",
         "maxItems": 50,
+        "column_order": ["order_number", "delivery_status", "expected_delivery", "items"],
         "items": {
           "type": "object",
           "required": ["order_number", "delivery_status", "expected_delivery", "items"],

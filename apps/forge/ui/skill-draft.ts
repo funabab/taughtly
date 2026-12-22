@@ -1,5 +1,6 @@
 import type { NewSkillContract } from '@taughtly/contracts';
 import {
+  listColumns,
   MAX_ROWS,
   type ObjectSchema,
   type OutputSchema,
@@ -317,6 +318,7 @@ export function toContract(
               type: 'array',
               title: list.title.trim(),
               maxItems: MAX_ROWS,
+              column_order: list.columns.map(({ title }) => toFieldName(title)),
               items: describe(list.columns),
             },
           },
@@ -494,7 +496,7 @@ export function fromContract(contract: NewSkillContract): { draft: SkillDraft; k
       list = {
         title: field.title ?? node.field,
         locator: toLocatorDraft(node.locator),
-        columns: Object.entries(field.items.properties).map(([name, column]) => {
+        columns: listColumns(field).map(([name, column]) => {
           const title = column.title ?? name;
           const read = node.columns[name];
           const header = read && 'header' in read ? read.header : '';

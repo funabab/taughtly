@@ -196,3 +196,30 @@ it('takes a row count and partial known rows as what an author expects', () => {
   });
   expect(validateExpected(schema, {})).toEqual({ ok: false, problems: ['orders: required'] });
 });
+
+it('keeps the column order in column_order, which must name every column once', async () => {
+  const { listColumns } = await import('./contract.js');
+  const withOrder = (column_order: string[]) => ({
+    ...listContract,
+    output_schema: {
+      ...listContract.output_schema,
+      properties: {
+        orders: { ...listContract.output_schema.properties.orders, column_order },
+      },
+    },
+  });
+  const ordered = skillContractSchema.parse(withOrder(['items', 'order_number', 'status']));
+  const list = ordered.output_schema.properties.orders;
+  if (list?.type !== 'array') throw new Error('not a list');
+  // A store may give the keys back sorted; the order still holds.
+  const properties = Object.fromEntries(Object.entries(list.items.properties).sort());
+  const sorted = { ...list, items: { ...list.items, properties } };
+  expect(listColumns(sorted).map(([name]) => name)).toEqual(['items', 'order_number', 'status']);
+  expect(skillContractSchema.safeParse(withOrder(['items', 'status'])).success).toBe(false);
+  expect(skillContractSchema.safeParse(withOrder(['items', 'items', 'status'])).success).toBe(
+    false,
+  );
+  expect(skillContractSchema.safeParse(withOrder(['items', 'order_number', 'nope'])).success).toBe(
+    false,
+  );
+});

@@ -17,6 +17,7 @@ import {
 import {
   canonicalJson,
   contractHash,
+  listColumns,
   type ObjectSchema,
   type OutputSchema,
   type RegisteredSkill,
@@ -68,7 +69,14 @@ const describeFields = ({
     required: required.includes(name),
     ...(field.description ? { description: field.description } : {}),
     ...(field.type !== 'array' && field.enum ? { choices: field.enum } : {}),
-    ...(field.type === 'array' ? { columns: describeFields(field.items) } : {}),
+    ...(field.type === 'array'
+      ? {
+          columns: describeFields({
+            ...field.items,
+            properties: Object.fromEntries(listColumns(field)),
+          }),
+        }
+      : {}),
   }));
 
 function summarize({ contract, status, test }: RegisteredSkill): RegistrySkillSummary {

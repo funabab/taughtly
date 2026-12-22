@@ -5,6 +5,7 @@ import { Icon } from '@taughtly/shared-ui';
 import {
   type ExpectedValues,
   type ListField,
+  listColumns,
   listFields,
   type ObjectSchema,
   type OutputSchema,
@@ -164,7 +165,7 @@ function ResultTable({
   rows: Row[];
   total: number;
 }) {
-  const columns = Object.entries(field.items.properties);
+  const columns = listColumns(field);
   const count =
     total > rows.length
       ? `The first ${rows.length} of ${total} rows`
@@ -254,7 +255,7 @@ function ExpectedList({
           Fill in the columns you know. The test passes only if one row has all of them.
         </p>
         <div className="mt-4 grid gap-5 sm:grid-cols-2">
-          {Object.entries(field.items.properties).map(([column, cell]) => (
+          {listColumns(field).map(([column, cell]) => (
             <Field key={column} label={cell.title ?? column} error={errors[cellKey(name, column)]}>
               {(control) => (
                 <input

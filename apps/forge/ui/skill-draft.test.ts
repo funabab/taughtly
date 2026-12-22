@@ -114,6 +114,7 @@ it('builds the sample list skill as a typed list with a row check', () => {
         type: 'array',
         title: 'Orders',
         maxItems: 50,
+        column_order: ['order_number', 'delivery_status', 'expected_delivery', 'items'],
         items: {
           type: 'object',
           additionalProperties: false,
@@ -167,7 +168,18 @@ it('asks for a list name, its place and at least one column', () => {
 it('fills the form from a saved list skill and saves the same contract again', () => {
   const built = toContract(sampleListDraft());
   if (!built.ok) throw new Error(JSON.stringify(built.errors));
-  const { draft: again, kept } = fromContract(built.contract);
+  // Forge storage does not keep the order of object keys, so sort them as a store might.
+  const sortKeys = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(sortKeys)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(
+            Object.entries(value)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([k, v]) => [k, sortKeys(v)]),
+          )
+        : value;
+  const { draft: again, kept } = fromContract(sortKeys(built.contract) as typeof built.contract);
   expect(again.list?.columns.map(({ title, heading }) => [title, heading])).toEqual([
     ['Order number', ''],
     ['Delivery status', ''],

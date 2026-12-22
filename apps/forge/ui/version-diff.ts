@@ -7,6 +7,7 @@ import type {
   SkillNode,
   SkillValue,
 } from '@taughtly/skill-schema';
+import { listColumns } from '@taughtly/skill-schema';
 
 export type ChangePart =
   'Name' | 'Description' | 'Websites' | 'Inputs' | 'Steps' | 'Results' | 'Checks';
@@ -95,7 +96,7 @@ function describeField(
   const field = schema.properties[name];
   const type =
     field?.type === 'array'
-      ? `list of ${Object.entries(field.items.properties)
+      ? `list of ${listColumns(field)
           .map(([column, { title, type }]) => `${quote(title ?? column)} (${typeNames[type]})`)
           .join(', ')}`
       : (typeNames[field?.type ?? 'string'] ?? field?.type);
