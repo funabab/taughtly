@@ -4,13 +4,14 @@ import type { AgentCall, CheckSchedule } from '@taughtly/contracts';
 import { Icon } from '@taughtly/shared-ui';
 import type { RegisteredSkill } from '@taughtly/skill-schema';
 import { useCallback, useEffect, useState } from 'react';
+import type { ChangeView } from '../src/registry/runs.js';
 import { messageOf, registry, schedules } from './api.js';
 import { Button, ConfirmDialog, Message } from './components.js';
 import { AgentCallTable, EmptyLibrary, LibrarySkeleton, SkillTable } from './library.js';
 import { fromRecording } from './recorded-draft.js';
 import { type OpenedRecording, Recorder } from './recorder.js';
 import { RecordingProblems } from './recording-checks.js';
-import { RunPanel } from './run-panel.js';
+import { ChangeApproval, RunPanel } from './run-panel.js';
 import { ScheduleForm, ScheduleTable } from './schedules.js';
 import { SiteLogins } from './site-logins.js';
 import { SkillForm } from './skill-form.js';
@@ -33,6 +34,8 @@ export function App() {
   const [opened, setOpened] = useState<OpenedRecording>();
   const [library, setLibrary] = useState<Library>();
   const [calls, setCalls] = useState<AgentCall[]>([]);
+  const [changes, setChanges] = useState<ChangeView[]>([]);
+  const [dismissed, setDismissed] = useState<string[]>([]);
   const [checks, setChecks] = useState<CheckSchedule[]>([]);
   const [scheduling, setScheduling] = useState<RegisteredSkill>();
   const [error, setError] = useState<{ title: string; message: string }>();
@@ -43,11 +46,13 @@ export function App() {
 
   const load = useCallback(async () => {
     setError(undefined);
-    const [skills, agentCalls, ownChecks] = await Promise.allSettled([
+    const [skills, agentCalls, ownChecks, waiting] = await Promise.allSettled([
       registry.list(),
       registry.agentCalls(),
       schedules.list(),
+      registry.changes(),
     ]);
+    if (waiting.status === 'fulfilled') setChanges(waiting.value);
     if (skills.status === 'fulfilled') setLibrary(skills.value);
     else setError({ title: 'Your skills didn’t load', message: messageOf(skills.reason) });
     // The activity list is secondary, so the library stays usable without it.
@@ -264,6 +269,32 @@ export function App() {
         </div>
       )}
 
+      {changes.some((change) => isWaiting(change, dismissed)) && (
+        <section className="mt-2 mb-8" aria-labelledby="waiting-title">
+          <h2 id="waiting-title" className="text-base leading-5">
+            Waiting for your approval
+          </h2>
+          <p className="mt-1 mb-3 text-subtle">
+            Changes that you or Rovo asked for. Only you can approve them, here.
+          </p>
+          <div className="space-y-4">
+            {changes
+              .filter((change) => isWaiting(change, dismissed))
+              .map((change) =>
+                change.skill ? (
+                  <ChangeApproval
+                    key={change.changeId}
+                    change={change}
+                    skill={change.skill}
+                    schema={change.skill.contract.output_schema}
+                    onDismiss={() => setDismissed((current) => [...current, change.changeId])}
+                  />
+                ) : null,
+              )}
+          </div>
+        </section>
+      )}
+
       <div className="mt-2">
         {!library && !error && <LibrarySkeleton />}
         {library && isEmpty && <EmptyLibrary onCreate={openForm} />}
@@ -338,3 +369,10 @@ export function App() {
     </main>
   );
 }
+
+/** A change still waiting for its approval, and not put aside on this visit. */
+const isWaiting = (change: ChangeView, dismissed: string[]) =>
+  change.status === 'pending' &&
+  !change.expired &&
+  change.skill !== null &&
+  !dismissed.includes(change.changeId);

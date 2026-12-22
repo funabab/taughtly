@@ -54,7 +54,7 @@ const publishSkill = () => memory.records.set(skillId(), { ...skill, status: 'pu
 describe('testing', () => {
   it('passes only when the site shows the expected values, and then allows publishing', async () => {
     const { runs, registry, started } = setup(verified({ status: 'Delivered' }));
-    const { runId } = await runs.test(ada, testInput());
+    const { runId } = (await runs.test(ada, testInput())) as SkillRunReport;
     expect(testOf()).toBe('untested');
     expect((await runs.check(ada, { runId })).test).toEqual({ verdict: 'passed', problems: [] });
     expect(started[0]).toMatchObject({
@@ -74,7 +74,7 @@ describe('testing', () => {
     ['an outage', failed('PROVIDER_UNAVAILABLE'), 'inconclusive', 'untested'],
   ])('does not pass on %s', async (_, answer, verdict, saved) => {
     const { runs, registry } = setup(answer);
-    const { runId } = await runs.test(ada, testInput());
+    const { runId } = (await runs.test(ada, testInput())) as SkillRunReport;
     expect((await runs.check(ada, { runId })).test?.verdict).toBe(verdict);
     expect(testOf()).toBe(saved);
     const revision = memory.records.get(skillId())?.revision;
@@ -92,10 +92,13 @@ describe('testing', () => {
 
   it('keeps a newer test when an older one is read again', async () => {
     const { runs, answers } = setup(verified({ status: 'Delivered' }));
-    const first = await runs.test(ada, testInput());
+    const first = (await runs.test(ada, testInput())) as SkillRunReport;
     await runs.check(ada, { runId: first.runId });
     const later = '2026-12-21T13:00:00.000Z';
-    const second = await runs.test(ada, { ...testInput(), expectedRevision: 2 });
+    const second = (await runs.test(ada, {
+      ...testInput(),
+      expectedRevision: 2,
+    })) as SkillRunReport;
     answers[0] = { ...verified({ status: 'Delayed' }), updated_at: later };
     await runs.check(ada, { runId: second.runId });
     answers[0] = verified({ status: 'Delivered' });
@@ -138,7 +141,7 @@ describe('running', () => {
   it('gives an agent a ready answer that names the source', async () => {
     publishSkill();
     const { runs } = setup(verified({ status: 'Delayed\n  late' }));
-    const done = await runs.runForAgent(ada, skillId(), '{"order_id":"A-1"}');
+    const done = (await runs.runForAgent(ada, skillId(), '{"order_id":"A-1"}')) as SkillRunReport;
     expect(done.answer).toBe(
       'Status: Delayed late (read from https://supplier.example/orders at 2026-12-21 12:00 UTC)',
     );
@@ -153,7 +156,7 @@ describe('running', () => {
       expires_at: '2026-12-28T12:00:00.000Z',
     };
     const { runs } = setup({ ...verified({ status: 'Delayed' }), proof });
-    const done = await runs.runForAgent(ada, skillId(), '{"order_id":"A-1"}');
+    const done = (await runs.runForAgent(ada, skillId(), '{"order_id":"A-1"}')) as SkillRunReport;
     expect(done.proof).toEqual(proof);
     expect(done.answer).toBe(
       'Status: Delayed (read from https://supplier.example/orders at 2026-12-21 12:00 UTC) Proof: https://runs.example/v1/proofs/abc.def',
@@ -162,19 +165,19 @@ describe('running', () => {
 
   it('says in the answer when the website found nothing, and gives none while running', async () => {
     publishSkill();
-    const nothing = await setup(verified(null)).runs.runForAgent(
+    const nothing = (await setup(verified(null)).runs.runForAgent(
       ada,
       skillId(),
       '{"order_id":"A"}',
-    );
+    )) as SkillRunReport;
     expect(nothing.answer).toBe(
       'The website reported that nothing matches (read from https://supplier.example/orders at 2026-12-21 12:00 UTC)',
     );
-    const running = await setup({ status: 'running' }).runs.runForAgent(
+    const running = (await setup({ status: 'running' }).runs.runForAgent(
       ada,
       skillId(),
       '{"order_id":"A"}',
-    );
+    )) as SkillRunReport;
     expect(running.finished).toBe(false);
     expect(running.answer).toBeUndefined();
   });
@@ -182,7 +185,11 @@ describe('running', () => {
   it('shows a run only to the person who started it', async () => {
     publishSkill();
     const { runs } = setup(verified({ status: 'Delivered' }));
-    const { runId } = await runs.runForAgent(grace, skillId(), '{"order_id":"A-1"}');
+    const { runId } = (await runs.runForAgent(
+      grace,
+      skillId(),
+      '{"order_id":"A-1"}',
+    )) as SkillRunReport;
     await expect(runs.check(ada, { runId })).rejects.toEqual(code('RUN_NOT_FOUND'));
     await expect(runs.addResult(ada, { runId, issueKey: 'SUP-1' })).rejects.toEqual(
       code('RUN_NOT_FOUND'),
@@ -195,7 +202,7 @@ describe('adding a result to a work item', () => {
     publishSkill();
     const { runs } = setup(...answers);
     const input = { skillId: skillId(), inputs: { order_id: 'A-1' } };
-    const { runId }: SkillRunReport = await runs.start(ada, input);
+    const { runId } = (await runs.start(ada, input)) as SkillRunReport;
     return { runs, runId };
   };
 
@@ -258,5 +265,195 @@ describe('adding a result to a work item', () => {
     await expect(add()).rejects.toEqual(code('UNKNOWN_OUTCOME'));
     await expect(add()).rejects.toEqual(code('UNKNOWN_OUTCOME'));
     expect(addComment).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('skills that change data (ADR 0016)', () => {
+  const writeContract = {
+    ...orderStatusContract,
+    title: 'Request a delivery update',
+    input_schema: {
+      type: 'object' as const,
+      required: ['order_id', 'message'],
+      properties: {
+        order_id: { type: 'string' as const, title: 'Order number' },
+        message: { type: 'string' as const, title: 'Message' },
+      },
+    },
+    output_schema: {
+      type: 'object' as const,
+      required: ['reference'],
+      properties: { reference: { type: 'string' as const, title: 'Reference number' } },
+    },
+    effect: 'write' as const,
+    submit_request: { method: 'POST' as const, path: '/updates' },
+    nodes: [
+      { id: 's1', op: 'navigate' as const, path: '/updates' },
+      {
+        id: 's2',
+        op: 'fill' as const,
+        locator: { label: 'Order number' },
+        value: { ref: 'input.order_id' },
+      },
+      {
+        id: 's3',
+        op: 'fill' as const,
+        locator: { label: 'Message' },
+        value: { ref: 'input.message' },
+      },
+      {
+        id: 's4',
+        op: 'click' as const,
+        locator: { role: 'button', name: 'Send request' },
+        declared_effect: 'submit' as const,
+      },
+      { id: 's5', op: 'extract' as const, mapping: { reference: { test_id: 'ref' } } },
+    ],
+    assertions: [{ op: 'exists' as const, value: { ref: 'output.reference' } }],
+  };
+  const inputs = '{"order_id":"PO-3003","message":"Any news?"}';
+  let write: RegisteredSkill;
+  beforeEach(async () => {
+    write = await createRegistry(memory.store).create(ada, { contract: writeContract });
+    memory.records.set(write.contract.skill_id, { ...write, status: 'published' });
+  });
+
+  it('an agent can only ask: it gets the exact change and nothing is run', async () => {
+    const { runs, started } = setup(verified({ reference: 'UPD-1' }));
+    const asked = await runs.runForAgent(ada, write.contract.skill_id, inputs);
+    expect(started).toHaveLength(0);
+    expect(asked).toMatchObject({ approvalRequired: true });
+    expect('change' in asked && asked.change).toBe(
+      'Site: https://supplier.example. Page: https://supplier.example/updates. ' +
+        'Fills in: Order number: “PO-3003”; Message: “Any news?”. ' +
+        'Presses: “Send request”, which sends POST /updates',
+    );
+    const changeId = 'changeId' in asked ? asked.changeId : '';
+    expect(await runs.checkChangeForAgent(ada, changeId)).toMatchObject({ approved: false });
+    // Someone else cannot see it or approve it.
+    await expect(runs.checkChangeForAgent(grace, changeId)).rejects.toEqual(code('RUN_NOT_FOUND'));
+    await expect(
+      runs.runApproved(grace, { changeId, approvalId: crypto.randomUUID() }),
+    ).rejects.toEqual(code('RUN_NOT_FOUND'));
+  });
+
+  it('the approved change runs once, with its approval, and the agent then gets the answer', async () => {
+    const { runs, started } = setup({
+      ...verified({ reference: 'UPD-1' }),
+      proof: { url: 'https://runs.example/v1/proofs/after', expires_at: '2026-12-29T00:00:00Z' },
+      proof_before: {
+        url: 'https://runs.example/v1/proofs/before',
+        expires_at: '2026-12-29T00:00:00Z',
+      },
+    });
+    const asked = await runs.runForAgent(ada, write.contract.skill_id, inputs);
+    const changeId = 'changeId' in asked ? asked.changeId : '';
+    const approvalId = crypto.randomUUID();
+    await runs.runApproved(ada, { changeId, approvalId });
+    expect(started[0]).toMatchObject({
+      approval_id: approvalId,
+      purpose: 'use',
+      trigger: 'person',
+      inputs: { order_id: 'PO-3003', message: 'Any news?' },
+    });
+    await expect(runs.runApproved(ada, { changeId, approvalId })).rejects.toEqual(
+      code('APPROVAL_INVALID'),
+    );
+    const answer = (await runs.checkChangeForAgent(ada, changeId)) as SkillRunReport;
+    expect(answer.answer).toContain('Reference number: UPD-1');
+    expect(answer.answer).toContain('Proof before: https://runs.example/v1/proofs/before');
+    expect(answer.answer).toContain('Proof after: https://runs.example/v1/proofs/after');
+  });
+
+  it('an approval after 15 minutes is refused before anything runs', async () => {
+    let clock = Date.parse('2026-12-22T14:00:00Z');
+    const fake = createFakeRunner(verified({ reference: 'UPD-1' }));
+    const runs = createRuns({
+      store: memory.store,
+      registry: createRegistry(memory.store),
+      runner: fake.runner,
+      workItems: { addComment },
+      wait: async () => {},
+      now: () => new Date(clock),
+    });
+    const asked = await runs.runForAgent(ada, write.contract.skill_id, inputs);
+    clock += 15 * 60_000;
+    const changeId = 'changeId' in asked ? asked.changeId : '';
+    await expect(
+      runs.runApproved(ada, { changeId, approvalId: crypto.randomUUID() }),
+    ).rejects.toEqual(code('APPROVAL_EXPIRED'));
+    expect(fake.started).toHaveLength(0);
+    expect(await runs.checkChangeForAgent(ada, changeId)).toMatchObject({ expired: true });
+  });
+
+  it('a test that stopped before the submit passes, with no values to expect', async () => {
+    memory.records.set(write.contract.skill_id, write);
+    const dryRun: Partial<RunView> = {
+      status: 'succeeded',
+      finished: true,
+      result: {
+        outcome: 'dry_run',
+        output: null,
+        evidence: {
+          source_url: 'https://supplier.example/updates',
+          observed_at: '2026-12-22T14:00:00Z',
+          checks: [],
+        },
+        change: { submitted: false, request: 'POST /updates', status: null },
+      },
+    };
+    const { runs, started } = setup(dryRun);
+    const report = (await runs.test(ada, {
+      skillId: write.contract.skill_id,
+      expectedRevision: write.revision,
+      inputs: { order_id: 'PO-3003', message: 'Any news?' },
+      expected: {},
+    })) as SkillRunReport;
+    expect(started[0]).toMatchObject({ purpose: 'test' });
+    expect(started[0]?.approval_id).toBeUndefined();
+    expect((await runs.check(ada, { runId: report.runId })).test?.verdict).toBe('passed');
+  });
+
+  it('a test the runtime wants approved becomes a change request', async () => {
+    memory.records.set(write.contract.skill_id, write);
+    const refusing = {
+      start: async () => ({
+        ok: false as const,
+        request_id: 'r',
+        error: { code: 'APPROVAL_REQUIRED' as const, message: 'Approve first.' },
+      }),
+      status: async () => {
+        throw new Error('not started');
+      },
+    };
+    const practice = createRuns({
+      store: memory.store,
+      registry: createRegistry(memory.store),
+      runner: refusing,
+      workItems: { addComment },
+    });
+    const asked = await practice.test(ada, {
+      skillId: write.contract.skill_id,
+      expectedRevision: write.revision,
+      inputs: { order_id: 'PO-3003', message: 'Any news?' },
+      expected: {},
+    });
+    expect(asked).toMatchObject({ approvalRequired: true, purpose: 'test' });
+  });
+
+  it('a schedule can never run it, and scheduled lookups say they are scheduled', async () => {
+    const { runs, started } = setup(verified({ reference: 'UPD-1' }));
+    await expect(
+      runs.startScheduled(
+        ada,
+        write.contract.skill_id,
+        { order_id: 'PO-3003', message: 'x' },
+        'k-1',
+      ),
+    ).rejects.toEqual(code('ACCESS_DENIED'));
+    expect(started).toHaveLength(0);
+    publishSkill();
+    await runs.startScheduled(ada, skillId(), { order_id: 'A-1' }, 'k-2');
+    expect(started[0]).toMatchObject({ trigger: 'schedule', idempotency_key: 'k-2' });
   });
 });

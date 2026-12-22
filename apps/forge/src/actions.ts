@@ -110,6 +110,11 @@ export function createActions({ fetchCurrentUser, drafter, ...dependencies }: De
       (actor, payload) => runs.runForAgent(actor, payload.skillId, payload.inputsJson),
       (data) => [data.skillName],
     ),
+    checkChange: action(
+      'check-change',
+      (actor, payload) => runs.checkChangeForAgent(actor, payload.changeId),
+      (data) => [data.skillName],
+    ),
     checkRun: action(
       'check-run',
       (actor, payload) => runs.checkForAgent(actor, payload.runId),

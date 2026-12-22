@@ -34,6 +34,7 @@ const view = (output: RunResult): RunView => ({
   result: output,
   error: null,
   proof: null,
+  proof_before: null,
   created_at: '',
   updated_at: '',
 });

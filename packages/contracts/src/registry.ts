@@ -1,5 +1,7 @@
 import type {
+  ChangePlan,
   ExpectedValues,
+  FieldValues,
   RegisteredSkill,
   SkillContract,
   SkillVersion,
@@ -171,6 +173,8 @@ export interface SkillRunReport {
   message: string;
   /** A picture of the page as the run left it, behind a link that expires (ADR 0011). */
   proof: RunView['proof'];
+  /** For a submitted change: the page just before the submit (ADR 0016). */
+  proofBefore?: RunView['proof_before'];
   /**
    * For agents, once finished with a result: the values and their source in one line, such as
    * "Status: Delayed (read from https://shop.example/orders at 2026-12-22 01:12 UTC) Proof: https://…".
@@ -227,7 +231,8 @@ export type AgentTool =
   | 'check-run'
   | 'add-result-to-work-item'
   | 'check-identity'
-  | 'draft-skill';
+  | 'draft-skill'
+  | 'check-change';
 
 /** One call an agent made. It keeps what was asked for and the outcome, never input values. */
 export interface AgentCall {
@@ -239,6 +244,35 @@ export interface AgentCall {
   outcome: 'ok' | RegistryErrorCode;
   at: string;
 }
+
+/**
+ * A change a write skill would make, waiting for the person who asked to approve it in the Taughtly
+ * page in Jira (ADR 0016). Only that person can see or approve it.
+ */
+export interface ChangeRequest {
+  changeId: string;
+  skillId: string;
+  versionId: string;
+  contractHash: string;
+  skillName: string;
+  actorAccountId: string;
+  purpose: 'test' | 'use';
+  /** Where the request came from. Neither can approve. */
+  requestedVia: 'app' | 'agent';
+  inputs: FieldValues;
+  plan: ChangePlan;
+  createdAt: string;
+  /** 15 minutes after it was asked for. */
+  expiresAt: string;
+  status: 'pending' | 'approved';
+  approvalId?: string;
+  approvedAt?: string;
+  runId?: string;
+  revision: number;
+}
+
+export const changeIdInputSchema = z.strictObject({ changeId: z.uuid() });
+export const approveChangeInputSchema = changeIdInputSchema.extend({ approvalId: z.uuid() });
 
 /** Storage port. Every implementation is already scoped to one tenant. */
 export interface RegistryStore {
@@ -265,4 +299,10 @@ export interface RegistryStore {
   insertRun(run: SkillRun): Promise<void>;
   /** Resolves to false when the stored revision is no longer `expectedRevision`. */
   replaceRun(run: SkillRun, expectedRevision: number): Promise<boolean>;
+  getChange(changeId: string): Promise<ChangeRequest | undefined>;
+  insertChange(change: ChangeRequest): Promise<void>;
+  /** Resolves to false when the stored revision is no longer `expectedRevision`. */
+  replaceChange(change: ChangeRequest, expectedRevision: number): Promise<boolean>;
+  /** Newest first. */
+  listChangesOf(accountId: string): Promise<ChangeRequest[]>;
 }

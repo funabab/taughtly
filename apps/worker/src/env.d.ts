@@ -8,4 +8,6 @@ interface Env {
    * cannot be stored and skills that sign in fail with LOGIN_MISSING.
    */
   LOGIN_KEY?: string;
+  /** Origins of our own practice sites, separated by commas. Only there may a test submit (ADR 0016). */
+  PRACTICE_ORIGINS?: string;
 }
