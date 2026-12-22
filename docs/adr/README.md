@@ -21,6 +21,7 @@ One file per decision, named `NNNN-short-title.md`. Spikes V01 to V14 in [feasib
 | [0015](0015-list-results.md) | Lists and tables as skill results, capped at 50 rows | Accepted |
 | [0016](0016-approved-actions.md) | Actions with approval: one approved change per run, practice site only | Accepted |
 | [0018](0018-signed-in-sites.md) | Skills on sites behind a sign-in, with a login a site admin stored | Accepted |
+| [0019](0019-demo-clips.md) | Demo clips of new features, narrated with a local voice, served with byte ranges | Accepted |
 
 ## Template
 

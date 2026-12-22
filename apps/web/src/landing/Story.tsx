@@ -21,11 +21,11 @@ export function ToSkill() {
       className="wrap trail scroll-mt-10 [--step-room:3.375rem] [--trail-x:2.1875rem] lg:[--step-room:3rem] lg:[--trail-x:1.75rem]"
     >
       <div className="grid gap-x-16 gap-y-5 pb-14 pl-(--step-room) lg:grid-cols-[1.45fr_1fr] lg:items-end lg:pb-20">
-        <Title id="skill-title">Your example becomes a blank to fill in</Title>
+        <Title id="skill-title">One example becomes a reusable skill</Title>
         <p className="max-w-[46ch] text-lg text-ink-soft">
-          You typed PO-1001. The next person needs a different order. Taughtly turns what you typed
-          into an input, turns the value you marked into the result, and asks you about anything it
-          can’t tell from the recording.
+          You typed PO-1001; the next person needs a different order. Taughtly turns the value you
+          typed into an input and the value you marked into the result. Where the recording is
+          unclear, it asks you.
         </p>
       </div>
       <TraceDown />
@@ -121,10 +121,10 @@ export function KnownAnswer() {
   return (
     <section id="test" aria-labelledby="test-title" className="wrap scroll-mt-10">
       <div className="mx-auto max-w-[46rem] text-center">
-        <Title id="test-title">It has to find an answer you already know</Title>
+        <Title id="test-title">Every skill is tested against an answer you know</Title>
         <p className="mx-auto mt-6 max-w-[54ch] text-lg text-balance text-ink-soft">
-          Look up a different order yourself and enter what the website shows. A cloud browser then
-          runs the skill. It can be published only when both answers match exactly.
+          Look up a different order yourself and enter what the website shows. A cloud browser runs
+          the skill with that order, and it publishes only when both answers match exactly.
         </p>
       </div>
       <Scene className="lifted relative isolate mt-14 overflow-hidden rounded-card">
@@ -301,19 +301,27 @@ export function Ask() {
     >
       <Scene className="wrap grid gap-x-14 gap-y-12 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[36rem_1fr] xl:gap-x-20 lg:grid-rows-[auto_1fr]">
         <div className="lg:col-start-2 lg:pt-10">
-          <Title id="ask-title">Now anyone on your site can ask</Title>
+          <Title id="ask-title">Anyone on your Jira site can ask Rovo</Title>
           <p className="mt-6 max-w-[42ch] text-lg text-ink-soft">
             The Taughtly agent in Rovo finds the skill, asks for what is missing and waits for
             approval before it opens the website. The answer comes back with the address it was read
             from.
           </p>
           <p className="mt-4 max-w-[42ch] text-lg text-ink-soft">
-            Name a work item, and the answer is added there as a comment. A run that didn’t finish
-            is never passed off as a result.
+            Name a work item, and the answer is added there as a comment. A run that fails is
+            reported as failed, never as an answer.
           </p>
         </div>
         <figure className="relative lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          <div className="lifted relative rounded-card text-[0.9375rem] sm:text-base">
+          <p className="sr-only">
+            In Rovo, someone asks the Taughtly agent to look up a supplier order. It asks for the
+            order number, waits for their approval, looks up PO-3003 in a cloud browser and answers
+            Delayed, with the address it read. They then ask it to add the result to MOBL-57.
+          </p>
+          <div
+            aria-hidden="true"
+            className="lifted illustration relative rounded-card text-[0.9375rem] sm:text-base"
+          >
             <div className="flex h-13 items-center gap-3 px-5 text-[0.9375rem] shadow-[0_1px_0_var(--tl-rim)] sm:px-8">
               <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
               <span className="font-semibold">Taughtly</span>
@@ -392,10 +400,6 @@ export function Ask() {
             aria-hidden="true"
             className="absolute top-full left-7 h-12 w-0.5 bg-trail lg:hidden"
           />
-          <figcaption className="relative mt-6 max-w-[34rem] text-[0.9375rem] text-ink-soft max-lg:pl-14">
-            A real run on 21 December 2026, redrawn here with a changed address. Northwind Supply is
-            our practice site, and its orders are invented.
-          </figcaption>
         </figure>
         <Comment />
       </Scene>
@@ -408,44 +412,50 @@ export function Ask() {
 function Comment() {
   return (
     <div data-strand="" className="relative max-w-[27rem] self-start lg:w-full">
-      <Scene only="(max-width: 1023px)" className="lifted relative rounded-card">
-        <div className="px-5 pt-4 pb-5">
-          <p className="flex items-center justify-between gap-4 text-[0.9375rem]">
-            <span className="font-semibold">MOBL-57</span>
-            <Badge className="raised m-fade border-0 max-lg:[--at:0.5s] lg:[--at:4.5s]">
-              1 comment
-            </Badge>
-          </p>
-          <span aria-hidden="true" className="mt-4 block h-2 w-4/5 rounded-full bg-wash" />
-          <span aria-hidden="true" className="mt-2.5 block h-2 w-1/2 rounded-full bg-wash" />
-        </div>
-        <div className="p-2 pt-0">
-          <div className="m-rise raised rounded-control px-4 pt-3.5 pb-4 text-[0.9375rem] max-lg:[--at:0.3s] lg:[--at:4.35s]">
-            <p className="mb-2.5 flex items-center gap-2.5 text-ink-soft">
-              <Mark className="size-5" /> New comment
+      <p className="sr-only">
+        The comment on MOBL-57: Look up a supplier order, verified result. Delivery status Delayed,
+        order number PO-3003, with its source, the time it was read and the run.
+      </p>
+      <div aria-hidden="true">
+        <Scene only="(max-width: 1023px)" className="lifted illustration relative rounded-card">
+          <div className="px-5 pt-4 pb-5">
+            <p className="flex items-center justify-between gap-4 text-[0.9375rem]">
+              <span className="font-semibold">MOBL-57</span>
+              <Badge className="raised m-fade border-0 max-lg:[--at:0.5s] lg:[--at:4.5s]">
+                1 comment
+              </Badge>
             </p>
-            <p>
-              <strong>Look up a supplier order</strong> (Taughtly, verified result)
-            </p>
-            <ul className="mt-2 list-disc pl-5">
-              <li>
-                <strong>Delivery status:</strong> Delayed
-              </li>
-              <li>
-                <strong>Order number:</strong> PO-3003
-              </li>
-            </ul>
-            <p className="wrap-anywhere mt-3 text-ink-soft italic">
-              Source: https://{SITE}/orders
-              <br />
-              Read: 2026-12-21 18:37 UTC
-              <br />
-              Run: df2abca1…
-            </p>
+            <span aria-hidden="true" className="mt-4 block h-2 w-4/5 rounded-full bg-wash" />
+            <span aria-hidden="true" className="mt-2.5 block h-2 w-1/2 rounded-full bg-wash" />
           </div>
-        </div>
-        <Shine />
-      </Scene>
+          <div className="p-2 pt-0">
+            <div className="m-rise raised rounded-control px-4 pt-3.5 pb-4 text-[0.9375rem] max-lg:[--at:0.3s] lg:[--at:4.35s]">
+              <p className="mb-2.5 flex items-center gap-2.5 text-ink-soft">
+                <Mark className="size-5" /> New comment
+              </p>
+              <p>
+                <strong>Look up a supplier order</strong> (Taughtly, verified result)
+              </p>
+              <ul className="mt-2 list-disc pl-5">
+                <li>
+                  <strong>Delivery status:</strong> Delayed
+                </li>
+                <li>
+                  <strong>Order number:</strong> PO-3003
+                </li>
+              </ul>
+              <p className="wrap-anywhere mt-3 text-ink-soft italic">
+                Source: https://{SITE}/orders
+                <br />
+                Read: 2026-12-21 18:37 UTC
+                <br />
+                Run: df2abca1…
+              </p>
+            </div>
+          </div>
+          <Shine />
+        </Scene>
+      </div>
     </div>
   );
 }

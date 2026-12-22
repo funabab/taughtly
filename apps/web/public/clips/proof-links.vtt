@@ -1,0 +1,25 @@
+WEBVTT
+
+1
+00:00:03.000 --> 00:00:06.525
+Ask the Taughtly agent in Rovo about an order.
+
+2
+00:00:06.600 --> 00:00:11.175
+Approve the run, and a cloud browser reads the supplier's page.
+
+3
+00:00:11.900 --> 00:00:14.875
+The answer comes back with a proof link.
+
+4
+00:00:18.400 --> 00:00:23.300
+The link opens a screenshot of the exact page the answer was read from.
+
+5
+00:00:23.400 --> 00:00:27.300
+Add the answer to the work item as an internal note.
+
+6
+00:00:30.700 --> 00:00:35.575
+The note keeps the proof link, so anyone on the team can check the source.

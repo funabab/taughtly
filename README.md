@@ -25,9 +25,33 @@ Also shown on the development install:
 - **Other AI tools.** Claude Code connected through Atlassian's MCP endpoint, found the published skill and ran it ([#12](https://github.com/funabab/taughtly/issues/12)). A site admin has to turn on the app's tools first.
 - **Jira Automation.** A rule ran the Taughtly agent when a work item was created, and the agent added the verified answer to it with nobody involved ([#15](https://github.com/funabab/taughtly/issues/15)).
 
+### More features
+
+All five are in the production app. The clips below were filmed on the development install on the demo Jira site, with made-up orders. Click one to watch the narrated version (voice by Kokoro-82M, made locally; captions on the website).
+
+- **Scheduled checks.** A published skill can run every hour, every day or every weekday and add its verified result to a work item as a comment ([ADR 0013](docs/adr/0013-scheduled-checks.md)). Skills that change data can't be scheduled.
+
+  [<img src="apps/web/public/clips/schedules.jpg" width="640" alt="Clip: a schedule is set up for PO-3003 on PROC-126, and a scheduled run's comment is shown">](https://taughtly.devfunsho.me/clips/schedules-narrated.mp4)
+
+- **Versions and rollback.** Editing a published skill saves a new version that only you can see; Rovo keeps running the current one until you test and publish the new one. You can compare two versions and make an earlier one current again without a new test ([ADR 0014](docs/adr/0014-skill-versions.md)).
+
+  [<img src="apps/web/public/clips/versions.jpg" width="640" alt="Clip: a skill is edited and published as v2, compared with v1, and rolled back to v1">](https://taughtly.devfunsho.me/clips/versions-narrated.mp4)
+
+- **Lists and tables.** Ask a question with many answers, such as "Which supplier orders are delayed?", and the skill reads every row and answers with a table, its source and a proof link ([ADR 0015](docs/adr/0015-list-results.md)).
+
+  [<img src="apps/web/public/clips/lists.jpg" width="640" alt="Clip: Rovo answers which supplier orders are delayed with a table of four orders">](https://taughtly.devfunsho.me/clips/lists-narrated.mp4)
+
+- **Proof with every answer.** A Rovo answer, and the internal note it adds to a work item, end with a link to a picture of the page the result was read from. Proof links expire after 7 days.
+
+  [<img src="apps/web/public/clips/proof-links.jpg" width="640" alt="Clip: Rovo answers about order PO-3003 with a proof link, which opens a picture of the supplier page">](https://taughtly.devfunsho.me/clips/proof-links-narrated.mp4)
+
+- **Teach a skill by describing it.** You describe a lookup in Rovo chat with one real example value, and Taughtly reads the page and saves a draft skill that you test and publish as usual. It has been tested on one simple practice page, and the skills it makes only read.
+
+  [<img src="apps/web/public/clips/teach-by-describing.jpg" width="640" alt="Clip: a lookup is described in Rovo chat, Taughtly saves a draft, and its test passes">](https://taughtly.devfunsho.me/clips/teach-by-describing-narrated.mp4)
+
 ## Limits today
 
-- Skills only **read** public websites. They can't sign in, fill in forms that change things, or pay.
+- Skills **read** by default. A skill that sends a change runs only on the practice site, and a person approves the exact change on every run ([ADR 0016](docs/adr/0016-approved-actions.md)). Skills can't pay, delete or upload. Skills can sign in with a login a site admin stored. Two-factor codes, "remember me" and single sign-on stop the run for a person ([ADR 0018](docs/adr/0018-signed-in-sites.md)).
 - Only the practice site has been tested from start to finish.
 - Rovo needs a Jira site with Rovo turned on. Without it you can still record, test and publish.
 - The recorder isn't in the Chrome Web Store yet. You load it from the website's zip.
@@ -35,7 +59,7 @@ Also shown on the development install:
 
 ## Where it is going
 
-The [product requirements](docs/prd.md) describe the full plan. These parts are **not built yet**: teaching from a written procedure or from chat, skills that sign in and make changes after a person approves the exact effect, the Jira agent connector (A2A), Confluence and Teamwork Graph, and exporting skills to an open format. Progress is tracked in the [roadmap](docs/roadmap.md).
+The [product requirements](docs/prd.md) describe the full plan. These parts are **not built yet**: teaching from a written procedure, skills that sign in and make changes after a person approves the exact effect, the Jira agent connector (A2A), Confluence and Teamwork Graph, and exporting skills to an open format. Progress is tracked in the [roadmap](docs/roadmap.md).
 
 ## Principles
 
