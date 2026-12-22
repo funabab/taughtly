@@ -318,79 +318,77 @@ export function Ask() {
             order number, waits for their approval, looks up PO-3003 in a cloud browser and answers
             Delayed, with the address it read. They then ask it to add the result to MOBL-57.
           </p>
-          <div className="backdrop backdrop-quiet p-3 sm:p-6">
-            <div
-              aria-hidden="true"
-              className="illustration relative rounded-card text-[0.9375rem] sm:text-base"
-            >
-              <div className="flex h-13 items-center gap-3 px-5 text-[0.9375rem] shadow-[0_1px_0_var(--tl-rim)] sm:px-8">
-                <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
-                <span className="font-semibold">Taughtly</span>
-                <span className="text-ink-soft">agent in Rovo</span>
-              </div>
-              <div className="px-5 pt-6 pb-5 sm:px-8">
-                <Said time={0.1}>Look up a supplier order</Said>
-                <p className="m-rise mt-5" style={at(0.55)}>
-                  Which order number should I look up?
+          <div
+            aria-hidden="true"
+            className="lifted illustration relative rounded-card text-[0.9375rem] sm:text-base"
+          >
+            <div className="flex h-13 items-center gap-3 px-5 text-[0.9375rem] shadow-[0_1px_0_var(--tl-rim)] sm:px-8">
+              <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
+              <span className="font-semibold">Taughtly</span>
+              <span className="text-ink-soft">agent in Rovo</span>
+            </div>
+            <div className="px-5 pt-6 pb-5 sm:px-8">
+              <Said time={0.1}>Look up a supplier order</Said>
+              <p className="m-rise mt-5" style={at(0.55)}>
+                Which order number should I look up?
+              </p>
+              <Said className="mt-5" time={1}>
+                PO-3003
+              </Said>
+              <div
+                className="m-rise raised mt-5 max-w-[24rem] overflow-hidden rounded-control"
+                style={at(1.4)}
+              >
+                <p className="px-4 pt-3.5 pb-3">
+                  Run <strong>Look up a supplier order</strong> with order number PO-3003?
                 </p>
-                <Said className="mt-5" time={1}>
-                  PO-3003
-                </Said>
-                <div
-                  className="m-rise raised mt-5 max-w-[24rem] overflow-hidden rounded-control"
-                  style={at(1.4)}
-                >
-                  <p className="px-4 pt-3.5 pb-3">
-                    Run <strong>Look up a supplier order</strong> with order number PO-3003?
-                  </p>
-                  <p className="relative flex h-11 items-center gap-2 bg-canvas/70 px-4 text-ink-soft">
-                    <span className="m-fade flex items-center gap-2" style={at(2.05)}>
-                      <Icon icon={CheckmarkCircle02Icon} /> Approved by you
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="m-gone absolute left-4 text-ink"
-                      style={at(1.95)}
-                    >
-                      Waiting for your approval
-                    </span>
-                  </p>
-                </div>
-                <p className="relative mt-5 h-6 text-[0.9375rem] text-ink-soft">
-                  <span className="m-fade flex items-center gap-2.5" style={at(3)}>
-                    <Icon icon={Globe02Icon} size={16} /> Looked it up in a cloud browser
+                <p className="relative flex h-11 items-center gap-2 bg-canvas/70 px-4 text-ink-soft">
+                  <span className="m-fade flex items-center gap-2" style={at(2.05)}>
+                    <Icon icon={CheckmarkCircle02Icon} /> Approved by you
                   </span>
                   <span
                     aria-hidden="true"
-                    className="m-during absolute inset-0 flex items-center gap-2.5"
-                    style={at(2.15, 2.9)}
+                    className="m-gone absolute left-4 text-ink"
+                    style={at(1.95)}
                   >
-                    <Busy /> Looking it up in a cloud browser
+                    Waiting for your approval
                   </span>
                 </p>
-                <div className="m-rise mt-5" style={at(3.05)}>
-                  <p className="text-ink-soft">The delivery status of PO-3003 is</p>
-                  <p className="title lit mt-1 text-6xl sm:text-7xl">Delayed</p>
-                  <p className="mt-4 flex items-start gap-2 font-mono text-[0.8125rem] text-ink-soft">
-                    <Icon icon={Link01Icon} size={16} className="mt-0.5" />
-                    <span className="wrap-anywhere">{SITE}/orders</span>
-                  </p>
-                </div>
-                <Said className="mt-6" time={3.7}>
-                  Add that result to MOBL-57
-                </Said>
-                <div
-                  aria-hidden="true"
-                  className="hollow mt-6 flex h-12 items-center justify-between rounded-control pr-2 pl-4 text-ink-faint"
-                >
-                  Write a message
-                  <span className="raised inline-flex size-8 items-center justify-center rounded-chip text-ink-soft">
-                    <Icon icon={ArrowUp02Icon} size={16} />
-                  </span>
-                </div>
               </div>
-              <Shine />
+              <p className="relative mt-5 h-6 text-[0.9375rem] text-ink-soft">
+                <span className="m-fade flex items-center gap-2.5" style={at(3)}>
+                  <Icon icon={Globe02Icon} size={16} /> Looked it up in a cloud browser
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="m-during absolute inset-0 flex items-center gap-2.5"
+                  style={at(2.15, 2.9)}
+                >
+                  <Busy /> Looking it up in a cloud browser
+                </span>
+              </p>
+              <div className="m-rise mt-5" style={at(3.05)}>
+                <p className="text-ink-soft">The delivery status of PO-3003 is</p>
+                <p className="title lit mt-1 text-6xl sm:text-7xl">Delayed</p>
+                <p className="mt-4 flex items-start gap-2 font-mono text-[0.8125rem] text-ink-soft">
+                  <Icon icon={Link01Icon} size={16} className="mt-0.5" />
+                  <span className="wrap-anywhere">{SITE}/orders</span>
+                </p>
+              </div>
+              <Said className="mt-6" time={3.7}>
+                Add that result to MOBL-57
+              </Said>
+              <div
+                aria-hidden="true"
+                className="hollow mt-6 flex h-12 items-center justify-between rounded-control pr-2 pl-4 text-ink-faint"
+              >
+                Write a message
+                <span className="raised inline-flex size-8 items-center justify-center rounded-chip text-ink-soft">
+                  <Icon icon={ArrowUp02Icon} size={16} />
+                </span>
+              </div>
             </div>
+            <Shine />
           </div>
           {/* The result travels to the work item. */}
           <span
@@ -413,16 +411,13 @@ export function Ask() {
 /** The work item, with the comment a run leaves on it, word for word. */
 function Comment() {
   return (
-    <div
-      data-strand=""
-      className="backdrop backdrop-quiet relative max-w-[27rem] self-start p-3 sm:p-5 lg:w-full"
-    >
+    <div data-strand="" className="relative max-w-[27rem] self-start lg:w-full">
       <p className="sr-only">
         The comment on MOBL-57: Look up a supplier order, verified result. Delivery status Delayed,
         order number PO-3003, with its source, the time it was read and the run.
       </p>
       <div aria-hidden="true">
-        <Scene only="(max-width: 1023px)" className="illustration relative rounded-card">
+        <Scene only="(max-width: 1023px)" className="lifted illustration relative rounded-card">
           <div className="px-5 pt-4 pb-5">
             <p className="flex items-center justify-between gap-4 text-[0.9375rem]">
               <span className="font-semibold">MOBL-57</span>

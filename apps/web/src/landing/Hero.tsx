@@ -164,38 +164,36 @@ export function Hero() {
 
       <figure className="pool wrap relative isolate mt-12 lg:mt-10">
         <i data-strand="" className="absolute top-0 left-1/2 size-px" />
-        <div className="backdrop px-2.5 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-12 lg:px-12 lg:pt-12 lg:pb-16">
-          <div
-            ref={stage}
-            data-scene="ready"
-            aria-hidden="true"
-            className="stage illustration relative rounded-card"
-          >
-            <div className="overflow-hidden rounded-[inherit] lg:grid lg:grid-cols-[1fr_23.5rem]">
-              <Website />
-              <Recorder />
-            </div>
-            <span
-              data-pointer=""
-              aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-0 z-3 origin-top-left opacity-0"
-            >
-              <svg
-                aria-hidden="true"
-                width="22"
-                height="26"
-                viewBox="0 0 22 26"
-                className="drop-shadow-md"
-              >
-                <path
-                  d="M2 2v18.5l4.9-4.6 3.2 7.4 3.7-1.6-3.2-7.3h6.7Z"
-                  className="fill-ink stroke-canvas"
-                  strokeWidth="1.8"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
+        <div
+          ref={stage}
+          data-scene="ready"
+          aria-hidden="true"
+          className="stage lifted illustration relative rounded-card"
+        >
+          <div className="overflow-hidden rounded-[inherit] lg:grid lg:grid-cols-[1fr_23.5rem]">
+            <Website />
+            <Recorder />
           </div>
+          <span
+            data-pointer=""
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 z-3 origin-top-left opacity-0"
+          >
+            <svg
+              aria-hidden="true"
+              width="22"
+              height="26"
+              viewBox="0 0 22 26"
+              className="drop-shadow-md"
+            >
+              <path
+                d="M2 2v18.5l4.9-4.6 3.2 7.4 3.7-1.6-3.2-7.3h6.7Z"
+                className="fill-ink stroke-canvas"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
         </div>
         <figcaption className="relative mt-5 flex min-h-9 flex-wrap items-center justify-between gap-x-8 gap-y-2 text-sm text-ink-soft">
           <span className="sr-only">
