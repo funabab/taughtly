@@ -148,8 +148,9 @@ export function Contract() {
           <Title id="admins-title">Read a skill before you trust it</Title>
           <p className="mt-6 max-w-[46ch] text-lg text-ink-soft">
             A skill names the website it may open, every step it takes and the checks its result
-            must pass. Skills read by default. A step that sends a change needs a person to approve
-            the exact change on every run, and payments, deletes, sign-ins and uploads are refused.
+            must pass. Skills read by default, and can sign in with a login a site admin stored. A
+            step that sends a change needs a person to approve the exact change on every run, and
+            payments, deletes and uploads are refused.
           </p>
           <Limits />
         </div>
