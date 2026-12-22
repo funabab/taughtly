@@ -173,7 +173,7 @@ function Row({ term, children }: { term: string; children: ReactNode }) {
   );
 }
 
-function SchemaFields({
+export function SchemaFields({
   schema,
   texts,
   errors,

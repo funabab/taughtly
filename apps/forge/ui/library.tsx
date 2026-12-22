@@ -1,5 +1,6 @@
 import {
   Add01Icon,
+  Calendar03Icon,
   Delete02Icon,
   Message01Icon,
   PencilEdit02Icon,
@@ -120,6 +121,7 @@ export function SkillTable({
   rovoEnabled,
   onTry,
   onRun,
+  onSchedule,
   onOpen,
   onDelete,
 }: {
@@ -129,6 +131,8 @@ export function SkillTable({
   onTry: (skill: RegisteredSkill) => void;
   /** Opens the test for a draft, or the run form for a published skill. */
   onRun: (skill: RegisteredSkill) => void;
+  /** Sets a published skill to run on a schedule (ADR 0013). */
+  onSchedule: (skill: RegisteredSkill) => void;
   /** Shows the skill's versions, where its owner can edit it or roll it back. */
   onOpen: (skill: RegisteredSkill) => void;
   onDelete: (skill: RegisteredSkill) => void;
@@ -178,6 +182,12 @@ export function SkillTable({
                   )}
                   {skill.status === 'published' ? 'Run' : 'Test'}
                 </Button>
+                {skill.status === 'published' && (
+                  <Button aria-label={`Schedule ${name}`} onClick={() => onSchedule(skill)}>
+                    <Icon icon={Calendar03Icon} size={16} />
+                    Schedule
+                  </Button>
+                )}
                 {rovoEnabled && skill.status === 'published' && (
                   <Button aria-label={`Ask Rovo about ${name}`} onClick={() => onTry(skill)}>
                     <Icon icon={Message01Icon} size={16} />

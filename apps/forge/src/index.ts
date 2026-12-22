@@ -1,10 +1,13 @@
 import api, { route } from '@forge/api';
 import { createActions, type JiraUser } from './actions.js';
 import { forgeDrafter } from './drafter.js';
+import { forgeScheduleStore } from './registry/forge-schedule-store.js';
 import { forgeStore } from './registry/forge-store.js';
+import { createSchedules } from './registry/schedules.js';
+import { createRegistry } from './registry/service.js';
 import { createResolver } from './resolver.js';
 import { forgeRunner } from './runner.js';
-import { jiraWorkItems } from './work-items.js';
+import { jiraWorkItems, jiraWorkItemsAs } from './work-items.js';
 
 async function fetchCurrentUser(): Promise<JiraUser> {
   const response = await api.asUser().requestJira(route`/rest/api/3/myself`);
@@ -26,4 +29,19 @@ export const {
   draftSkill,
 } = createActions({ ...dependencies, fetchCurrentUser, drafter: forgeDrafter });
 
-export const handler = createResolver(dependencies);
+export const handler = createResolver({
+  ...dependencies,
+  schedules: forgeScheduleStore,
+  jiraAs: jiraWorkItemsAs,
+});
+
+/** The `scheduledTrigger` module. It has no user in session: each check acts as its owner (ADR 0013). */
+export async function runScheduledChecks() {
+  const { started } = await createSchedules({
+    ...dependencies,
+    registry: createRegistry(forgeStore),
+    schedules: forgeScheduleStore,
+    jiraAs: jiraWorkItemsAs,
+  }).tick();
+  if (started > 0) console.log(JSON.stringify({ event: 'schedule.tick_left_pending', started }));
+}

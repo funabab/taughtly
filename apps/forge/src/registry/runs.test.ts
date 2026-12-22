@@ -440,4 +440,20 @@ describe('skills that change data (ADR 0015)', () => {
     });
     expect(asked).toMatchObject({ approvalRequired: true, purpose: 'test' });
   });
+
+  it('a schedule can never run it, and scheduled lookups say they are scheduled', async () => {
+    const { runs, started } = setup(verified({ reference: 'UPD-1' }));
+    await expect(
+      runs.startScheduled(
+        ada,
+        write.contract.skill_id,
+        { order_id: 'PO-3003', message: 'x' },
+        'k-1',
+      ),
+    ).rejects.toEqual(code('ACCESS_DENIED'));
+    expect(started).toHaveLength(0);
+    publishSkill();
+    await runs.startScheduled(ada, skillId(), { order_id: 'A-1' }, 'k-2');
+    expect(started[0]).toMatchObject({ trigger: 'schedule', idempotency_key: 'k-2' });
+  });
 });

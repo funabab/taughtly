@@ -4,15 +4,18 @@ import type { Health, RegistryActor, RegistryResult } from '@taughtly/contracts'
 import { compileRecording } from '@taughtly/skill-compiler';
 import { actorFrom } from './actor.js';
 import { createRuns } from './registry/runs.js';
+import { createSchedules } from './registry/schedules.js';
 import { createRegistry, RegistryFailure, toResult } from './registry/service.js';
 
-type ResolverDependencies = Omit<Parameters<typeof createRuns>[0], 'registry'>;
+type ResolverDependencies = Omit<Parameters<typeof createRuns>[0], 'registry'> &
+  Omit<Parameters<typeof createSchedules>[0], 'registry'>;
 
 /** Resolvers behind the native Taughtly page. */
 export function createResolver(dependencies: ResolverDependencies) {
   const { store } = dependencies;
   const registry = createRegistry(store);
   const runs = createRuns({ ...dependencies, registry });
+  const checks = createSchedules({ ...dependencies, registry });
   const resolver = new Resolver();
 
   function define<T>(
@@ -58,6 +61,11 @@ export function createResolver(dependencies: ResolverDependencies) {
   define('recordings.compile', async (_actor, payload) =>
     compileRecording((payload as { recording?: unknown } | undefined)?.recording),
   );
+  // Scheduled checks (ADR 0013). Each person sees and changes only their own.
+  define('schedules.list', (actor) => checks.list(actor));
+  define('schedules.create', (actor, payload) => checks.create(actor, payload));
+  define('schedules.setEnabled', (actor, payload) => checks.setEnabled(actor, payload));
+  define('schedules.delete', (actor, payload) => checks.remove(actor, payload));
   define('agentCalls.list', (actor) => store.listAgentCalls(actor.accountId));
 
   return resolver.getDefinitions();

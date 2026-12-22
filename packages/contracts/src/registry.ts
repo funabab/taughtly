@@ -190,6 +190,8 @@ export interface ResultComment {
   titles: Record<string, string>;
   /** Signed link to the picture of the page, if the run has one. */
   proof?: RunView['proof'];
+  /** Set when a scheduled check added it rather than a person (ADR 0013). */
+  scheduled?: boolean;
 }
 
 /**
