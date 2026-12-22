@@ -17,7 +17,7 @@
         "FORGE_APP_ID": "ari:cloud:ecosystem::app/e548f39a-0f03-48a1-94ff-c57feef5a63e",
         // Workers Free allows 600 seconds a day for the whole account.
         "BROWSER_DAILY_CAP_SECONDS": 570,
-        // Our own practice site: only here may a test of a skill that changes data really submit (ADR 0015).
+        // Our own practice site: only here may a test of a skill that changes data really submit (ADR 0016).
         "PRACTICE_ORIGINS": "https://supplier-demo.devfunsho.me"
       },
       "browser": { "binding": "BROWSER" },
@@ -77,7 +77,7 @@
         "FORGE_APP_ID": "ari:cloud:ecosystem::app/e548f39a-0f03-48a1-94ff-c57feef5a63e",
         // The provider count behind this cap covers the whole account, so development shares it.
         "BROWSER_DAILY_CAP_SECONDS": 570,
-        // Our own practice site: only here may a test of a skill that changes data really submit (ADR 0015).
+        // Our own practice site: only here may a test of a skill that changes data really submit (ADR 0016).
         "PRACTICE_ORIGINS": "https://supplier-demo.devfunsho.me"
       },
       "browser": { "binding": "BROWSER" },

@@ -1,5 +1,10 @@
 import type { BrowserContext, Locator, Page } from '@cloudflare/playwright';
-import { type FormTarget, type SkillPagePort, UnsupportedControlError } from '@taughtly/contracts';
+import {
+  type FormTarget,
+  type PageList,
+  type SkillPagePort,
+  UnsupportedControlError,
+} from '@taughtly/contracts';
 import type { SkillContract, SkillLocator } from '@taughtly/skill-schema';
 
 const ACTION_MS = 10_000;
@@ -8,13 +13,15 @@ const APPEAR_MS = 6_000;
 const POLL_MS = 150;
 const PROOF_QUALITY = 60;
 const PROOF_MS = 4_000;
+/** Characters kept of one table cell. */
+const MAX_CELL = 500;
 
 /** How long a submit click may take to send its one allowed request. */
 const SUBMIT_WAIT_MS = 6_000;
 
 /**
  * Stops every request that could change data, except a write skill's one declared submit request,
- * and that only once, while the runtime has opened the gate just before the approved click (ADR 0015).
+ * and that only once, while the runtime has opened the gate just before the approved click (ADR 0016).
  *
  * This cannot see what a server does with a GET, so a site that changes data on GET is not covered.
  */
@@ -210,6 +217,11 @@ export class PlaywrightSkillPage implements SkillPagePort {
     return (await this.#one(locator)).innerText({ timeout: ACTION_MS });
   }
 
+  async readList(locator: SkillLocator, maxRows: number): Promise<PageList | null> {
+    const element = await this.#one(locator);
+    return element.evaluate(readTableOrList, { maxRows, maxCell: MAX_CELL });
+  }
+
   /**
    * A JPEG of the visible part of the page, for proof (ADR 0011). Null when the page is not on one of
    * these origins or the picture fails: proof is never worth losing a result over.
@@ -334,6 +346,62 @@ function selectedLabel(node: unknown): string {
   const list = node as { selectedOptions?: ArrayLike<{ label: string }> };
   const chosen = list.selectedOptions?.[0];
   return chosen ? chosen.label.replace(/\s+/g, ' ').trim() : '';
+}
+
+interface ListElement extends PageElement {
+  innerText: string;
+  children: ArrayLike<ListElement>;
+  querySelectorAll(selector: string): ArrayLike<ListElement>;
+  closest(selector: string): ListElement | null;
+  checkVisibility?(): boolean;
+}
+
+/**
+ * Reads a table, an ARIA table or grid, or a list. Rows of a table nested inside this one are left
+ * out, and so are hidden rows. A table's headings come from its first row made only of headings.
+ */
+function readTableOrList(
+  node: unknown,
+  { maxRows, maxCell }: { maxRows: number; maxCell: number },
+): { headers: string[]; rows: string[][]; total: number } | null {
+  const root = node as ListElement;
+  const role = root.getAttribute('role') ?? '';
+  const text = (element: ListElement) =>
+    // biome-ignore lint/performance/useDomNodeTextContent: the visible text is what a person reads.
+    (element.innerText ?? '').replace(/\s+/g, ' ').trim().slice(0, maxCell);
+  const shown = (element: ListElement) => element.checkVisibility?.() ?? true;
+  const isTable = root.localName === 'table' || ['table', 'grid', 'treegrid'].includes(role);
+  if (isTable) {
+    const tables = 'table,[role=table],[role=grid],[role=treegrid]';
+    const rows = Array.from(root.querySelectorAll('tr,[role=row]')).filter(
+      (row) => row.closest(tables) === root && shown(row),
+    );
+    const cellsOf = (row: ListElement) =>
+      Array.from(row.children).filter((cell) =>
+        cell.matches('th,td,[role=cell],[role=gridcell],[role=columnheader],[role=rowheader]'),
+      );
+    const headingRow = rows.find((row) => {
+      const cells = cellsOf(row);
+      return cells.length > 0 && cells.every((cell) => cell.matches('th,[role=columnheader]'));
+    });
+    const data = rows.filter((row) => row !== headingRow && cellsOf(row).length > 0);
+    return {
+      headers: headingRow ? cellsOf(headingRow).map(text) : [],
+      rows: data.slice(0, maxRows).map((row) => cellsOf(row).map(text)),
+      total: data.length,
+    };
+  }
+  if (['ul', 'ol'].includes(root.localName) || role === 'list') {
+    const items = Array.from(root.children).filter(
+      (item) => item.matches('li,[role=listitem]') && shown(item),
+    );
+    return {
+      headers: [],
+      rows: items.slice(0, maxRows).map((item) => [text(item)]),
+      total: items.length,
+    };
+  }
+  return null;
 }
 
 interface Control {

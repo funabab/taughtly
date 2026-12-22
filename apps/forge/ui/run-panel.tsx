@@ -2,13 +2,29 @@ import { router } from '@forge/bridge';
 import { ArrowLeft02Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import type { AddedResult, SkillRunReport } from '@taughtly/contracts';
 import { Icon } from '@taughtly/shared-ui';
-import type { ObjectSchema, RegisteredSkill } from '@taughtly/skill-schema';
+import {
+  type ExpectedValues,
+  type ListField,
+  listColumns,
+  listFields,
+  type ObjectSchema,
+  type OutputSchema,
+  type RegisteredSkill,
+  type Row,
+  scalarFields,
+} from '@taughtly/skill-schema';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { ChangeNeeded } from '../src/registry/runs.js';
 import { messageOf, registry } from './api.js';
 import { approveChange } from './approvals.js';
 import { Button, Field, Message } from './components.js';
-import { type FieldTexts, toFieldValues } from './field-values.js';
+import {
+  cellKey,
+  countKey,
+  type FieldTexts,
+  toExpectedList,
+  toFieldValues,
+} from './field-values.js';
 import { ChangesData } from './library.js';
 
 const POLL_MS = 2_000;
@@ -39,7 +55,7 @@ async function followRun(first: SkillRunReport, isOpen: () => boolean) {
 }
 
 /**
- * The exact change a skill will make, and the only place it can be approved (ADR 0015). Approving
+ * The exact change a skill will make, and the only place it can be approved (ADR 0016). Approving
  * asks the runtime for a 15-minute, one-use approval of exactly these values, then sends it.
  */
 export function ChangeApproval({
@@ -54,7 +70,7 @@ export function ChangeApproval({
   };
   /** The version the change was planned on. */
   skill: Pick<RegisteredSkill, 'contract' | 'contractHash'>;
-  schema: ObjectSchema;
+  schema: OutputSchema;
   onDone?: (report: SkillRunReport) => void;
   onDismiss?: () => void;
 }) {
@@ -108,17 +124,17 @@ export function ChangeApproval({
           : 'Nothing has been sent yet. Check every value: this is exactly what will be sent.'}
       </p>
       <dl className="mt-4 divide-y divide-line rounded-lg border border-line">
-        <Row term="Site">{plan.site}</Row>
-        <Row term="Page">{plan.page}</Row>
+        <PlanRow term="Site">{plan.site}</PlanRow>
+        <PlanRow term="Page">{plan.page}</PlanRow>
         {plan.fields.map(({ field, value }) => (
-          <Row key={field} term={field}>
+          <PlanRow key={field} term={field}>
             “{String(value)}”
-          </Row>
+          </PlanRow>
         ))}
-        <Row term="Button">“{plan.button}”</Row>
-        <Row term="Request">
+        <PlanRow term="Button">“{plan.button}”</PlanRow>
+        <PlanRow term="Request">
           {plan.request.method} {new URL(plan.request.url).pathname}
-        </Row>
+        </PlanRow>
       </dl>
       <p className="mt-3 text-subtlest text-xs">
         Your approval covers this one run with these exact values, and it ends at{' '}
@@ -164,7 +180,7 @@ export function ChangeApproval({
   );
 }
 
-function Row({ term, children }: { term: string; children: ReactNode }) {
+function PlanRow({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[10rem_1fr]">
       <dt className="text-subtle">{term}</dt>
@@ -235,6 +251,22 @@ export function SchemaFields({
   });
 }
 
+/** Single values and lists the author expects, or the errors to show on the form. */
+function toExpected(
+  schema: OutputSchema,
+  texts: FieldTexts,
+): { ok: true; values: ExpectedValues } | { ok: false; errors: Record<string, string> } {
+  const scalars = toFieldValues(scalarFields(schema), texts);
+  const errors = scalars.ok ? {} : { ...scalars.errors };
+  const values: ExpectedValues = scalars.ok ? { ...scalars.values } : {};
+  for (const [name, field] of listFields(schema)) {
+    const list = toExpectedList(name, field, texts);
+    if (list.ok) values[name] = list.value;
+    else Object.assign(errors, list.errors);
+  }
+  return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, values };
+}
+
 const show = (value: string | number | boolean | undefined) =>
   value === undefined || value === ''
     ? 'Empty'
@@ -244,14 +276,17 @@ const show = (value: string | number | boolean | undefined) =>
         ? 'No'
         : value;
 
-function Result({ report, schema }: { report: SkillRunReport; schema: ObjectSchema }) {
+function Result({ report, schema }: { report: SkillRunReport; schema: OutputSchema }) {
   if (!report.result) return null;
   const { output, evidence } = report.result;
+  const values = Object.entries(output ?? {}).flatMap(([name, value]) =>
+    Array.isArray(value) ? [] : [[name, value] as const],
+  );
   return (
     <div className="mt-4 rounded-xl border border-line">
-      {output && (
+      {values.length > 0 && (
         <dl className="divide-y divide-line">
-          {Object.entries(output).map(([name, value]) => (
+          {values.map(([name, value]) => (
             <div key={name} className="grid gap-1 px-4 py-3 sm:grid-cols-[12rem_1fr]">
               <dt className="text-subtle">{schema.properties[name]?.title ?? name}</dt>
               <dd className="min-w-0 break-words font-medium">{show(value)}</dd>
@@ -259,10 +294,144 @@ function Result({ report, schema }: { report: SkillRunReport; schema: ObjectSche
           ))}
         </dl>
       )}
+      {listFields(schema).map(([name, field]) => {
+        const rows = output?.[name];
+        return Array.isArray(rows) ? (
+          <ResultTable
+            key={name}
+            title={field.title ?? name}
+            field={field}
+            rows={rows}
+            total={evidence.rows_on_page?.[name] ?? rows.length}
+          />
+        ) : null;
+      })}
       <p className="break-words border-line border-t px-4 py-3 text-subtlest text-xs first:border-t-0">
         Read from {evidence.source_url} on {dateTime.format(new Date(evidence.observed_at))}
       </p>
     </div>
+  );
+}
+
+/** A list result as the website showed it, row by row. */
+function ResultTable({
+  title,
+  field,
+  rows,
+  total,
+}: {
+  title: string;
+  field: ListField;
+  rows: Row[];
+  total: number;
+}) {
+  const columns = listColumns(field);
+  const count =
+    total > rows.length
+      ? `The first ${rows.length} of ${total} rows`
+      : `${total} ${total === 1 ? 'row' : 'rows'}`;
+  return (
+    <div className="border-line border-b last:border-b-0">
+      <p className="px-4 pt-3 font-medium">
+        {title} <span className="font-normal text-subtle">· {count}</span>
+      </p>
+      {rows.length === 0 ? (
+        <p className="px-4 pt-1 pb-3 text-subtle">The website showed no rows.</p>
+      ) : (
+        <div className="overflow-x-auto px-4 pb-3">
+          <table className="mt-2 w-full border-collapse text-left">
+            <thead>
+              <tr>
+                {columns.map(([name, column]) => (
+                  <th
+                    key={name}
+                    scope="col"
+                    className="whitespace-nowrap border-line border-b py-2 pr-4 font-normal text-subtle"
+                  >
+                    {column.title ?? name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                // Rows have no ID of their own, and the list never changes once shown.
+                <tr key={index} className="border-line border-b last:border-b-0">
+                  {columns.map(([name]) => (
+                    <td key={name} className="break-words py-2 pr-4 align-top">
+                      {show(row[name])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** What the author knows about a list: how many rows it has, and one row that is in it. */
+function ExpectedList({
+  name,
+  field,
+  texts,
+  errors,
+  onChange,
+}: {
+  name: string;
+  field: ListField;
+  texts: FieldTexts;
+  errors: Record<string, string>;
+  onChange: (key: string, text: string) => void;
+}) {
+  const title = field.title ?? name;
+  return (
+    <fieldset className="space-y-5 rounded-xl border border-line p-4">
+      <legend className="px-1 font-medium">{title}</legend>
+      <div className="sm:max-w-60">
+        <Field
+          label="Number of rows"
+          required
+          hint="Count the rows on the website for these inputs."
+          error={errors[countKey(name)]}
+        >
+          {(control) => (
+            <input
+              {...control}
+              value={texts[countKey(name)] ?? ''}
+              autoComplete="off"
+              inputMode="numeric"
+              maxLength={6}
+              onChange={({ target }) => onChange(countKey(name), target.value)}
+            />
+          )}
+        </Field>
+      </div>
+      <div>
+        <p className="font-medium">A row you know is there</p>
+        <p className="mt-1 text-subtle">
+          Fill in the columns you know. The test passes only if one row has all of them.
+        </p>
+        <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          {listColumns(field).map(([column, cell]) => (
+            <Field key={column} label={cell.title ?? column} error={errors[cellKey(name, column)]}>
+              {(control) => (
+                <input
+                  {...control}
+                  value={texts[cellKey(name, column)] ?? ''}
+                  autoComplete="off"
+                  inputMode={cell.type === 'string' ? 'text' : 'decimal'}
+                  maxLength={2000}
+                  onChange={({ target }) => onChange(cellKey(name, column), target.value)}
+                />
+              )}
+            </Field>
+          ))}
+        </div>
+      </div>
+    </fieldset>
   );
 }
 
@@ -422,7 +591,7 @@ export function RunPanel({
   async function start(event: FormEvent) {
     event.preventDefault();
     const typedInputs = toFieldValues(input_schema, inputs);
-    const typedExpected = toFieldValues(output_schema, expectsValues ? expected : {});
+    const typedExpected = toExpected(output_schema, expectsValues ? expected : {});
     if (!typedInputs.ok || (expectsValues && !typedExpected.ok)) {
       setErrors({
         inputs: typedInputs.ok ? {} : typedInputs.errors,
@@ -516,13 +685,25 @@ export function RunPanel({
               </p>
               <div className="space-y-5">
                 <SchemaFields
-                  schema={output_schema}
+                  schema={scalarFields(output_schema)}
                   texts={expected}
                   errors={errors.expected ?? {}}
                   onChange={(name, text) =>
                     setExpected((current) => ({ ...current, [name]: text }))
                   }
                 />
+                {listFields(output_schema).map(([name, field]) => (
+                  <ExpectedList
+                    key={name}
+                    name={name}
+                    field={field}
+                    texts={expected}
+                    errors={errors.expected ?? {}}
+                    onChange={(key, text) =>
+                      setExpected((current) => ({ ...current, [key]: text }))
+                    }
+                  />
+                ))}
               </div>
             </section>
           )}
@@ -592,7 +773,7 @@ const testTitles = {
   inconclusive: 'The test couldn’t finish',
 };
 
-export function Outcome({ report, schema }: { report: SkillRunReport; schema: ObjectSchema }) {
+export function Outcome({ report, schema }: { report: SkillRunReport; schema: OutputSchema }) {
   const { error, result, test } = report;
   const reason = [error?.message, error?.nextAction].filter(Boolean).join(' ');
   if (test) {

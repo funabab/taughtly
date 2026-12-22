@@ -1,5 +1,5 @@
 import { oc } from '@orpc/contract';
-import { skillContractSchema } from '@taughtly/skill-schema';
+import { MAX_ROWS, skillContractSchema } from '@taughtly/skill-schema';
 import { z } from 'zod';
 
 /**
@@ -20,13 +20,13 @@ export const startRunRequestSchema = z.strictObject({
   /** Atlassian account the app acted for. Recorded for audit; it grants nothing by itself. */
   actor_account_id: z.string().min(1).max(128),
   /**
-   * `test`: a write skill only dry-runs up to its submit, except on a practice site (ADR 0015).
+   * `test`: a write skill only dry-runs up to its submit, except on a practice site (ADR 0016).
    * `use`: a published skill doing its job.
    */
   purpose: z.enum(['test', 'use']).default('use'),
   /**
    * What started the run. A write skill is refused for `schedule` and `automation`, whatever else the
-   * request says (ADR 0015).
+   * request says (ADR 0016).
    */
   trigger: z.enum(['person', 'agent', 'schedule', 'automation']).default('person'),
   /** For a write skill that submits: the approval a person gave in Jira for exactly this run. */
@@ -92,18 +92,28 @@ export const runErrorSchema = z.object({
   message: z.string(),
 });
 
+const scalarSchema = z.union([z.string(), z.number(), z.boolean()]);
+
 export const runResultSchema = z.object({
   /**
    * `not_found`: the site itself reported that no record matches. Verified, with no output.
-   * `dry_run`: a write skill's test stopped before its submit, after checking the form (ADR 0015).
+   * `dry_run`: a write skill's test stopped before its submit, after checking the form (ADR 0016).
    */
   outcome: z.enum(['completed', 'not_found', 'dry_run']),
-  output: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).nullable(),
+  /** A list result is an array of rows, at most MAX_ROWS of them (ADR 0015). */
+  output: z
+    .record(
+      z.string(),
+      z.union([scalarSchema, z.array(z.record(z.string(), scalarSchema)).max(MAX_ROWS)]),
+    )
+    .nullable(),
   evidence: z.object({
     /** Origin and path only. */
     source_url: z.string(),
     observed_at: z.string(),
     checks: z.array(z.object({ check: z.string(), passed: z.boolean() })),
+    /** For each list result, how many rows the page showed. More than the output holds when capped. */
+    rows_on_page: z.record(z.string(), z.number().int().min(0)).optional(),
   }),
   /** For a write skill: whether the declared request was sent, and what the site answered. */
   change: z
@@ -162,7 +172,7 @@ export const runsContract = {
 
 /**
  * POST /v1/approvals. Sent by the Taughtly page in Jira itself, so the token names the signed-in person
- * (ADR 0015). Rovo, MCP clients, schedules and Automation run without one, so they cannot approve.
+ * (ADR 0016). Rovo, MCP clients, schedules and Automation run without one, so they cannot approve.
  */
 export const createApprovalRequestSchema = z.strictObject({
   skill: skillContractSchema,

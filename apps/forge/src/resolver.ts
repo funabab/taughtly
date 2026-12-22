@@ -52,7 +52,7 @@ export function createResolver(dependencies: ResolverDependencies) {
   define('skills.run', (actor, payload) => runs.start(actor, payload));
   define('runs.check', (actor, payload) => runs.check(actor, payload));
   // Only this page can approve a change: it gets the approval from the runtime itself, with a token
-  // that names the signed-in person, then starts the run with it here (ADR 0015).
+  // that names the signed-in person, then starts the run with it here (ADR 0016).
   define('changes.list', (actor) => runs.listChanges(actor));
   define('changes.run', (actor, payload) => runs.runApproved(actor, payload));
   define('runs.addResult', (actor, payload) => runs.addResult(actor, payload));

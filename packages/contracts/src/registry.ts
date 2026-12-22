@@ -1,5 +1,6 @@
 import type {
   ChangePlan,
+  ExpectedValues,
   FieldValues,
   RegisteredSkill,
   SkillContract,
@@ -71,9 +72,14 @@ export interface SkillVersionsData {
 export interface SkillFieldSummary {
   name: string;
   title: string;
+  /** `list` for a list result, whose columns are below. */
   type: string;
   required: boolean;
   description?: string;
+  /** The only values the field takes, when the skill names them. */
+  choices?: string[];
+  /** The columns of each row of a list result. */
+  columns?: SkillFieldSummary[];
 }
 
 export interface RegistrySkillSummary {
@@ -130,7 +136,7 @@ export interface SkillRun {
   actorAccountId: string;
   purpose: 'test' | 'use';
   /** Set for a test only. */
-  expected?: FieldValues;
+  expected?: ExpectedValues;
   startedAt: string;
   /** `claimed` without `posted` means Jira never confirmed, so the comment may or may not exist. */
   delivery?: {
@@ -167,7 +173,7 @@ export interface SkillRunReport {
   message: string;
   /** A picture of the page as the run left it, behind a link that expires (ADR 0011). */
   proof: RunView['proof'];
-  /** For a submitted change: the page just before the submit (ADR 0015). */
+  /** For a submitted change: the page just before the submit (ADR 0016). */
   proofBefore?: RunView['proof_before'];
   /**
    * For agents, once finished with a result: the values and their source in one line, such as
@@ -188,6 +194,8 @@ export interface ResultComment {
   result: RunResult;
   /** Labels for the output fields. */
   titles: Record<string, string>;
+  /** Labels for the columns of each list result, by list and then column. */
+  columns?: Record<string, Record<string, string>>;
   /** Signed link to the picture of the page, if the run has one. */
   proof?: RunView['proof'];
   /** Set when a scheduled check added it rather than a person (ADR 0013). */
@@ -239,7 +247,7 @@ export interface AgentCall {
 
 /**
  * A change a write skill would make, waiting for the person who asked to approve it in the Taughtly
- * page in Jira (ADR 0015). Only that person can see or approve it.
+ * page in Jira (ADR 0016). Only that person can see or approve it.
  */
 export interface ChangeRequest {
   changeId: string;

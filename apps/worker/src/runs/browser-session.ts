@@ -13,7 +13,7 @@ const IDLE_MS = 15_000;
 
 /**
  * `proof`: a JPEG of the page as the skill left it, when it could be taken (ADR 0011). `proofBefore`:
- * the page just before a change was submitted (ADR 0015).
+ * the page just before a change was submitted (ADR 0016).
  */
 export type SkillSessionResult =
   | { kind: 'verified'; result: RunResult; proof?: Uint8Array; proofBefore?: Uint8Array }

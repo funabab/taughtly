@@ -9,12 +9,16 @@ import {
   type FieldValues,
   FORBIDDEN_WRITE,
   type ObjectSchema,
+  type OutputSchema,
+  type OutputValues,
   planChange,
+  rowLimit,
   type SkillAssertion,
   type SkillContract,
   type SkillLocator,
+  type SkillNode,
   type SkillValue,
-  validateFields,
+  validateOutput,
 } from '@taughtly/skill-schema';
 
 /** A run that stopped without a verified result. The message is safe to show. */
@@ -29,7 +33,7 @@ export class SkillRunError extends Error {
 }
 
 /**
- * How a write skill's submit step is handled (ADR 0015). `read`: there must be none. `dry_run`: check
+ * How a write skill's submit step is handled (ADR 0016). `read`: there must be none. `dry_run`: check
  * everything up to the submit, then stop. `submit`: a person approved this exact change for this run.
  */
 export type SubmitMode = 'read' | 'dry_run' | 'submit';
@@ -71,6 +75,9 @@ export async function runSkill(
 
   async function steps(): Promise<RunResult> {
     const raw: Record<string, string> = {};
+    /** List results as page text, one record of cells per row. */
+    const lists: Record<string, Record<string, string>[]> = {};
+    const rowsOnPage: Record<string, number> = {};
     let evidenceUrl = '';
     /** Input values entered so far, to explain why the page may be missing something. */
     const entered: string[] = [];
@@ -93,9 +100,9 @@ export async function runSkill(
         }
         case 'fill':
           await requireOne(page, skill, node.locator, 'field', entered);
-          await fill(page, node, resolveValue(node.value, inputs, {}));
+          await fill(page, node, inputValue(node.value, inputs));
           if ('ref' in node.value) {
-            const value = resolveValue(node.value, inputs, {});
+            const value = inputValue(node.value, inputs);
             if (typeof value === 'string' || typeof value === 'number') entered.push(String(value));
           }
           break;
@@ -191,14 +198,30 @@ export async function runSkill(
           }
           break;
         }
+        case 'extract_list': {
+          const read = await readList(page, skill, node, entered);
+          lists[node.field] = read.rows;
+          rowsOnPage[node.field] = read.total;
+          evidenceUrl = page.currentUrl();
+          break;
+        }
       }
     }
 
     assertSafe(page, skill);
-    const typed = validateFields(skill.output_schema, coerce(skill, raw));
+    const typed = validateOutput(skill.output_schema, {
+      ...coerce(skill.output_schema, raw),
+      ...Object.fromEntries(
+        Object.entries(lists).map(([name, rows]) => {
+          const field = skill.output_schema.properties[name];
+          const columns = field?.type === 'array' ? field.items : undefined;
+          return [name, rows.map((row) => (columns ? coerce(columns, row) : row))];
+        }),
+      ),
+    });
     if (!typed.ok) {
       const problems = typed.problems.map((problem) =>
-        problem.replace(/^[a-z0-9_]+/, (name) => titleOf(skill.output_schema, name)),
+        readableProblem(skill.output_schema, problem),
       );
       throw new SkillRunError(
         'OUTPUT_INVALID',
@@ -214,18 +237,95 @@ export async function runSkill(
         `The page may show the wrong record. ${failed.map((a) => explain(a, skill)).join(' ')}`,
       );
     }
-    return {
+    const result: RunResult = {
       outcome: 'completed',
       output: typed.values,
       evidence: evidence(evidenceUrl, now(), checks),
       ...(change ? { change } : {}),
     };
+    if (Object.keys(rowsOnPage).length > 0) result.evidence.rows_on_page = rowsOnPage;
+    return result;
   }
+}
+
+type ListNode = Extract<SkillNode, { op: 'extract_list' }>;
+
+const clean = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+/**
+ * Reads one table or list into rows of text, keyed by column. A row keeps only the cells that have
+ * text. At most the list's row limit is kept; `total` says how many the page showed.
+ */
+async function readList(
+  page: SkillPagePort,
+  skill: SkillContract,
+  node: ListNode,
+  entered: string[],
+): Promise<{ rows: Record<string, string>[]; total: number }> {
+  const field = skill.output_schema.properties[node.field];
+  if (field?.type !== 'array') {
+    throw new SkillRunError('CONTRACT_INVALID', 'The skill reads a list into a single value.');
+  }
+  const title = titleOf(skill.output_schema, node.field);
+  const found = await page.waitForAny([node.locator, ...(node.empty ? [node.empty] : [])]);
+  assertSafe(page, skill);
+  if (found === -1) throw await missing(page, title, entered);
+
+  const shown = await page.count(node.locator);
+  const saysEmpty = node.empty ? (await page.count(node.empty)) > 0 : false;
+  if (shown === 0) return { rows: [], total: 0 };
+  if (shown > 1) throw repeated(title, shown);
+  const list = await page.readList(node.locator, rowLimit(field));
+  assertSafe(page, skill);
+  if (!list) {
+    throw new SkillRunError(
+      'SELECTOR_CHANGED',
+      `The page showed ${title}, but not as a table or list. The page may have changed.`,
+    );
+  }
+  if (saysEmpty && list.total > 0) {
+    throw new SkillRunError(
+      'ASSERTION_FAILED',
+      `The page showed rows in ${title} and also said that it is empty.`,
+    );
+  }
+  const headers = list.headers.map((header) => clean(header).toLowerCase());
+  const columns = Object.entries(node.columns).map(([name, column]) => {
+    if ('position' in column) return [name, column.position - 1] as const;
+    const index = headers.indexOf(clean(column.header).toLowerCase());
+    if (index === -1) {
+      throw new SkillRunError(
+        'SELECTOR_CHANGED',
+        `${title} on the page has no ${quote(column.header)} column. The page may have changed.`,
+      );
+    }
+    return [name, index] as const;
+  });
+  const rows = list.rows.map((cells) =>
+    Object.fromEntries(
+      columns.flatMap(([name, index]) => {
+        const text = clean(cells[index] ?? '');
+        return text ? [[name, text]] : [];
+      }),
+    ),
+  );
+  return { rows, total: Math.max(list.total, rows.length) };
+}
+
+/** Turns "orders row 2 status: required" into words a person knows, using the titles. */
+function readableProblem(schema: OutputSchema, problem: string): string {
+  const [, name = '', rest = ''] = /^([a-z0-9_]+)(.*)$/s.exec(problem) ?? [];
+  const field = schema.properties[name];
+  const columnTitles = field?.type === 'array' ? field.items : undefined;
+  const tail = columnTitles
+    ? rest.replace(/ ([a-z0-9_]+):/, (_, column: string) => ` ${titleOf(columnTitles, column)}:`)
+    : rest;
+  return `${titleOf(schema, name)}${tail}`;
 }
 
 /**
  * Proves, without sending anything, that pressing the button would make exactly the planned change.
- * Any difference stops the run (ADR 0015).
+ * Any difference stops the run (ADR 0016).
  */
 async function checkBeforeSubmit(
   skill: SkillContract,
@@ -246,7 +346,7 @@ async function checkBeforeSubmit(
   }
   for (const node of skill.nodes) {
     if (node.op !== 'fill') continue;
-    const planned = resolveValue(node.value, inputs, {});
+    const planned = inputValue(node.value, inputs);
     if (planned === undefined) continue;
     if ((await page.value(node.locator)) !== String(planned)) {
       throw mismatch(`${describeLocator(node.locator, 'field')} does not hold the approved value.`);
@@ -410,7 +510,7 @@ function quote(text: string): string {
   return `“${line.length > MAX_QUOTED ? `${line.slice(0, MAX_QUOTED - 1)}…` : line}”`;
 }
 
-const titleOf = (schema: ObjectSchema, name: string) =>
+const titleOf = (schema: ObjectSchema | OutputSchema, name: string) =>
   quote(schema.properties[name]?.title ?? name.replaceAll('_', ' '));
 
 /** Names an element in the page's own words. Test IDs and selectors mean nothing to a reader. */
@@ -432,19 +532,42 @@ function explain(assertion: SkillAssertion, skill: SkillContract): string {
   if (assertion.op === 'equal') {
     return `${name(assertion.left)} is not the same as ${name(assertion.right)}.`;
   }
+  if (assertion.op === 'every_row') {
+    const list = assertion.list.ref.split('.')[1] ?? '';
+    const field = skill.output_schema.properties[list];
+    const column = field?.type === 'array' ? titleOf(field.items, assertion.column) : '';
+    return `A row in ${name(assertion.list)} does not have ${name(assertion.equals)} as its ${column}.`;
+  }
   return assertion.op === 'exists'
     ? `${name(assertion.value)} is empty.`
     : `${name(assertion.value)} is not one of the values this skill expects.`;
 }
 
-function resolveValue(value: SkillValue, inputs: FieldValues, output: FieldValues) {
+/** A fill only ever names an input or a fixed value, never a list. */
+function inputValue(value: SkillValue, inputs: FieldValues) {
+  const resolved = resolveValue(value, inputs, {});
+  return Array.isArray(resolved) ? undefined : resolved;
+}
+
+function resolveValue(value: SkillValue, inputs: FieldValues, output: OutputValues) {
   if ('literal' in value) return value.literal;
   const [scope, name] = value.ref.split('.') as [string, string];
   const source = scope === 'input' ? inputs : output;
   return Object.hasOwn(source, name) ? source[name] : undefined;
 }
 
-function evaluate(assertion: SkillAssertion, inputs: FieldValues, output: FieldValues) {
+function evaluate(assertion: SkillAssertion, inputs: FieldValues, output: OutputValues) {
+  if (assertion.op === 'every_row') {
+    const rows = resolveValue(assertion.list, inputs, output);
+    const wanted = resolveValue(assertion.equals, inputs, output);
+    return {
+      check: `every ${assertion.list.ref}.${assertion.column} equals ${label(assertion.equals)}`,
+      passed:
+        Array.isArray(rows) &&
+        wanted !== undefined &&
+        rows.every((row) => row[assertion.column] === wanted),
+    };
+  }
   if (assertion.op === 'equal') {
     const left = resolveValue(assertion.left, inputs, output);
     return {
@@ -468,10 +591,10 @@ function evaluate(assertion: SkillAssertion, inputs: FieldValues, output: FieldV
 const label = (value: SkillValue) => ('ref' in value ? value.ref : JSON.stringify(value.literal));
 
 /** Page text is always a string. Only an exact number or boolean converts. */
-function coerce(skill: SkillContract, raw: Record<string, string>): Record<string, unknown> {
+function coerce(schema: ObjectSchema | OutputSchema, raw: Record<string, string>) {
   return Object.fromEntries(
     Object.entries(raw).map(([name, text]) => {
-      const type = skill.output_schema.properties[name]?.type;
+      const type = schema.properties[name]?.type;
       if ((type === 'number' || type === 'integer') && /^-?\d+(\.\d+)?$/.test(text)) {
         return [name, Number(text)];
       }

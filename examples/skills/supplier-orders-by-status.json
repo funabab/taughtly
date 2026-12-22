@@ -1,0 +1,82 @@
+{
+  "schema_version": "1",
+  "skill_id": "supplier-orders-by-status",
+  "version_id": "v1",
+  "title": "List supplier orders by status",
+  "intent": "List every supplier order with one delivery status, such as all delayed orders.",
+  "input_schema": {
+    "type": "object",
+    "required": ["delivery_status"],
+    "additionalProperties": false,
+    "properties": {
+      "delivery_status": {
+        "type": "string",
+        "title": "Delivery status",
+        "enum": ["Delivered", "In transit", "Delayed"]
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": ["orders"],
+    "additionalProperties": false,
+    "properties": {
+      "orders": {
+        "type": "array",
+        "title": "Orders",
+        "maxItems": 50,
+        "column_order": ["order_number", "delivery_status", "expected_delivery", "items"],
+        "items": {
+          "type": "object",
+          "required": ["order_number", "delivery_status", "expected_delivery", "items"],
+          "additionalProperties": false,
+          "properties": {
+            "order_number": { "type": "string", "title": "Order number" },
+            "delivery_status": { "type": "string", "title": "Delivery status" },
+            "expected_delivery": { "type": "string", "title": "Expected delivery" },
+            "items": { "type": "integer", "title": "Items" }
+          }
+        }
+      }
+    }
+  },
+  "allowed_origins": ["https://supplier-demo.devfunsho.me"],
+  "effect": "read_only",
+  "nodes": [
+    { "id": "s1", "op": "navigate", "path": "/order-list" },
+    {
+      "id": "s2",
+      "op": "fill",
+      "locator": { "label": "Delivery status" },
+      "value": { "ref": "input.delivery_status" }
+    },
+    {
+      "id": "s3",
+      "op": "click",
+      "locator": { "role": "button", "name": "Show orders" },
+      "declared_effect": "lookup"
+    },
+    {
+      "id": "s4",
+      "op": "extract_list",
+      "field": "orders",
+      "locator": { "test_id": "order-table" },
+      "columns": {
+        "order_number": { "header": "Order number" },
+        "delivery_status": { "header": "Delivery status" },
+        "expected_delivery": { "header": "Expected delivery" },
+        "items": { "header": "Items" }
+      },
+      "empty": { "test_id": "no-orders" }
+    }
+  ],
+  "assertions": [
+    { "op": "exists", "value": { "ref": "output.orders" } },
+    {
+      "op": "every_row",
+      "list": { "ref": "output.orders" },
+      "column": "delivery_status",
+      "equals": { "ref": "input.delivery_status" }
+    }
+  ]
+}

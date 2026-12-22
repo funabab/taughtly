@@ -12,7 +12,7 @@ import type {
   SkillVersionsData,
 } from '@taughtly/contracts';
 import type { CompileResult } from '@taughtly/skill-compiler';
-import type { FieldValues, RegisteredSkill } from '@taughtly/skill-schema';
+import type { ExpectedValues, FieldValues, RegisteredSkill } from '@taughtly/skill-schema';
 import type { ChangeNeeded, ChangeView } from '../src/registry/runs.js';
 
 export class RegistryRequestError extends Error {
@@ -47,7 +47,7 @@ export const registry = {
     call<RegisteredSkill>('skills.rollback', { ...revisionOf(skill), versionId }),
   versions: (skill: RegisteredSkill) =>
     call<SkillVersionsData>('skills.versions', { skillId: skill.contract.skill_id }),
-  test: (skill: RegisteredSkill, inputs: FieldValues, expected: FieldValues) =>
+  test: (skill: RegisteredSkill, inputs: FieldValues, expected: ExpectedValues) =>
     call<SkillRunReport | ChangeNeeded>('skills.test', { ...revisionOf(skill), inputs, expected }),
   run: (skill: RegisteredSkill, inputs: FieldValues) =>
     call<SkillRunReport | ChangeNeeded>('skills.run', { skillId: skill.contract.skill_id, inputs }),

@@ -117,7 +117,7 @@ export function createDescribedDrafts({
       }
       const record = await registry.create(actor, { contract: outcome.contract });
       const { contract } = record;
-      const titles = (schema: typeof contract.input_schema) =>
+      const titles = (schema: typeof contract.input_schema | typeof contract.output_schema) =>
         Object.entries(schema.properties).map(([name, field]) => field.title ?? name);
       return {
         drafted: true,

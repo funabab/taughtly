@@ -3,7 +3,7 @@ import { approvalResponseSchema } from '@taughtly/contracts';
 import type { FieldValues, RegisteredSkill } from '@taughtly/skill-schema';
 
 /**
- * Asks the runtime for an approval of one exact change (ADR 0015). This page calls it itself, so
+ * Asks the runtime for an approval of one exact change (ADR 0016). This page calls it itself, so
  * Forge's token names the signed-in person. No agent, schedule or Automation call carries that.
  */
 export async function approveChange(

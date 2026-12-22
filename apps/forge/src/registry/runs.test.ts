@@ -268,7 +268,7 @@ describe('adding a result to a work item', () => {
   });
 });
 
-describe('skills that change data (ADR 0015)', () => {
+describe('skills that change data (ADR 0016)', () => {
   const writeContract = {
     ...orderStatusContract,
     title: 'Request a delivery update',
