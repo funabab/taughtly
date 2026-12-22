@@ -2,6 +2,7 @@ import type { Health, OutboxMessage } from '@taughtly/contracts';
 import { handleCapture, purgeCaptures } from './capture/handler.js';
 import { handleRuns } from './runs/api.js';
 import { consumeRuns, purgeFinishedRuns, recoverRuns } from './runs/jobs.js';
+import { handleProof } from './runs/proofs.js';
 import { PURGE_SCHEDULE } from './schedules.js';
 
 export { RunStarter } from './runs/api.js';
@@ -23,7 +24,11 @@ export default {
     if (pathname === '/v1/runs' || pathname.startsWith('/v1/runs/')) {
       return handleRuns(request, env);
     }
-    return (await handleCapture(request, env)) ?? new Response('Not found', { status: 404 });
+    return (
+      (await handleProof(request, env)) ??
+      (await handleCapture(request, env)) ??
+      new Response('Not found', { status: 404 })
+    );
   },
   queue: consumeRuns,
   scheduled: ({ cron }, env) => (cron === PURGE_SCHEDULE ? purge(env) : recoverRuns(env)),

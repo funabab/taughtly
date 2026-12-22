@@ -15,6 +15,9 @@ const sourceLines = ({ runId, result: { evidence } }: ResultComment) => [
   `Run: ${runId}`,
 ];
 
+/** Our own signed link, so it may be a real link. It stops working after 7 days (ADR 0011). */
+const proofLabel = 'Proof (link valid 7 days): ';
+
 /** Page text only ever becomes plain text nodes, so it cannot add links, mentions or formatting. */
 export function toCommentBody(comment: ResultComment) {
   const { skillName, result, titles } = comment;
@@ -42,6 +45,14 @@ export function toCommentBody(comment: ResultComment) {
           text(line, [{ type: 'em' }]),
         ]),
       ),
+      ...(proofLink(comment)
+        ? [
+            paragraph(
+              text(proofLabel, [{ type: 'em' }]),
+              text('picture of the page', [{ type: 'link', attrs: { href: proofLink(comment) } }]),
+            ),
+          ]
+        : []),
     ],
   };
 }
@@ -66,7 +77,16 @@ export function toRequestCommentBody(comment: ResultComment) {
     ...sourceLines(comment).map(line),
   ].join('\n');
   const contained = block.replace(/\{(?=[^\p{L}}]*noformat)/giu, '{ ');
-  return `Verified result from Taughtly\n{noformat}\n${contained}\n{noformat}`;
+  // Outside the block, so Jira makes it a link. Our own URL has no markup characters.
+  const link = proofLink(comment);
+  const proof = link ? `\n${proofLabel}${link}` : '';
+  return `Verified result from Taughtly\n{noformat}\n${contained}\n{noformat}${proof}`;
+}
+
+/** Only an https URL made of URL-safe characters, so Jira markup cannot hide in it. */
+function proofLink({ proof }: ResultComment): string {
+  const url = proof?.url ?? '';
+  return /^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9._~/-]+$/.test(url) ? url : '';
 }
 
 const post = (body: object) => ({
