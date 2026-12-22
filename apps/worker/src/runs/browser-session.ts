@@ -1,7 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { acquire, connect, limits as providerLimits } from '@cloudflare/playwright';
-import { D1SqlDatabase, enforceReadOnly, PlaywrightSkillPage } from '@taughtly/adapters/cloudflare';
-import { BrowserBudget } from '@taughtly/adapters/sql';
+import {
+  D1SqlDatabase,
+  enforceReadOnly,
+  PlaywrightSkillPage,
+  SignInGate,
+} from '@taughtly/adapters/cloudflare';
+import { BrowserBudget, SqlLoginStore } from '@taughtly/adapters/sql';
 import type { RunErrorCode, RunRef, RunResult } from '@taughtly/contracts';
 import { runSkill, SkillRunError } from '@taughtly/execution-engine';
 import type { FieldValues, SkillContract } from '@taughtly/skill-schema';
@@ -66,7 +71,7 @@ export class BrowserSession extends DurableObject<Env> {
       await this.#budget.opened(session.usageId, sessionId);
 
       const { result, proof } = await withTimeout(
-        this.#execute(sessionId, skill, inputs),
+        this.#execute(sessionId, ref, skill, inputs),
         MAX_SESSION_MS - 5_000,
       );
       return { kind: 'verified', result, ...(proof ? { proof } : {}) };
@@ -94,18 +99,33 @@ export class BrowserSession extends DurableObject<Env> {
     await this.ctx.storage.deleteAll();
   }
 
-  async #execute(sessionId: string, skill: SkillContract, inputs: FieldValues) {
+  async #execute(sessionId: string, ref: RunRef, skill: SkillContract, inputs: FieldValues) {
     const browser = await connect(this.env.BROWSER, sessionId);
     try {
       const context = await browser.newContext({ acceptDownloads: false, serviceWorkers: 'block' });
-      const blocked = await enforceReadOnly(context, skill);
-      const page = new PlaywrightSkillPage(await context.newPage(), blocked);
+      const gate = new SignInGate();
+      const blocked = await enforceReadOnly(context, skill, gate);
+      const page = new PlaywrightSkillPage(await context.newPage(), blocked, gate);
+      const key = this.env.LOGIN_KEY;
+      // Decrypted only here, inside the run, when the skill reaches its sign-in step (ADR 0017).
+      const openLogin = key
+        ? (loginRef: string, origin: string) =>
+            new SqlLoginStore(new D1SqlDatabase(this.env.DB), key).open(
+              ref.tenantId,
+              loginRef,
+              origin,
+            )
+        : undefined;
       let result: RunResult;
       try {
-        result = await runSkill(skill, inputs, page);
+        result = await runSkill(skill, inputs, page, Date.now, openLogin);
       } catch (error) {
         // A failed test is easier to understand with the page it failed on.
-        if (!(error instanceof SkillRunError)) throw error;
+        if (!(error instanceof SkillRunError)) {
+          // Browser errors can quote the page or a field, so any login text is removed first.
+          const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
+          throw new Error(page.scrub(text));
+        }
         throw new ProofOfFailure(error, await page.proof(skill.allowed_origins));
       }
       return { result, proof: await page.proof(skill.allowed_origins) };

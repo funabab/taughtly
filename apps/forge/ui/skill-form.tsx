@@ -4,9 +4,10 @@ import {
   ArrowUp02Icon,
   Delete02Icon,
 } from '@hugeicons/core-free-icons';
+import type { LoginSummary } from '@taughtly/contracts';
 import { Icon } from '@taughtly/shared-ui';
 import type { RegisteredSkill } from '@taughtly/skill-schema';
-import { type FormEvent, type ReactNode, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { messageOf, registry } from './api.js';
 import { Button, Field, IconButton, Message } from './components.js';
 import { describeCheck, type RecordedDraft } from './recorded-draft.js';
@@ -28,6 +29,7 @@ import {
   sampleDraft,
   toContract,
   toFieldName,
+  toOrigin,
   withKept,
 } from './skill-draft.js';
 
@@ -63,6 +65,7 @@ const actionLabels: Record<StepDraft['action'], string> = {
   navigate: 'Open a page',
   fill: 'Fill in a field',
   click: 'Click',
+  sign_in: 'Sign in with stored login',
 };
 const effectLabels: Record<StepDraft['effect'], string> = {
   lookup: 'Searches or shows data',
@@ -230,6 +233,15 @@ export function SkillForm({
   const [confirmed, setConfirmed] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<DraftErrors>({});
   const [saving, setSaving] = useState(false);
+
+  /** Stored logins on this site, for sign-in steps. Only their website and reference are shown. */
+  const [logins, setLogins] = useState<LoginSummary[]>([]);
+  useEffect(() => {
+    registry.logins().then(
+      ({ logins }) => setLogins(logins),
+      () => setLogins([]),
+    );
+  }, []);
 
   const change = (part: Partial<SkillDraft>) => setDraft((current) => ({ ...current, ...part }));
 
@@ -509,7 +521,11 @@ export function SkillForm({
                             changeItem(
                               'steps',
                               step.key,
-                              newStep(step.key, event.target.value as StepDraft['action']),
+                              withLogin(
+                                newStep(step.key, event.target.value as StepDraft['action']),
+                                logins,
+                                draft.site,
+                              ),
                             )
                           }
                         >
@@ -545,6 +561,7 @@ export function SkillForm({
                 </div>
                 <StepFields
                   step={step}
+                  logins={logins}
                   errors={errors}
                   inputOptions={inputOptions}
                   onChange={(part) => changeItem('steps', step.key, part)}
@@ -712,18 +729,76 @@ function RequiredCheckbox({
   );
 }
 
+/** A new sign-in step uses the login stored for the skill's website, when there is one. */
+function withLogin(step: StepDraft, logins: LoginSummary[], site: string): StepDraft {
+  if (step.action !== 'sign_in') return step;
+  const origin = toOrigin(site);
+  const match = logins.filter((login) => login.origin === origin);
+  return match.length === 1 && match[0] ? { ...step, loginRef: match[0].login_ref } : step;
+}
+
 function StepFields({
   step,
+  logins,
   errors,
   inputOptions,
   onChange,
 }: {
   step: StepDraft;
+  logins: LoginSummary[];
   errors: DraftErrors;
   inputOptions: ReactNode;
   onChange: (part: Partial<StepDraft>) => void;
 }) {
-  const { key, action, path, locator, inputKey, fixed, text, effect } = step;
+  const { key, action, path, locator, inputKey, fixed, text, effect, loginRef } = step;
+  if (action === 'sign_in') {
+    const known = logins.some((login) => login.login_ref === loginRef);
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label="Sign-in page"
+          required
+          hint="Such as /sign-in. Taughtly fills in the form there with the stored login."
+          error={errors[`step-${key}-path`]}
+        >
+          {(control) => (
+            <input
+              {...control}
+              value={path}
+              maxLength={2000}
+              onChange={(event) => onChange({ path: event.target.value })}
+            />
+          )}
+        </Field>
+        <Field
+          label="Stored login"
+          required
+          hint={
+            logins.length
+              ? 'The username and password stay hidden. Only a Jira site admin can change them.'
+              : 'No logins are stored yet. A Jira site admin can add one under Site logins.'
+          }
+          error={errors[`step-${key}-login`]}
+        >
+          {(control) => (
+            <select
+              {...control}
+              value={loginRef}
+              onChange={(event) => onChange({ loginRef: event.target.value })}
+            >
+              <option value="">Choose a login</option>
+              {loginRef && !known && <option value={loginRef}>Deleted login</option>}
+              {logins.map((login) => (
+                <option key={login.login_ref} value={login.login_ref}>
+                  Login for {new URL(login.origin).host}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
+    );
+  }
   if (action === 'navigate') {
     return (
       <Field

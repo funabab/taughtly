@@ -142,7 +142,7 @@ interface ResolvedLocator {
 
 const GAP_MESSAGES: Record<GapReason, string> = {
   'sign-in':
-    'Sign-in was not recorded. The draft assumes an authenticated session supplied by a connection at run time.',
+    'Sign-in was not recorded. The skill signs in here with a login a Jira site admin stored, so choose that login in the sign-in step.',
   'other-site':
     'Activity on another site was not recorded. The draft covers only the approved sites in this recording.',
   'embedded-frame':

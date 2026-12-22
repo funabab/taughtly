@@ -1,4 +1,5 @@
 import {
+  type LoginOpener,
   type RunErrorCode,
   type RunResult,
   type SkillPagePort,
@@ -34,6 +35,8 @@ export async function runSkill(
   inputs: FieldValues,
   page: SkillPagePort,
   now: () => number = Date.now,
+  /** Decrypts a stored login inside the run. Without it, a skill that signs in fails clearly. */
+  openLogin?: LoginOpener,
 ): Promise<RunResult> {
   const raw: Record<string, string> = {};
   let evidenceUrl = '';
@@ -52,6 +55,9 @@ export async function runSkill(
         }
         break;
       }
+      case 'sign_in':
+        await signIn(page, skill, node, openLogin);
+        break;
       case 'fill':
         await requireOne(page, skill, node.locator, 'field', entered);
         await fill(page, node, resolveValue(node.value, inputs, {}));
@@ -132,6 +138,68 @@ export async function runSkill(
     evidence: evidence(evidenceUrl, now(), checks),
   };
 }
+
+/**
+ * Signs in with a stored login. Messages name the site, never the login: the username and password
+ * stay inside this function and the page.
+ */
+async function signIn(
+  page: SkillPagePort,
+  skill: SkillContract,
+  node: { login_ref: string; path: string },
+  openLogin: LoginOpener | undefined,
+): Promise<void> {
+  const url = resolveUrl(node.path, skill.allowed_origins);
+  const { origin } = new URL(url);
+  const login = openLogin ? await openLogin(node.login_ref, origin) : null;
+  if (!login) {
+    throw new SkillRunError(
+      'LOGIN_MISSING',
+      `This skill signs in to ${origin} with a stored login that no longer exists. ` +
+        'A Jira site admin must store a login for that site in Taughtly, and the skill must be edited to use it.',
+    );
+  }
+  const { status, blocked } = await page.goto(url);
+  if (blocked) throw offOrigin();
+  assertSafe(page, skill);
+  if (status >= 400) {
+    throw new SkillRunError('PROVIDER_UNAVAILABLE', `The site answered with HTTP ${status}.`);
+  }
+  let outcome: Awaited<ReturnType<SkillPagePort['signIn']>>;
+  try {
+    outcome = await page.signIn(login);
+  } catch {
+    // The original error is dropped on purpose: it could describe what was typed.
+    throw new SkillRunError(
+      'AUTH_REQUIRED',
+      `The sign-in form on ${origin} could not be filled in.`,
+    );
+  }
+  switch (outcome.kind) {
+    case 'needs_person':
+      throw new SkillRunError(
+        'NEEDS_PERSON',
+        `Needs a person: ${origin} asked for ${NEEDS_PERSON[outcome.reason]}, which Taughtly does not do yet.`,
+      );
+    case 'no_form':
+      throw new SkillRunError(
+        'AUTH_REQUIRED',
+        `The page at ${origin}${new URL(url).pathname} showed no sign-in form with one password field.`,
+      );
+    case 'refused':
+      throw new SkillRunError(
+        'SIGN_IN_REFUSED',
+        `${origin} did not accept the stored login. A Jira site admin should check it and store it again.`,
+      );
+  }
+  assertSafe(page, skill);
+}
+
+const NEEDS_PERSON = {
+  two_factor: 'a two-factor code',
+  remember_me: '"remember me"',
+  single_sign_on: 'sign-in through another provider (single sign-on)',
+} as const;
 
 function resolveUrl(path: string, origins: string[]): string {
   let url: URL;

@@ -1,6 +1,7 @@
 import api, { route } from '@forge/api';
 import { createActions, type JiraUser } from './actions.js';
 import { forgeDrafter } from './drafter.js';
+import { forgeLoginDependencies } from './logins.js';
 import { forgeStore } from './registry/forge-store.js';
 import { createResolver } from './resolver.js';
 import { forgeRunner } from './runner.js';
@@ -25,4 +26,4 @@ export const {
   draftSkill,
 } = createActions({ ...dependencies, fetchCurrentUser, drafter: forgeDrafter });
 
-export const handler = createResolver(dependencies);
+export const handler = createResolver({ ...dependencies, logins: forgeLoginDependencies });

@@ -3,16 +3,20 @@ import Resolver, { type Request } from '@forge/resolver';
 import type { Health, RegistryActor, RegistryResult } from '@taughtly/contracts';
 import { compileRecording } from '@taughtly/skill-compiler';
 import { actorFrom } from './actor.js';
+import { createLogins, type LoginDependencies } from './logins.js';
 import { createRuns } from './registry/runs.js';
 import { createRegistry, RegistryFailure, toResult } from './registry/service.js';
 
-type ResolverDependencies = Omit<Parameters<typeof createRuns>[0], 'registry'>;
+type ResolverDependencies = Omit<Parameters<typeof createRuns>[0], 'registry'> & {
+  logins: LoginDependencies;
+};
 
 /** Resolvers behind the native Taughtly page. */
 export function createResolver(dependencies: ResolverDependencies) {
   const { store } = dependencies;
   const registry = createRegistry(store);
   const runs = createRuns({ ...dependencies, registry });
+  const logins = createLogins(dependencies.logins);
   const resolver = new Resolver();
 
   function define<T>(
@@ -54,6 +58,9 @@ export function createResolver(dependencies: ResolverDependencies) {
   define('recordings.compile', async (_actor, payload) =>
     compileRecording((payload as { recording?: unknown } | undefined)?.recording),
   );
+  define('logins.list', (actor) => logins.list(actor));
+  define('logins.save', (actor, payload) => logins.save(actor, payload));
+  define('logins.delete', (actor, payload) => logins.remove(actor, payload));
   define('agentCalls.list', (actor) => store.listAgentCalls(actor.accountId));
 
   return resolver.getDefinitions();

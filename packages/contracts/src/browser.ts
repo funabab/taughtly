@@ -14,6 +14,11 @@ export interface SkillPagePort {
   count(locator: SkillLocator): Promise<number>;
   text(locator: SkillLocator): Promise<string>;
   hasPasswordField(): Promise<boolean>;
+  /**
+   * Fills the one visible sign-in form with a stored login and submits it. Only during this call may
+   * the page send the form's own POST. Never puts the login in an error message.
+   */
+  signIn(login: StoredLogin): Promise<SignInOutcome>;
   /** Requests stopped because they could change data, as method and path. */
   blockedRequests(): string[];
 }
@@ -30,3 +35,20 @@ export interface BrowserUsage {
   durationMs: number;
   reason: string;
 }
+
+/** A decrypted login. Exists only inside a run, for the length of one sign-in. */
+export interface StoredLogin {
+  username: string;
+  password: string;
+}
+
+export type SignInOutcome =
+  | { kind: 'signed_in' }
+  /** The page has no sign-in form with exactly one password field. */
+  | { kind: 'no_form' }
+  /** The sign-in form is still there after submitting. */
+  | { kind: 'refused' }
+  | { kind: 'needs_person'; reason: 'two_factor' | 'remember_me' | 'single_sign_on' };
+
+/** Opens a stored login for one origin, inside a run. Null when it does not exist. */
+export type LoginOpener = (loginRef: string, origin: string) => Promise<StoredLogin | null>;

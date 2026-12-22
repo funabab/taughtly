@@ -11,6 +11,7 @@ import { fromRecording } from './recorded-draft.js';
 import { type OpenedRecording, Recorder } from './recorder.js';
 import { RecordingProblems } from './recording-checks.js';
 import { RunPanel } from './run-panel.js';
+import { SiteLogins } from './site-logins.js';
 import { SkillForm } from './skill-form.js';
 import { SkillVersions } from './skill-versions.js';
 
@@ -27,7 +28,7 @@ export function App() {
   const [detail, setDetail] = useState<RegisteredSkill>();
   const [editing, setEditing] = useState<RegisteredSkill>();
   const [examples, setExamples] = useState<Record<string, string>>({});
-  const [view, setView] = useState<'library' | 'create' | 'recorder'>('library');
+  const [view, setView] = useState<'library' | 'create' | 'recorder' | 'logins'>('library');
   const [opened, setOpened] = useState<OpenedRecording>();
   const [library, setLibrary] = useState<Library>();
   const [calls, setCalls] = useState<AgentCall[]>([]);
@@ -190,6 +191,8 @@ export function App() {
     );
   }
 
+  if (view === 'logins') return <SiteLogins onBack={() => setView('library')} />;
+
   if (view === 'recorder') {
     return (
       <Recorder
@@ -213,6 +216,7 @@ export function App() {
           <p className="mt-2 text-subtle">Your drafts and the skills published on this site.</p>
         </div>
         <div className="flex gap-2">
+          <Button onClick={() => setView('logins')}>Site logins</Button>
           <Button onClick={() => setView('recorder')}>Connect recorder</Button>
           {library && !isEmpty && (
             <Button appearance="primary" onClick={openForm}>

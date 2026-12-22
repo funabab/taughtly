@@ -56,6 +56,9 @@ function describeStep(node: Exclude<SkillNode, { op: 'extract' }>, contract: Con
       return `Fill in ${describeLocator(node.locator)} with ${describeValue(node.value, contract)}`;
     case 'click':
       return `Click ${describeLocator(node.locator)}`;
+    case 'sign_in':
+      // The reference is opaque, so a changed login shows as a changed step.
+      return `Sign in at ${node.path} with stored login ${node.login_ref.slice(-6)}`;
   }
 }
 
