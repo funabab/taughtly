@@ -19,6 +19,18 @@ export const startRunRequestSchema = z.strictObject({
   idempotency_key: z.string().min(8).max(200),
   /** Atlassian account the app acted for. Recorded for audit; it grants nothing by itself. */
   actor_account_id: z.string().min(1).max(128),
+  /**
+   * `test`: a write skill only dry-runs up to its submit, except on a practice site (ADR 0013).
+   * `use`: a published skill doing its job.
+   */
+  purpose: z.enum(['test', 'use']).default('use'),
+  /**
+   * What started the run. A write skill is refused for `schedule` and `automation`, whatever else the
+   * request says (ADR 0013).
+   */
+  trigger: z.enum(['person', 'agent', 'schedule', 'automation']).default('person'),
+  /** For a write skill that submits: the approval a person gave in Jira for exactly this run. */
+  approval_id: z.uuid().optional(),
 });
 export type StartRunRequest = z.input<typeof startRunRequestSchema>;
 
@@ -46,6 +58,12 @@ export const runErrorCodeSchema = z.enum([
   'CONTRACT_INVALID',
   'IDEMPOTENCY_CONFLICT',
   'QUOTA',
+  /** A write skill needs a person's approval of this exact change in Jira, and has none. */
+  'APPROVAL_REQUIRED',
+  /** The approval is older than 15 minutes. */
+  'APPROVAL_EXPIRED',
+  /** The approval was used already, or was given for different values, page, request or person. */
+  'APPROVAL_INVALID',
   'RUN_NOT_FOUND',
   // Run ended without a verified result.
   'DOMAIN_BLOCKED',
@@ -55,6 +73,8 @@ export const runErrorCodeSchema = z.enum([
   'UNSUPPORTED_OPERATION',
   /** The page tried to send a request that could change data during a read-only skill. */
   'EFFECT_BLOCKED',
+  /** The page, a value or the form's target differed from the approved change, so nothing was sent. */
+  'EFFECT_MISMATCH',
   'OUTPUT_INVALID',
   'ASSERTION_FAILED',
   'UNKNOWN_OUTCOME',
@@ -73,8 +93,11 @@ export const runErrorSchema = z.object({
 });
 
 export const runResultSchema = z.object({
-  /** `not_found`: the site itself reported that no record matches. Verified, with no output. */
-  outcome: z.enum(['completed', 'not_found']),
+  /**
+   * `not_found`: the site itself reported that no record matches. Verified, with no output.
+   * `dry_run`: a write skill's test stopped before its submit, after checking the form (ADR 0013).
+   */
+  outcome: z.enum(['completed', 'not_found', 'dry_run']),
   output: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).nullable(),
   evidence: z.object({
     /** Origin and path only. */
@@ -82,6 +105,14 @@ export const runResultSchema = z.object({
     observed_at: z.string(),
     checks: z.array(z.object({ check: z.string(), passed: z.boolean() })),
   }),
+  /** For a write skill: whether the declared request was sent, and what the site answered. */
+  change: z
+    .object({
+      submitted: z.boolean(),
+      request: z.string(),
+      status: z.number().int().nullable(),
+    })
+    .optional(),
 });
 export type RunResult = z.infer<typeof runResultSchema>;
 
@@ -102,6 +133,11 @@ export const runViewSchema = z.object({
    * finished runs that have one. Supporting proof only: the result above is what was verified.
    */
   proof: z.object({ url: z.string().url(), expires_at: z.string() }).nullable().default(null),
+  /** For a submitted change: the page just before the submit, behind the same kind of link. */
+  proof_before: z
+    .object({ url: z.string().url(), expires_at: z.string() })
+    .nullable()
+    .default(null),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -123,3 +159,30 @@ export const runsContract = {
   start: oc.input(startRunRequestSchema).output(runResponseSchema),
   status: oc.input(z.strictObject({ run_id: z.string() })).output(runResponseSchema),
 };
+
+/**
+ * POST /v1/approvals. Sent by the Taughtly page in Jira itself, so the token names the signed-in person
+ * (ADR 0013). Rovo, MCP clients, schedules and Automation run without one, so they cannot approve.
+ */
+export const createApprovalRequestSchema = z.strictObject({
+  skill: skillContractSchema,
+  contract_hash: z.string().regex(/^[0-9a-f]{64}$/),
+  inputs: z.record(z.string(), z.unknown()),
+});
+export type CreateApprovalRequest = z.input<typeof createApprovalRequestSchema>;
+
+export const approvalViewSchema = z.object({
+  approval_id: z.string(),
+  approver_account_id: z.string(),
+  approved_at: z.string(),
+  expires_at: z.string(),
+  /** The hash the approval is bound to. */
+  approval_hash: z.string(),
+});
+export type ApprovalView = z.infer<typeof approvalViewSchema>;
+
+export const approvalResponseSchema = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), approval: approvalViewSchema }),
+  z.object({ ok: z.literal(false), error: runErrorSchema }),
+]);
+export type ApprovalResponse = z.infer<typeof approvalResponseSchema>;

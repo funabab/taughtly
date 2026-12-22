@@ -1,5 +1,5 @@
 import type { BrowserContext, Locator, Page } from '@cloudflare/playwright';
-import { type SkillPagePort, UnsupportedControlError } from '@taughtly/contracts';
+import { type FormTarget, type SkillPagePort, UnsupportedControlError } from '@taughtly/contracts';
 import type { SkillContract, SkillLocator } from '@taughtly/skill-schema';
 
 const ACTION_MS = 10_000;
@@ -9,50 +9,131 @@ const POLL_MS = 150;
 const PROOF_QUALITY = 60;
 const PROOF_MS = 4_000;
 
+/** How long a submit click may take to send its one allowed request. */
+const SUBMIT_WAIT_MS = 6_000;
+
 /**
- * Stops requests that could change data. Returns the live list of what was stopped.
+ * Stops every request that could change data, except a write skill's one declared submit request,
+ * and that only once, while the runtime has opened the gate just before the approved click (ADR 0013).
  *
  * This cannot see what a server does with a GET, so a site that changes data on GET is not covered.
  */
+export class RequestGate {
+  /** Requests stopped because they could change data, as method and path. */
+  readonly blocked: string[] = [];
+  #allowed: { method: string; url: string } | null = null;
+  #sent: unknown = null;
+  #status: number | null = null;
+
+  /** Lets exactly one request with this method and URL (no query) through. */
+  allow(request: { method: string; url: string }): void {
+    if (this.#sent === null) this.#allowed = request;
+  }
+
+  async waitForSubmit(): Promise<{ sent: boolean; status: number | null }> {
+    const deadline = Date.now() + SUBMIT_WAIT_MS;
+    while (this.#sent === null && Date.now() < deadline) await sleep(POLL_MS);
+    while (this.#sent !== null && this.#status === null && Date.now() < deadline) {
+      await sleep(POLL_MS);
+    }
+    // Too late is never: a request that was not sent in time is blocked from now on.
+    this.#allowed = null;
+    return { sent: this.#sent !== null, status: this.#status };
+  }
+
+  async attach(
+    context: BrowserContext,
+    skill: Pick<SkillContract, 'allowed_origins' | 'lookup_requests'>,
+  ): Promise<void> {
+    context.on('response', (response) => {
+      if (this.#sent !== null && response.request() === this.#sent) {
+        this.#status = response.status();
+      }
+    });
+    await context.route('**/*', async (route) => {
+      const request = route.request();
+      const method = request.method();
+      const { origin, pathname, search } = new URL(request.url());
+      const lookup = skill.lookup_requests?.some((r) => r.method === method && r.path === pathname);
+      if (
+        ['GET', 'HEAD', 'OPTIONS'].includes(method) ||
+        (lookup && skill.allowed_origins.includes(origin))
+      ) {
+        await route.continue();
+        return;
+      }
+      const allowed = this.#allowed;
+      const contentType = (await request.headerValue('content-type')) ?? '';
+      if (
+        allowed &&
+        this.#sent === null &&
+        method === allowed.method &&
+        origin + pathname === allowed.url &&
+        !search &&
+        skill.allowed_origins.includes(origin) &&
+        !/multipart/i.test(contentType)
+      ) {
+        // Used up before it is sent, so a second request can never follow.
+        this.#allowed = null;
+        this.#sent = request;
+        await route.continue();
+        return;
+      }
+      // Page analytics are stopped too, but they say nothing about the skill, so the run goes on.
+      if (request.resourceType() !== 'ping')
+        this.blocked.push(`${method} ${pathname}`.slice(0, 200));
+      await route.abort('blockedbyclient');
+    });
+    // A socket can carry a write that looks like nothing, so none is opened.
+    await context.routeWebSocket(/.*/, (socket) => {
+      void socket.close();
+    });
+  }
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Stops requests that could change data. Returns the live list of what was stopped. */
 export async function enforceReadOnly(
   context: BrowserContext,
   skill: Pick<SkillContract, 'allowed_origins' | 'lookup_requests'>,
-): Promise<string[]> {
-  const blocked: string[] = [];
-  await context.route('**/*', async (route) => {
-    const request = route.request();
-    const method = request.method();
-    const { origin, pathname } = new URL(request.url());
-    const lookup = skill.lookup_requests?.some((r) => r.method === method && r.path === pathname);
-    if (
-      ['GET', 'HEAD', 'OPTIONS'].includes(method) ||
-      (lookup && skill.allowed_origins.includes(origin))
-    ) {
-      await route.continue();
-      return;
-    }
-    // Page analytics are stopped too, but they say nothing about the skill, so the run goes on.
-    if (request.resourceType() !== 'ping') blocked.push(`${method} ${pathname}`.slice(0, 200));
-    await route.abort('blockedbyclient');
-  });
-  // A socket can carry a write that looks like nothing, so none is opened.
-  await context.routeWebSocket(/.*/, (socket) => {
-    void socket.close();
-  });
-  return blocked;
+): Promise<RequestGate> {
+  const gate = new RequestGate();
+  await gate.attach(context, skill);
+  return gate;
 }
 
 export class PlaywrightSkillPage implements SkillPagePort {
   readonly #page: Page;
-  readonly #blocked: readonly string[];
+  readonly #gate: RequestGate;
 
-  constructor(page: Page, blocked: readonly string[]) {
+  constructor(page: Page, gate: RequestGate) {
     this.#page = page;
-    this.#blocked = blocked;
+    this.#gate = gate;
   }
 
   blockedRequests(): string[] {
-    return [...this.#blocked];
+    return [...this.#gate.blocked];
+  }
+
+  allowSubmit(request: { method: string; url: string }): void {
+    this.#gate.allow(request);
+  }
+
+  waitForSubmit(): Promise<{ sent: boolean; status: number | null }> {
+    return this.#gate.waitForSubmit();
+  }
+
+  async value(locator: SkillLocator): Promise<string> {
+    const element = await this.#one(locator);
+    const control = await element.evaluate(describeControl);
+    if (control.kind === 'toggle') return String(await element.isChecked());
+    if (control.kind === 'list') return element.evaluate(selectedLabel);
+    return element.inputValue({ timeout: ACTION_MS });
+  }
+
+  async formTarget(locator: SkillLocator): Promise<FormTarget | null> {
+    return (await this.#one(locator)).evaluate(readFormTarget);
   }
 
   async goto(url: string): Promise<{ status: number; blocked: boolean }> {
@@ -209,6 +290,50 @@ interface PageElement {
   matches(selector: string): boolean;
   getAttribute(name: string): string | null;
   querySelector(selector: string): PageElement | null;
+}
+
+interface FormElement {
+  method: string;
+  action: string;
+  enctype: string;
+  querySelector(selector: string): unknown;
+}
+interface ButtonElement {
+  form: FormElement | null;
+  formMethod?: string;
+  formAction?: string;
+  formEnctype?: string;
+  hasAttribute(name: string): boolean;
+  ownerDocument: { querySelector(selector: string): unknown };
+}
+
+/** What pressing this button would send. Runs in the page. */
+function readFormTarget(node: unknown): FormTarget | null {
+  const button = node as ButtonElement;
+  const form = button.form;
+  if (!form) return null;
+  // A button can override its form's method, address and encoding.
+  const method = (button.hasAttribute('formmethod') && button.formMethod) || form.method || 'get';
+  const action = (button.hasAttribute('formaction') && button.formAction) || form.action;
+  const enctype = (button.hasAttribute('formenctype') && button.formEnctype) || form.enctype;
+  const url = String(action).split('#')[0] ?? '';
+  return {
+    method: String(method),
+    url,
+    enctype: String(enctype ?? ''),
+    hasFile: form.querySelector('input[type=file]') !== null,
+    hasPayment:
+      button.ownerDocument.querySelector(
+        '[autocomplete~="cc-number"],[autocomplete~="cc-csc"],[autocomplete~="cc-exp"],[autocomplete~="cc-name"]',
+      ) !== null,
+  };
+}
+
+/** The visible label of a list's chosen option. Runs in the page. */
+function selectedLabel(node: unknown): string {
+  const list = node as { selectedOptions?: ArrayLike<{ label: string }> };
+  const chosen = list.selectedOptions?.[0];
+  return chosen ? chosen.label.replace(/\s+/g, ' ').trim() : '';
 }
 
 interface Control {

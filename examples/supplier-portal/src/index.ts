@@ -31,6 +31,9 @@ export default {
         return page('Orders', search('/orders', number) + result(number));
       case '/reports':
         return page('Reports', reports(url.searchParams));
+      // Changes something, in pretend: a skill that writes is taught and tested here (ADR 0013).
+      case '/updates':
+        return request.method === 'POST' ? sendUpdate(request) : page(UPDATE_TITLE, updateForm());
       case '/test/post-search':
         return page('Orders', search(url.pathname, number, 'post') + result(number));
       // Test route: looks like a lookup, but its button also changes something on the server.
@@ -67,6 +70,52 @@ export default {
     }
   },
 };
+
+const UPDATE_TITLE = 'Request a delivery update';
+const MAX_MESSAGE = 200;
+
+function updateForm(number = '', message = '', problem = ''): string {
+  // Styles for this page only, so the orders page stays exactly as it was.
+  return `<style>textarea { box-sizing: border-box; width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #81918c; border-radius: 6px; background: #fff } [role=alert] { color: #8a1f11; font-weight: 600 }</style>
+  ${problem ? `<p role="alert" data-testid="update-error">${escapeHtml(problem)}</p>` : ''}
+  <form action="/updates" method="post">
+    <label for="number">Order number</label>
+    <input id="number" name="number" value="${escapeHtml(number)}" placeholder="PO-0000" autocomplete="off" required>
+    <label for="message" style="margin-top:16px">Message</label>
+    <textarea id="message" name="message" rows="3" maxlength="${MAX_MESSAGE}" required>${escapeHtml(message)}</textarea>
+    <p><button>Send request</button></p>
+  </form>`;
+}
+
+/**
+ * Pretends to pass the request on to the supplier. Nothing is stored: the reference is made up for
+ * this answer only, and the next visitor sees the same empty form.
+ */
+async function sendUpdate(request: Request): Promise<Response> {
+  const form = new URLSearchParams((await request.text()).slice(0, 2000));
+  const number = (form.get('number') ?? '').trim().toUpperCase().slice(0, 40);
+  const message = (form.get('message') ?? '').trim();
+  const problem = !Object.hasOwn(ORDERS, number)
+    ? `No order matches ${number || 'that number'}.`
+    : !message
+      ? 'Write a short message.'
+      : message.length > MAX_MESSAGE
+        ? `Keep the message under ${MAX_MESSAGE} characters.`
+        : '';
+  if (problem)
+    return page(UPDATE_TITLE, updateForm(number, message.slice(0, MAX_MESSAGE), problem), 400);
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const reference = `UPD-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => letters[b % letters.length]).join('')}`;
+  return page(
+    'Update requested',
+    `<p role="status">We passed your request to the supplier. Keep the reference number.</p>
+    <dl aria-label="Update request">
+      <dt>Reference number</dt><dd data-testid="update-reference">${reference}</dd>
+      <dt>Order number</dt><dd data-testid="update-order">${number}</dd>
+      <dt>Message</dt><dd data-testid="update-message">${escapeHtml(message)}</dd>
+    </dl>`,
+  );
+}
 
 function search(action: string, number: string, method = 'get'): string {
   return `<form action="${action}" method="${method}">

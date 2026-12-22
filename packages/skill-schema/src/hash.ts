@@ -17,3 +17,21 @@ export async function contractHash(value: unknown): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+/** The hash an approval binds (ADR 0013): contract version, inputs, planned change and approver. */
+export function approvalHash(subject: {
+  contractHash: string;
+  versionId: string;
+  inputs: unknown;
+  plan: unknown;
+  approverAccountId: string;
+}): Promise<string> {
+  return contractHash({
+    purpose: 'taughtly-change-approval/v1',
+    contract_hash: subject.contractHash,
+    version_id: subject.versionId,
+    inputs: subject.inputs,
+    effect: subject.plan,
+    approver: subject.approverAccountId,
+  });
+}

@@ -16,6 +16,29 @@ export interface SkillPagePort {
   hasPasswordField(): Promise<boolean>;
   /** Requests stopped because they could change data, as method and path. */
   blockedRequests(): string[];
+  /** The current value of a field, as text, or a checkbox's state as `true` or `false`. */
+  value(locator: SkillLocator): Promise<string>;
+  /** Where the form around this button would send its data, without sending it. Null without a form. */
+  formTarget(locator: SkillLocator): Promise<FormTarget | null>;
+  /** Lets exactly one request with this method and URL through, until it has been sent once. */
+  allowSubmit(request: { method: string; url: string }): void;
+  /**
+   * After the click: waits briefly for the allowed request. Returns whether it was sent and the site's
+   * HTTP status when known. If it was not sent in time, the gate closes again, so it never goes later.
+   */
+  waitForSubmit(): Promise<{ sent: boolean; status: number | null }>;
+}
+
+/** What the browser would send if this button were pressed. */
+export interface FormTarget {
+  method: string;
+  /** Absolute URL without query or fragment. */
+  url: string;
+  enctype: string;
+  /** The form has a file field. */
+  hasFile: boolean;
+  /** The page has a payment card field, by its autocomplete hint. */
+  hasPayment: boolean;
 }
 
 /** The message is safe to show. */

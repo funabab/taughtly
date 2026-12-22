@@ -449,6 +449,8 @@ export class SqlRunCoordinator implements RunCoordinatorPort {
         'browser_usage',
         'run_effects',
         'run_proofs',
+        'run_proofs_before',
+        'change_approvals',
       ].map((table) => ({
         sql: `DELETE FROM ${table} WHERE (tenant_id, run_id) IN (${chosen})`,
         params,

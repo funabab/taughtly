@@ -81,6 +81,7 @@ test('production has its own resources and refuses development tokens', async ()
   expect(Object.keys(production.vars).sort()).toEqual([
     'BROWSER_DAILY_CAP_SECONDS',
     'FORGE_APP_ID',
+    'PRACTICE_ORIGINS',
   ]);
 
   const { publicKey, privateKey } = await generateKeyPair('RS256');
