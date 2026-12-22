@@ -42,8 +42,11 @@ All from 22 December 2026 (UTC).
 | `verify-runs --suite proof`: a verified PO-1001 run and a failed run on the redesigned page both link a JPEG (22 KB and 13 KB, 1280×720), links expire in 7 days, altered links and another tenant get `404` | `wrangler dev` with local Chrome against supplier-demo.devfunsho.me | pass |
 | `verify-runs --suite core` still passes | same | pass |
 | Health, and `404` for a guessed proof link | Development Worker `e280c471` | pass |
+| Rovo on SECOPS-165 asked about PO-3003: the answer ends with `Proof: <link>`; the link opens the supplier page showing PO-3003 Delayed | Demo site, Forge development 6.1.0, Worker `5c05d417` (deployed 11:06 by the teach-by-describing thread, with this branch merged) | pass |
+| Add result writes an internal note with a clickable `Proof (link valid 7 days)` link | same | pass |
+| A skill test in the app shows the picture under the result, with the link's expiry | same | pass |
 
-**Not proven yet.** The check in real Rovo chat, the Jira note and the test screen on the demo site. The Atlassian session in the browser had expired, so it was not run. No cloud browser minutes were used.
+The real check used 2 cloud browser runs. Screenshots are in `docs/agents/timing/proof-screenshots/`. Opened directly, Chrome's own image viewer logs CSP errors because `default-src 'none'` blocks its inline styles, so the picture shows top-left instead of centred. This is cosmetic and the strict policy stays.
 
 The link payload is readable base64: it shows the installation ID and the run ID, but grants nothing without the signature.
 
