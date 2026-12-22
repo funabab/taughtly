@@ -1,12 +1,13 @@
+import { Cancel01Icon, Menu01Icon } from '@hugeicons/core-free-icons';
 import { Link } from '@tanstack/react-router';
-import { cn, Mark } from '@taughtly/shared-ui';
+import { cn, Icon, Mark } from '@taughtly/shared-ui';
 import type { ReactNode } from 'react';
-import { TraceDown } from '../landing/parts';
 import { EFFECTIVE_DATE, IS_DRAFT, SUPPORT_EMAIL } from '../site';
 
 /** The parts of the landing page worth jumping to. */
 const SECTIONS = [
   { hash: 'skill', name: 'How it works' },
+  { hash: 'more', name: 'Demos' },
   { hash: 'control', name: 'Privacy controls' },
   { hash: 'admins', name: 'For admins' },
 ];
@@ -28,37 +29,47 @@ export function Page({ children }: { children: ReactNode }) {
         </div>
       )}
       <header className="site-header">
-        <div className="wrap flex h-16 items-center gap-x-10">
+        <div className="wrap flex h-16 items-center justify-between gap-x-2">
           <Link
             to="/"
-            className="mr-auto flex items-center gap-2.5 font-display text-xl font-semibold tracking-[-0.03em]"
+            className="flex items-center gap-2.5 font-display text-xl sm:text-[1.375rem] font-semibold tracking-[-0.03em]"
           >
-            <Mark className="size-7" />
+            <Mark className="size-7 sm:size-8" />
             Taughtly
           </Link>
-          <nav aria-label="Main" className="flex items-center gap-x-1">
-            {SECTIONS.map(({ hash, name }) => (
-              <Link
-                key={hash}
-                to="/"
-                hash={hash}
-                activeOptions={{ includeHash: true }}
-                className="nav-link max-md:hidden"
-              >
-                {name}
-              </Link>
-            ))}
-            <Link to="/support" className="nav-link max-sm:hidden">
-              Support
-            </Link>
-            <Link
-              to="/"
-              hash="install"
-              className="button-plain ml-3 min-h-9 px-3.5 text-[0.9375rem]"
-            >
-              Install
-            </Link>
-          </nav>
+          <div className="max-lg:hidden">
+            <Navigation />
+          </div>
+
+          <Link
+            to="/"
+            hash="install"
+            className="pressable rounded-control border border-ink/25 px-3 py-1.5 text-sm font-semibold hover:border-ink max-lg:ml-auto sm:px-4 sm:text-[0.9375rem]"
+          >
+            Get started
+          </Link>
+          <details
+            className="group lg:hidden"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector('summary')?.focus();
+              }
+            }}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                event.currentTarget.open = false;
+            }}
+          >
+            <summary className="grid size-10 list-none place-items-center [&::-webkit-details-marker]:hidden">
+              <span className="sr-only">Menu</span>
+              <Icon icon={Menu01Icon} size={22} className="group-open:hidden" />
+              <Icon icon={Cancel01Icon} size={22} className="hidden group-open:block" />
+            </summary>
+            <div className="absolute inset-x-0 top-full border-b border-line bg-(--tl-page) px-3 pt-2 pb-4">
+              <Navigation />
+            </div>
+          </details>
         </div>
       </header>
       <main id="content" className="grow overflow-x-clip">
@@ -69,19 +80,39 @@ export function Page({ children }: { children: ReactNode }) {
   );
 }
 
-/** The top of the footer draws the mark: a bar across the page, a stem, and the dot. */
+function Navigation() {
+  const closeMenu = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    const menu = event.currentTarget.closest('details');
+    if (menu) menu.open = false;
+  };
+  return (
+    <nav aria-label="Main" className="flex flex-col lg:flex-row lg:items-center lg:gap-x-4">
+      {SECTIONS.map(({ hash, name }) => (
+        <Link
+          onClick={closeMenu}
+          key={hash}
+          to="/"
+          hash={hash}
+          activeOptions={{ includeHash: true }}
+          className="nav-link"
+        >
+          {name}
+        </Link>
+      ))}
+      <Link onClick={closeMenu} to="/support" className="nav-link">
+        Support
+      </Link>
+    </nav>
+  );
+}
+
 function Footer() {
   return (
-    <footer className="relative isolate mt-28 overflow-hidden bg-sunken shadow-[inset_0_2px_0_var(--tl-trail)] lg:mt-40">
-      <div aria-hidden="true" className="relative h-32 [--trail-x:50%] lg:h-44">
-        <div className="trail h-full" />
-        <TraceDown />
-        <span className="end-dot absolute top-full left-1/2 size-9 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent" />
-      </div>
-      <div className="wrap grid gap-x-16 gap-y-12 pt-20 pb-16 sm:grid-cols-[1fr_auto] lg:pt-24">
+    <footer className="mt-24 border-t border-line lg:mt-32">
+      <div className="wrap grid gap-x-16 gap-y-12 py-14 sm:grid-cols-[1fr_auto]">
         <div>
           <p className="flex items-center gap-2.5 font-display text-xl font-semibold tracking-[-0.03em]">
-            <Mark className="size-7" />
+            <Mark className="size-7 sm:size-8" />
             Taughtly
           </p>
           <p className="mt-4 max-w-[30ch] text-ink-soft">

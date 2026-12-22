@@ -1,28 +1,25 @@
-import { Cancel01Icon, PlayIcon } from '@hugeicons/core-free-icons';
+import { Cancel01Icon, PlayCircleIcon, PlayIcon } from '@hugeicons/core-free-icons';
 import { Icon } from '@taughtly/shared-ui';
-import { type CSSProperties, useEffect, useRef } from 'react';
-import { Scene } from './motion';
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { Title } from './parts';
 
-/**
- * The features with a clip, newest first. Each has a short silent loop and a narrated cut with
- * captions, which opens in a dialog. To add one, put its files in public/clips (docs/clips makes
- * them all) and add an entry here.
- */
+const DEMO_ID = 'lYODDmthUOw';
+
+/** The narrated cuts share one player design and English captions. */
 const FEATURES = [
   {
     clip: 'schedules',
     seconds: 35,
     title: 'Checks that run on a schedule',
-    text: 'Schedule a published skill to run every hour, every day or every weekday. Each run adds the verified result to a work item, with its source, the time it was read and a proof link.',
+    text: 'Post the latest status to a work item every weekday.',
     label:
       'a schedule is set up for order PO-3003 on work item PROC-126 every weekday at 08:00, and a comment from a scheduled run is shown on PROC-126',
   },
   {
     clip: 'versions',
     seconds: 39,
-    title: 'Every version kept, and rolled back in one click',
-    text: 'An edit becomes a new version, and Rovo uses it only after you test and publish it. Compare any two versions, and roll back in one click.',
+    title: 'Roll back a skill',
+    text: 'Compare two versions of a skill and restore the earlier one.',
     label:
       'a skill is edited, tested and published as v2, the two versions are compared, and v1 is made current again',
   },
@@ -30,15 +27,15 @@ const FEATURES = [
     clip: 'lists',
     seconds: 35,
     title: 'Ask for a list, and get a table',
-    text: 'Ask a question with many answers, such as which orders are delayed. Taughtly reads every row on the page and answers with a table, its source and a proof link.',
+    text: 'Find all the delayed orders in a single lookup.',
     label:
       'Rovo is asked which supplier orders are delayed, the run is approved, and the answer is a table of four delayed orders with its source and a proof link',
   },
   {
     clip: 'teach-by-describing',
     seconds: 40,
-    title: 'Describe it, and Taughtly drafts the skill',
-    text: 'Tell Rovo the task in a sentence, with one real example. Taughtly reads the page and saves a draft, which you test and publish like any recorded skill.',
+    title: 'Teach a skill in chat',
+    text: 'Give Rovo one example and test the draft it creates.',
     label:
       'a lookup is described in Rovo chat, Taughtly saves a draft, and its test passes in the Taughtly app',
   },
@@ -46,7 +43,7 @@ const FEATURES = [
     clip: 'proof-links',
     seconds: 43,
     title: 'Every answer comes with proof',
-    text: 'Each answer links to a screenshot of the page it was read from. The comment added to a work item keeps the link, so anyone can check the source.',
+    text: 'Open a screenshot of the supplier page from a Jira comment.',
     label:
       'Rovo answers about order PO-3003 with a proof link, the link opens a screenshot of the supplier page, and the comment in Jira keeps the link',
   },
@@ -57,77 +54,145 @@ type Feature = (typeof FEATURES)[number];
 const length = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-/** A few features, each shown by a short silent clip that opens a narrated one. */
-export function Latest() {
-  return (
-    <section id="more" aria-labelledby="more-title" className="wrap scroll-mt-10 pb-40 lg:pb-48">
-      <Title id="more-title">More of what skills can do</Title>
-      <div className="mt-14 grid gap-x-10 gap-y-16 lg:mt-20 lg:grid-cols-2 xl:gap-x-14">
-        {FEATURES.map((feature, index) => (
-          <Scene key={feature.clip}>
-            <figure className="m-rise" style={{ '--at': `${index * 0.08}s` } as CSSProperties}>
-              <Preview feature={feature} />
-              <figcaption className="mt-6">
-                <h3 className="text-lg font-semibold">{feature.title}</h3>
-                <p className="mt-2 max-w-[44ch] text-ink-soft">{feature.text}</p>
-              </figcaption>
-            </figure>
-          </Scene>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** The silent loop as a button. Pressing it opens the narrated cut, with sound and controls. */
-function Preview({ feature }: { feature: Feature }) {
+export function Demo() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const video = useRef<HTMLVideoElement>(null);
-  const open = () => {
-    dialog.current?.showModal();
-    video.current?.play().catch(() => {});
-  };
-  const close = () => dialog.current?.close();
-  // A click on the dimmed page around the dialog closes it, as Escape does.
-  useEffect(() => {
-    const element = dialog.current;
-    const outside = (event: MouseEvent) => event.target === element && element?.close();
-    element?.addEventListener('click', outside);
-    return () => element?.removeEventListener('click', outside);
-  }, []);
+  const [playing, setPlaying] = useState(false);
   return (
     <>
       <button
         type="button"
-        onClick={open}
+        aria-haspopup="dialog"
+        className="pressable flex min-h-11 items-center gap-2 text-[0.9375rem] font-semibold hover:text-ink-soft sm:text-base"
+        onClick={() => {
+          setPlaying(true);
+          dialog.current?.showModal();
+        }}
+      >
+        <Icon icon={PlayCircleIcon} size={21} /> Watch demo
+      </button>
+      <Player
+        dialog={dialog}
+        title="Taughtly demo"
+        onClose={() => setPlaying(false)}
+        fallback={
+          <a
+            className="link ml-auto text-sm"
+            href={`https://youtu.be/${DEMO_ID}`}
+            target="_blank"
+            rel="noopener"
+          >
+            Open on YouTube
+          </a>
+        }
+      >
+        {playing && (
+          <iframe
+            title="Taughtly demo on YouTube"
+            className="block aspect-video min-h-[200px] w-full rounded-control bg-sunken"
+            src={`https://www.youtube-nocookie.com/embed/${DEMO_ID}?autoplay=1&playsinline=1`}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          />
+        )}
+      </Player>
+    </>
+  );
+}
+
+export function Latest() {
+  return (
+    <section
+      id="more"
+      aria-labelledby="more-title"
+      className="wrap my-24 grid scroll-mt-12 items-start gap-10 lg:my-36 lg:grid-cols-[1fr_1.6fr] lg:gap-16"
+    >
+      <div>
+        <Title id="more-title">More of what skills can do</Title>
+        <p className="mt-5 max-w-[36ch] text-lg text-ink-soft">
+          Watch Taughtly work with practice orders in Jira. Each video includes narration and
+          captions.
+        </p>
+      </div>
+      <ul className="divide-y divide-line border-y border-line">
+        {FEATURES.map((feature) => (
+          <li key={feature.clip}>
+            <Preview feature={feature} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Preview({ feature }: { feature: Feature }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const preview = useRef<HTMLVideoElement>(null);
+  const start = () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    preview.current?.play().catch(() => {});
+  };
+  const stop = () => {
+    // Restore the poster. With preload="none" this also cancels a pending play.
+    preview.current?.load();
+  };
+  return (
+    <>
+      <button
+        type="button"
         aria-haspopup="dialog"
         aria-label={`Watch with sound: ${feature.title}, ${length(feature.seconds)}`}
-        className="group lifted relative block w-full overflow-hidden rounded-card bg-sunken text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse') start();
+        }}
+        onPointerLeave={stop}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(':focus-visible')) start();
+        }}
+        onBlur={stop}
+        onClick={() => {
+          stop();
+          dialog.current?.showModal();
+          video.current?.play().catch(() => {});
+        }}
+        className="group flex w-full items-center gap-4 py-5 text-left sm:gap-6"
       >
-        <Loop name={feature.clip} />
-        <span className="absolute top-4 right-4 flex h-10 items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--tl-raised)_92%,transparent)] pr-4 pl-3 text-[0.9375rem] font-semibold text-ink shadow-[0_6px_20px_-6px_var(--tl-shade),inset_0_0_0_1px_var(--tl-rim)] backdrop-blur-sm transition-[background-color,color,translate] duration-200 ease-snap group-hover:-translate-y-0.5 group-hover:bg-ink group-hover:text-on-ink">
-          <Icon icon={PlayIcon} size={16} />
-          Watch with sound
-          <span className="font-normal tabular-nums opacity-70">{length(feature.seconds)}</span>
+        <span aria-hidden="true" className="clip-thumbnail">
+          <video
+            ref={preview}
+            className="block size-full"
+            src={`/clips/${feature.clip}-preview.mp4`}
+            poster={`/clips/${feature.clip}.jpg`}
+            muted
+            playsInline
+            preload="none"
+            onEnded={stop}
+          />
+          <span className="clip-play">
+            <Icon icon={PlayIcon} size={16} className="fill-current" />
+          </span>
+        </span>
+        <span className="grow">
+          <strong className="block leading-snug underline-offset-4 group-hover:underline group-focus-visible:underline sm:text-lg">
+            {feature.title}
+          </strong>
+          <span className="mt-1 block text-[0.9375rem] leading-snug text-ink-soft max-sm:hidden">
+            {feature.text}
+          </span>
+          <span className="mt-1.5 block text-sm tabular-nums text-ink-soft">
+            {length(feature.seconds)}
+          </span>
         </span>
       </button>
-      <dialog
-        ref={dialog}
-        aria-label={feature.title}
-        onClose={() => video.current?.pause()}
-        className="clip-dialog m-auto w-[min(72rem,calc(100vw-2rem))] max-w-none overflow-visible rounded-card bg-surface p-2 text-ink shadow-[0_40px_120px_-20px_rgb(0_0_0/0.5)] backdrop:bg-[color-mix(in_srgb,var(--tl-sunken)_80%,transparent)] backdrop:backdrop-blur-md"
+      <Player
+        dialog={dialog}
+        title={feature.title}
+        onClose={() => {
+          video.current?.pause();
+          stop();
+        }}
       >
-        <div className="flex items-center justify-between gap-4 py-2 pr-1 pl-3">
-          <p className="font-semibold">{feature.title}</p>
-          <button
-            type="button"
-            onClick={close}
-            aria-label="Close"
-            className="pressable inline-flex size-9 items-center justify-center rounded-full text-ink-soft hover:bg-wash hover:text-ink"
-          >
-            <Icon icon={Cancel01Icon} size={18} />
-          </button>
-        </div>
         <video
           ref={video}
           className="block aspect-video w-full rounded-control bg-sunken"
@@ -142,44 +207,52 @@ function Preview({ feature }: { feature: Feature }) {
         >
           <track kind="captions" src={`/clips/${feature.clip}.vtt`} srcLang="en" label="English" />
         </video>
-      </dialog>
+      </Player>
     </>
   );
 }
 
-/**
- * A silent loop that loads nothing until it is near the screen, plays while it can be seen and
- * pauses when it can't. With reduced motion it stays on its poster.
- */
-function Loop({ name }: { name: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
+function Player({
+  dialog,
+  title,
+  onClose,
+  children,
+  fallback,
+}: {
+  dialog: RefObject<HTMLDialogElement | null>;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  fallback?: ReactNode;
+}) {
+  const close = () => dialog.current?.close();
+  // A click on the dimmed page around the dialog closes it, as Escape does.
   useEffect(() => {
-    const video = ref.current;
-    if (!video || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const watch = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) video.play().catch(() => {});
-        else video.pause();
-      },
-      { threshold: 0.5 },
-    );
-    watch.observe(video);
-    return () => watch.disconnect();
-  }, []);
+    const element = dialog.current;
+    const outside = (event: MouseEvent) => event.target === element && element?.close();
+    element?.addEventListener('click', outside);
+    return () => element?.removeEventListener('click', outside);
+  }, [dialog]);
   return (
-    <video
-      ref={ref}
-      aria-hidden="true"
-      tabIndex={-1}
-      className="pointer-events-none block aspect-video w-full"
-      src={`/clips/${name}.mp4`}
-      poster={`/clips/${name}.jpg`}
-      width={1280}
-      height={720}
-      muted
-      playsInline
-      loop
-      preload="none"
-    />
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      onClose={onClose}
+      className="clip-dialog m-auto w-[min(72rem,calc(100vw-2rem),calc((100dvh-6rem)*16/9))] max-w-none overflow-auto rounded-card bg-surface p-2 text-ink shadow-[0_40px_120px_-20px_rgb(0_0_0/0.5)] backdrop:bg-[color-mix(in_srgb,var(--tl-sunken)_80%,transparent)] backdrop:backdrop-blur-md"
+    >
+      <div className="flex items-center justify-between gap-2 py-2 pr-1 pl-3">
+        <p className="font-semibold">{title}</p>
+        {fallback}
+        <button
+          type="button"
+          onClick={close}
+          aria-label="Close"
+          className="pressable inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-wash hover:text-ink"
+        >
+          <Icon icon={Cancel01Icon} size={18} />
+        </button>
+      </div>
+      {children}
+    </dialog>
   );
 }

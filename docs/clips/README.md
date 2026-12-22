@@ -1,6 +1,6 @@
 # Demo clips
 
-Short clips of features built after the launch video, one per feature, each in two cuts: a silent loop with captions on screen, and a narrated cut with sound and a WebVTT captions track. The README's "More features" section and the website's "More of what skills can do" section show them: the loop plays in the page, and pressing it opens the narrated cut in a dialog.
+Short clips of features built after the launch video, one per feature, each in two cuts: a silent loop with captions on screen, and a narrated cut with sound and a WebVTT captions track. The README links a poster to the silent cut. On the website, readers select a demo to open the narrated cut in a dialog. Hovering over a row or focusing it with the keyboard plays a 4.5-second silent excerpt. The hero opens the [full demo on YouTube](https://youtu.be/lYODDmthUOw) in a separate player.
 
 Each clip is a HyperFrames project built from a JSON file: a title card, real screen recordings in a floating browser window with punch-ins, captions on screen, and an end card with the feature's limits. The look is the launch video's (`docs/submission/video` on the `m0/submission` branch). `styles.css` and `brand.ts` are copies of that video's files, because that branch is not merged into main.
 
@@ -10,7 +10,7 @@ Each clip is a HyperFrames project built from a JSON file: a title card, real sc
 | `build.ts` | `node build.ts <name>` writes `index.html` for one clip, and stops with a `Fix:` line if a piece runs past its recording or the clip is not 20 to 45 seconds long |
 | `render.sh` | Builds and renders each clip to `renders/<name>-master.mp4` (1920x1080, 30 fps), and the cut without captions to `renders/<name>-narrated-master.mp4` |
 | `narrate.py` | Speaks the clip's `narration` with Kokoro-82M on this computer: `renders/<name>-voice.wav`, and `apps/web/public/clips/<name>.vtt` timed to the speech |
-| `encode.sh` | Makes `apps/web/public/clips/<name>.mp4` (1280x720 H.264, under 8 MB), the poster `<name>.jpg`, and `previews/<name>.webp`; with a voice track, also `<name>-narrated.mp4` (H.264 with AAC) and `<name>-narrated.jpg` |
+| `encode.sh` | Makes `apps/web/public/clips/<name>.mp4` (1280x720 H.264, under 8 MB), the poster `<name>.jpg`, a silent `<name>-preview.mp4` around the poster frame (480×270), and `previews/<name>.webp`; with a voice track, also `<name>-narrated.mp4` (H.264 with AAC) and `<name>-narrated.jpg` |
 | `cover.js` | Covers the owner's name and avatar in the page being filmed |
 
 The recordings in `assets/screens/` are not committed: they are large and show a real Jira site. The website serves the clips through a route that answers byte ranges, which Safari needs ([ADR 0019](../adr/0019-demo-clips.md)).

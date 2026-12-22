@@ -1,97 +1,50 @@
 import { Copy01Icon, Download04Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { Link } from '@tanstack/react-router';
 import { cn, Icon } from '@taughtly/shared-ui';
-import type { ReactNode } from 'react';
+
 import { RECORDER_URL } from '../site';
-import { DeveloperMode, EnterCode, Limits, RightFolder, Unzip } from './drawings';
-import { Scene, Shine, useCopy } from './motion';
+
+import { useCopy } from './motion';
 import { Title } from './parts';
 
-/** How long each thing lives, as a share of the longest, which is 30 days. */
 const LIFETIMES = [
-  { name: 'A connection code', time: '5 minutes', share: 0 },
-  { name: 'The recorder’s connection to Jira', time: '24 hours', share: 1 / 30 },
-  { name: 'A recording you sent', time: '7 days', share: 7 / 30 },
-  { name: 'A run and its result', time: '30 days', share: 1 },
+  ['Connection code', '5 minutes'],
+  ['Recorder connection to Jira', '24 hours'],
+  ['Recording sent to Jira', '7 days'],
+  ['Run and its result', '30 days'],
 ];
 
-/** The promise about privacy, set large with its secrets barred out, in the opposite theme. */
 export function Control() {
   return (
-    <section
-      id="control"
-      aria-labelledby="control-title"
-      className="flip grain relative isolate overflow-hidden"
-    >
-      <div className="wrap pt-24 pb-24 lg:pt-36 lg:pb-32">
-        <h2 id="control-title" className="sr-only">
-          You decide what it sees
-        </h2>
-        <Scene>
-          <p className="title max-w-[22ch] text-[clamp(2rem,8.4vw,3rem)] leading-[1.16] text-pretty lg:max-w-none lg:text-[4.25rem] lg:leading-[1.14]">
-            It records one tab, on the site you choose, until you press Stop. Your{' '}
-            <Bar time={0.3}>email</Bar> and <Bar time={0.6}>card number</Bar> are covered before a
-            step is saved. Nothing leaves your browser until you press Send.
+    <section id="control" aria-labelledby="control-title" className="flip grain">
+      <div className="wrap grid items-center gap-12 py-20 lg:grid-cols-2 lg:gap-24 lg:py-28">
+        <div>
+          <Title id="control-title">You choose what leaves the tab.</Title>
+          <p className="mt-6 max-w-[45ch] text-lg text-ink-mid">
+            The recorder stays on one site in one tab. It skips sign-in pages and covers email
+            addresses and card numbers before saving each step.
           </p>
-        </Scene>
-        <div className="mt-20 grid gap-x-20 gap-y-14 lg:mt-28 lg:grid-cols-[22rem_1fr]">
-          <div className="space-y-4 text-lg text-ink-soft">
-            <p>
-              Sign-in pages are skipped. Covering is automatic, and you review every step, hiding or
-              deleting any of them, before anything is sent.
-            </p>
-            <p>
-              The{' '}
-              <Link to="/privacy" className="link">
-                privacy policy
-              </Link>{' '}
-              lists everything Taughtly collects.
-            </p>
-          </div>
-          <Scene>
-            <h3 className="text-lg">How long things last</h3>
-            <dl className="mt-4 space-y-1.5">
-              {LIFETIMES.map(({ name, time, share }, index) => (
-                <div
-                  key={name}
-                  className="raised grid grid-cols-[1fr_auto] gap-x-6 gap-y-3.5 rounded-control px-4 pt-3.5 pb-4 sm:px-5"
-                >
-                  <dt>{name}</dt>
-                  <dd className="font-semibold tabular-nums">{time}</dd>
-                  <div aria-hidden="true" className="hollow col-span-2 h-2 rounded-full">
-                    <div
-                      className="h-full min-w-2 overflow-hidden rounded-full"
-                      style={{ width: `${share * 100}%` }}
-                    >
-                      <div
-                        className="m-travel h-full rounded-full bg-ink"
-                        style={{ '--at': `${0.1 + index * 0.06}s` } as React.CSSProperties}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </dl>
-          </Scene>
+          <p className="mt-4 max-w-[45ch] text-lg text-ink-mid">
+            Review, hide or delete steps before you press Send. Until then, the recording stays in
+            your browser.
+          </p>
+          <Link to="/privacy" className="link mt-6 inline-block">
+            Read the privacy policy
+          </Link>
+        </div>
+        <div>
+          <h3 className="text-lg">How long Taughtly keeps your data</h3>
+          <dl className="mt-5 divide-y divide-line border-y border-line">
+            {LIFETIMES.map(([name, time]) => (
+              <div key={name} className="flex justify-between gap-5 py-4">
+                <dt className="text-ink-mid">{name}</dt>
+                <dd className="shrink-0 font-semibold tabular-nums">{time}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
     </section>
-  );
-}
-
-/** A value that is covered as you watch. */
-function Bar({ time, children }: { time: number; children: ReactNode }) {
-  return (
-    <span className="relative inline-block rounded-[0.08em] px-[0.22em] leading-[1.02]">
-      {children}
-      <span
-        aria-hidden="true"
-        className="m-wipe covered absolute inset-0 rounded-[inherit] px-[0.22em] py-0 leading-[1.02] font-medium"
-        style={{ '--at': `${time}s`, '--for': '420ms' } as React.CSSProperties}
-      >
-        {children}
-      </span>
-    </span>
   );
 }
 
@@ -142,80 +95,84 @@ const CONTRACT: [text: string, depth: number, strong?: boolean][] = [
 /** For the people who have to say yes to it. */
 export function Contract() {
   return (
-    <section id="admins" aria-labelledby="admins-title" className="wrap scroll-mt-10">
-      <div className="grid gap-x-14 gap-y-12 lg:grid-cols-[1fr_31rem] xl:grid-cols-[1fr_35rem] xl:gap-x-20">
-        <div>
-          <Title id="admins-title">Read a skill before you trust it</Title>
-          <p className="mt-6 max-w-[46ch] text-lg text-ink-soft">
-            A skill names the website it may open, every step it takes and the checks its result
-            must pass. Skills read by default, and can sign in with a login a site admin stored. A
-            step that sends a change needs a person to approve the exact change on every run.
-            Payments, deletes and uploads are refused, and a skill that sends a change can’t sign
-            in.
-          </p>
-          <Limits />
-        </div>
-        <figure className="pool relative isolate min-w-0 self-start">
-          <div className="lifted relative overflow-hidden rounded-card">
-            <div className="flex h-11 items-end bg-sunken pl-3 text-[0.8125rem]">
-              <p className="flex h-9 items-center gap-2 rounded-t-lg bg-surface px-4 font-mono text-ink-mid">
-                <span aria-hidden="true" className="font-semibold text-ink-soft">
-                  {'{}'}
-                </span>
-                supplier-order-status.json
-              </p>
-            </div>
-            <pre className="overflow-x-auto bg-surface py-4 font-mono text-xs leading-[1.9]">
-              <code className="inline-block min-w-full">
-                {CONTRACT.map(([text, depth, strong], index) => (
-                  <span
-                    key={text}
-                    className={cn(
-                      'block pr-5',
-                      strong
-                        ? 'bg-ink/6 shadow-[inset_2px_0_0_var(--tl-ink)]'
-                        : 'shadow-[inset_2px_0_0_transparent]',
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="mr-4 inline-block w-10 text-right text-ink-faint select-none"
-                    >
-                      {index + 1}
-                    </span>
-                    {'  '.repeat(depth)}
-                    <Code strong={!!strong}>{text}</Code>
-                    {'\n'}
-                  </span>
-                ))}
-              </code>
-            </pre>
-            <Shine />
-          </div>
-          <figcaption className="relative mt-5 text-[0.9375rem] text-ink-soft">
-            The highlighted lines set the skill’s site, its effect and the checks on its result.
-          </figcaption>
-        </figure>
+    <section
+      id="admins"
+      aria-labelledby="admins-title"
+      className="wrap my-24 grid scroll-mt-10 gap-10 lg:my-32 lg:grid-cols-[1fr_1.25fr] lg:gap-20"
+    >
+      <div>
+        <Title id="admins-title">What can a skill do?</Title>
+        <p className="mt-5 max-w-[46ch] text-lg text-ink-soft">
+          Each skill lists the site it can visit, the steps it takes and the checks the result must
+          pass. Read-only skills can sign in with a login stored by a site admin.
+        </p>
+        <p className="mt-4 max-w-[46ch] text-lg text-ink-soft">
+          A skill that changes data can’t sign in. A person must approve the exact change on every
+          run. Taughtly blocks payments, deletes and uploads.
+        </p>
       </div>
-      <div className="mt-20 grid gap-x-14 gap-y-6 lg:mt-24 lg:grid-cols-[1fr_2fr] xl:gap-x-20">
-        <div>
-          <h3 className="text-lg">What agents can call</h3>
-          <p className="mt-2 max-w-[34ch] text-[0.9375rem] text-ink-soft">
-            Rovo and other agents reach Taughtly through these MCP tools in the Jira app. Taughtly
-            is open source under Apache 2.0.
-          </p>
-        </div>
-        <dl className="text-[0.9375rem]">
-          {TOOLS.map(({ name, does }) => (
-            <div
-              key={name}
-              className="grid gap-x-8 gap-y-1 py-3.5 shadow-[0_1px_0_var(--tl-line)] first:shadow-[0_-1px_0_var(--tl-line),0_1px_0_var(--tl-line)] sm:grid-cols-[15rem_1fr]"
-            >
-              <dt className="font-mono text-[0.875rem] leading-6 text-ink">{name}</dt>
-              <dd className="text-ink-soft">{does}</dd>
+      <div className="min-w-0 divide-y divide-line border-y border-line">
+        <details>
+          <summary className="py-5 text-lg font-semibold">Inspect the order lookup skill</summary>
+          <figure className="min-w-0 pb-6">
+            <div className="relative overflow-hidden rounded-card">
+              <div className="flex h-11 items-end bg-sunken pl-3 text-[0.8125rem]">
+                <p className="flex h-9 items-center gap-2 rounded-t-lg bg-surface px-4 font-mono text-ink-mid">
+                  <span aria-hidden="true" className="font-semibold text-ink-soft">
+                    {'{}'}
+                  </span>
+                  supplier-order-status.json
+                </p>
+              </div>
+              <pre className="overflow-x-auto bg-surface py-4 font-mono text-xs leading-[1.9]">
+                <code className="inline-block min-w-full">
+                  {CONTRACT.map(([text, depth, strong], index) => (
+                    <span
+                      key={text}
+                      className={cn(
+                        'block pr-5',
+                        strong
+                          ? 'bg-ink/6 shadow-[inset_2px_0_0_var(--tl-ink)]'
+                          : 'shadow-[inset_2px_0_0_transparent]',
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mr-4 inline-block w-10 text-right text-ink-faint select-none"
+                      >
+                        {index + 1}
+                      </span>
+                      {'  '.repeat(depth)}
+                      <Code strong={!!strong}>{text}</Code>
+                      {'\n'}
+                    </span>
+                  ))}
+                </code>
+              </pre>
             </div>
-          ))}
-        </dl>
+            <figcaption className="relative mt-5 text-[0.9375rem] text-ink-soft">
+              The highlighted lines set the skill’s site, its effect and the checks on its result.
+            </figcaption>
+          </figure>
+        </details>
+        <details>
+          <summary className="py-5 text-lg font-semibold">Explore the MCP tools for agents</summary>
+          <p className="mb-5 text-ink-soft">
+            Rovo and other agents use these tools in the Jira app. Taughtly is open source under
+            Apache 2.0.
+          </p>
+          <dl className="text-[0.9375rem]">
+            {TOOLS.map(({ name, does }) => (
+              <div
+                key={name}
+                className="grid gap-x-8 gap-y-1 py-3.5 shadow-[0_1px_0_var(--tl-line)] first:shadow-[0_-1px_0_var(--tl-line),0_1px_0_var(--tl-line)] sm:grid-cols-[15rem_1fr]"
+              >
+                <dt className="font-mono text-[0.875rem] leading-6 text-ink">{name}</dt>
+                <dd className="text-ink-soft">{does}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
       </div>
     </section>
   );
@@ -235,47 +192,16 @@ function Code({ strong, children }: { strong: boolean; children: string }) {
 
 /** The four things a person does, from docs/install-recorder.md. */
 export function Install() {
-  const steps = [
-    {
-      title: 'Get the zip',
-      picture: <Unzip />,
-      text: RECORDER_URL ? (
-        <>
-          <a href={RECORDER_URL} download className="link">
-            Download the recorder
-          </a>{' '}
-          and unzip it into a folder that can stay where it is.
-        </>
-      ) : (
-        'Use the link you were given, and unzip it into a folder that can stay where it is.'
-      ),
-    },
-    {
-      title: 'Open extensions',
-      picture: <DeveloperMode />,
-      text: (
-        <>
-          Type <CopyAddress /> in the address bar and turn on Developer mode.
-        </>
-      ),
-    },
-    {
-      title: 'Load the folder',
-      picture: <RightFolder />,
-      text: 'Click Load unpacked and choose the folder that holds manifest.json. Then pin Taughtly Recorder.',
-    },
-    {
-      title: 'Connect it to Jira',
-      picture: <EnterCode />,
-      text: 'In Jira, open Apps, then Taughtly, and get a code. You can record and copy steps without it.',
-    },
-  ];
   return (
-    <section id="install" aria-labelledby="install-title" className="wrap scroll-mt-10">
-      <div className="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1.6fr_1fr]">
-        <Title id="install-title">Install the recorder</Title>
-        <div>
-          <p className="max-w-[42ch] text-lg text-ink-soft">
+    <section
+      id="install"
+      aria-labelledby="install-title"
+      className="wrap scroll-mt-10 border-t border-line pt-20 lg:pt-28"
+    >
+      <div className="grid gap-12 lg:gap-16">
+        <div className="sm:text-center">
+          <Title id="install-title">Install the recorder</Title>
+          <p className="mt-5 text-lg text-ink-soft">
             Chrome 116 or later on a computer. It takes about three minutes.
           </p>
           {RECORDER_URL && (
@@ -288,44 +214,29 @@ export function Install() {
             </a>
           )}
         </div>
-      </div>
-      <Scene className="mt-14 lg:mt-20">
-        <ol className="grid gap-x-4 gap-y-10 lg:grid-cols-4">
-          {steps.map(({ title, text, picture }, index) => (
-            <li key={title} className="relative max-lg:pl-12 lg:pt-10">
-              {index < steps.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className="m-grow install-line [--for:360ms]"
-                  style={{ '--at': `${0.1 + index * 0.3}s` } as React.CSSProperties}
-                />
-              )}
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'absolute rounded-full bg-accent max-lg:top-3.5 max-lg:left-3 max-lg:-translate-x-1/2 max-lg:-translate-y-1/2 lg:top-0 lg:left-0 lg:-translate-y-1/2',
-                  index === steps.length - 1 ? 'size-5' : 'size-3',
-                )}
-              />
-              <div className="lifted relative h-full rounded-card p-2">
-                <div className="hollow flex justify-center rounded-control px-4 py-7">
-                  {picture}
-                </div>
-                <h3 className="mt-5 px-3 text-xl tracking-[-0.02em]">{title}</h3>
-                <p className="mt-1.5 px-3 pb-4 text-[0.9375rem] text-ink-soft">{text}</p>
-                <Shine />
-              </div>
+        <div>
+          <ol className="install-steps grid gap-6 text-ink-mid sm:grid-cols-2 lg:grid-cols-4 lg:gap-9">
+            <li>
+              Unzip the recorder and keep the folder somewhere permanent. Chrome runs the extension
+              from that folder.
             </li>
-          ))}
-        </ol>
-      </Scene>
-      <p className="relative mt-10 text-ink-soft">
-        Something not working?{' '}
-        <Link to="/support" className="link">
-          Support
-        </Link>{' '}
-        covers the common problems.
-      </p>
+            <li>
+              Open <CopyAddress /> in Chrome and turn on <strong>Developer mode</strong>.
+            </li>
+            <li>
+              Choose <strong>Load unpacked</strong>, select the folder containing manifest.json and
+              pin Taughtly Recorder.
+            </li>
+            <li>
+              In Jira, open Apps, then Taughtly, and get a connection code. You can record and copy
+              steps without connecting.
+            </li>
+          </ol>
+          <Link to="/support" className="link mt-8 block w-fit sm:mx-auto">
+            Get help with installation
+          </Link>
+        </div>
+      </div>
     </section>
   );
 }
