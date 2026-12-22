@@ -139,6 +139,11 @@ export interface SkillRunReport {
   test: TestVerdict | null;
   addedTo: string | null;
   message: string;
+  /**
+   * For agents, once finished with a result: the values and their source in one line, such as
+   * "Status: Delayed (read from https://shop.example/orders at 2026-12-22 01:12 UTC)".
+   */
+  answer?: string;
 }
 
 /** Starts and reads runs in the runtime. The implementation proves which site is calling. */

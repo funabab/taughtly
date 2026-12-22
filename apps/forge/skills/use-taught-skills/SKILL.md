@@ -24,8 +24,8 @@ Call `get-skill-details` with the exact `skillId` from `discover-skills`. Report
 2. Collect every required input. Ask the person for anything missing. Never guess or fill in example values.
 3. Call `run-skill` once with the `skillId` and `inputsJson`, a JSON object keyed by input name, such as `{"order_id":"A-100"}`. It opens the real website, so it can take up to a minute.
 4. Read the answer before you reply:
-   - `finished: true` with `result.outcome: "completed"`: report the values in `result.output`, and name `evidence.source_url` as the source.
-   - `finished: true` with `result.outcome: "not_found"`: say that the website itself reported no match.
+   - `finished: true` with a `result`: reply with the `answer` line exactly as it is. It holds the values, the website address and the time they were read. Never leave out the address or the time, even in a short reply.
+   - `finished: true` with `result.outcome: "not_found"`: the `answer` line says that the website itself reported no match. Show it as it is.
    - `finished: false`: call `check-run` with the `runId`. Do not call `run-skill` again. If it is still not finished after three checks, say so and offer to check again later.
    - `INPUT_REQUIRED` or `INPUT_INVALID`: ask for the inputs listed in `details.problems`.
    - `BROWSER_ALLOWANCE_USED`: say that today's cloud browser time is used up, nothing was opened, and they can try again after 00:00 UTC. Do not retry.
