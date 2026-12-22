@@ -31,7 +31,21 @@ The Forge app lists both worker addresses under `permissions.external.images`, s
 
 ## Evidence
 
-Filled in from the development deployment; see the pull request.
+All from 22 December 2026 (UTC).
+
+| Check | Where | Result |
+|---|---|---|
+| Signed links: own run opens, expiry at exactly 7 days, other key, altered payload or signature, extra parts all refused | Unit tests | pass |
+| The proof endpoint serves the JPEG with private headers, and the same `404` for an expired link, an unknown run, another tenant, a guessed path, a missing key and a POST | Unit tests, with D1's BLOB-as-array behaviour | pass |
+| A run's picture is deleted with the run at 30 days, kept a minute before; a later attempt replaces it; over 1.5 MB is refused | Unit tests on SQLite | pass |
+| Answer line ends with `Proof: <link>`; the note gets the link in both comment APIs; a link with markup characters is left out | Unit tests | pass |
+| `verify-runs --suite proof`: a verified PO-1001 run and a failed run on the redesigned page both link a JPEG (22 KB and 13 KB, 1280×720), links expire in 7 days, altered links and another tenant get `404` | `wrangler dev` with local Chrome against supplier-demo.devfunsho.me | pass |
+| `verify-runs --suite core` still passes | same | pass |
+| Health, and `404` for a guessed proof link | Development Worker `e280c471` | pass |
+
+**Not proven yet.** The check in real Rovo chat, the Jira note and the test screen on the demo site. The Atlassian session in the browser had expired, so it was not run. No cloud browser minutes were used.
+
+The link payload is readable base64: it shows the installation ID and the run ID, but grants nothing without the signature.
 
 ## Consequences
 
