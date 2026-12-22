@@ -192,6 +192,8 @@ permissions:
   scopes:
     - storage:app
     - read:jira-user
+    # Only to check that a person holds "Administer Jira" before they store or delete a site login (ADR 0017).
+    - read:jira-work
     - write:jira-work
     # Only for internal comments on customer requests in service projects (ADR 0009).
     - write:servicedesk-request
