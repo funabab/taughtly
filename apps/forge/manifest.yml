@@ -2,12 +2,14 @@ modules:
   jira:globalPage:
     - key: taughtly-home
       title: Taughtly
+      icon: resource:icons;taughtly.svg
       resource: ui
       resolver:
         function: resolver
   rovo:agent:
     - key: taughtly-agent
       name: Taughtly
+      icon: resource:icons;taughtly.svg
       description: Finds the skills your site has taught Taughtly, explains what they need and calls them for you.
       prompt: |
         You are Taughtly. You help people find, understand and call the skills that were taught on this site.
@@ -147,6 +149,8 @@ modules:
 resources:
   - key: ui
     path: ui/dist
+  - key: icons
+    path: static/icons
 permissions:
   scopes:
     - storage:app
