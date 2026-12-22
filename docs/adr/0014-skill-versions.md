@@ -40,11 +40,21 @@ The rules come from the owner and from section 7.4 of the [skill specification](
 
 ## Evidence
 
-Filled in after the end-to-end check.
+Checked on 2026-12-22 on the development site (Forge development 7.1.0), with a throwaway skill "Versions test: order status" against supplier-demo.devfunsho.me. Three real cloud browser runs in all.
+
+1. Made the skill, tested v1 with PO-2002 (passed: In transit, 2026-12-29) and published v1.
+2. Edited it: new name and the "Expected delivery" result removed. The library showed "v2 in progress" while v1 stayed current. Tested v2 with PO-3003 (passed: Delayed). The versions page listed the changes in plain words ([screenshot](../agents/evidence/skill-versions-1-v2-tested.png)).
+3. Published v2. History: "Published v2 in place of v1".
+4. Asked Rovo to run the skill for PO-3003 and say which version ran. It answered "Delivery status: Delayed … Version v2 of the skill ran", read at 13:08 UTC ([screenshot](../agents/evidence/skill-versions-2-rovo-v2.png)).
+5. Rolled back to v1 with no new test. The page said "v1 is current again" and history recorded who and when ([screenshot](../agents/evidence/skill-versions-3-rolled-back.png)).
+6. Deleted the test skill.
+
+Unit tests cover the same flow with an in-memory store, plus the refusals (stale revision, unchanged edit, untested or stale test, 21st version, rolling back to the current or an unknown version) and the legacy v1 backfill.
 
 ## Consequences
 
 - At most 20 published versions per skill. The 21st is refused with `QUOTA` and the person is asked to delete and recreate, which is rare for a lookup.
 - History is capped at 50 entries; older entries drop off. The version rows themselves stay until the skill is deleted.
 - Rolling back does not re-check the website. If the site changed since, the next run fails with its own error, as any run would.
+- The library lists skills through a Forge index, which is eventually consistent, so a skill just published can take a reload to appear. This was true before this change.
 - Roles, admin approval and an audit export are still not built (SF-56). When they are, `history` is the source to copy from.
