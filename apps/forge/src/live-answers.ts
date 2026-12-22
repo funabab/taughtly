@@ -1,5 +1,5 @@
 import type { RegistryActor, SkillRunReport } from '@taughtly/contracts';
-import type { FieldValues, ObjectSchema, RegisteredSkill } from '@taughtly/skill-schema';
+import type { FieldValues, RegisteredSkill } from '@taughtly/skill-schema';
 import type { Runs } from './registry/runs.js';
 import { type Registry, RegistryFailure } from './registry/service.js';
 
@@ -89,7 +89,7 @@ const notConfigured = () =>
     nextAction: 'Edit the page, select the macro and choose Edit.',
   });
 
-function titlesOf(schema: ObjectSchema) {
+function titlesOf(schema: { properties: Record<string, { title?: string | undefined }> }) {
   return Object.entries(schema.properties).map(([name, { title }]) => ({
     name,
     title: title ?? name,
@@ -117,13 +117,19 @@ function toResult(report: SkillRunReport, skill: RegisteredSkill | undefined): L
     skillName: report.skillName,
     fields: names.map((name) => ({
       title: known.find((field) => field.name === name)?.title ?? name,
-      value: String(output[name]),
+      value: shown(output[name]),
     })),
     outcome: result.outcome === 'not_found' || names.length === 0 ? 'not_found' : 'found',
     sourceUrl: result.evidence.source_url,
     observedAt: result.evidence.observed_at,
     proof: report.proof ? { url: report.proof.url, expiresAt: report.proof.expires_at } : null,
   };
+}
+
+/** A list result (rows) is summarised. Showing the table itself is left to the list feature. */
+function shown(value: unknown): string {
+  if (Array.isArray(value)) return value.length === 1 ? '1 row' : `${value.length} rows`;
+  return String(value);
 }
 
 export function createLiveAnswers({
