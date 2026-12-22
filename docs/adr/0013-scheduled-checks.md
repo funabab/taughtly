@@ -48,7 +48,18 @@ Each person can keep 5 checks.
 
 Unit tests cover slot timing (time zones, British Summer Time, weekends, hourly), set-up refusals, one person's checks staying theirs, one run per slot under repeated triggers, turning off, losing edit permission, a deleted skill, three failures, the daily share and the worker's cap, and a run finished after the trigger ended. `forge lint` passes once the major-version approval is given.
 
-Development 7.0.0 was deployed and installed on the demo site on 2026-12-22 at 13:01 UTC. The real check is recorded below.
+**Real check on the demo site, 22 December 2026.** Forge development 7.0.0 was deployed and installed at 13:01 UTC (the site administrator accepted `read:jira-work`), then 7.2.0 at 13:17 UTC after merging `m1/skill-versions`. The worker was not changed. Screenshots are in `docs/agents/evidence/`; the owner's name and picture are covered.
+
+| Step | Result |
+|---|---|
+| Set up "Look up a supplier order", Order number PO-3003, on PROC-126, every day at 14:09 Africa/Lagos (13:09 UTC), from the Taughtly page | Saved. The edit check as the person in session passed. |
+| The trigger found the slot | A run started at about 13:11 UTC, as the owner, with no one in session. |
+| Result on PROC-126 | Comment `84909` at 13:11:09 UTC, by the owner's own account: "Look up a supplier order (Taughtly scheduled check, verified result)", Delivery status: Delayed, Order number: PO-3003, the source page, "Read: 2026-12-22 13:11 UTC", run `cc1e885a-4904-414a-82ac-7b8035065e74` and a proof link. PROC is not a service project, so Jira made a normal comment, as for a person. |
+| Taughtly page afterwards | Last run "Added to PROC-126 as a normal comment…". Turn off worked, then Delete removed it. No scheduled check is left on the site. |
+
+This used one cloud browser run. A first attempt saved 08:00 instead of 14:07 because the automated browser set the time box without React seeing it; that check was deleted before it ran. Typing the time worked.
+
+A development deploy from another thread at 13:05 UTC did not include this work. The scheduled run at 13:11 still happened, and our redeploy at 13:17 put the trigger back for later runs. We did not find out why the trigger still ran in between.
 
 ## Consequences
 
