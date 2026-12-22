@@ -1,5 +1,5 @@
 import { oc } from '@orpc/contract';
-import { skillContractSchema } from '@taughtly/skill-schema';
+import { MAX_ROWS, skillContractSchema } from '@taughtly/skill-schema';
 import { z } from 'zod';
 
 /**
@@ -72,15 +72,25 @@ export const runErrorSchema = z.object({
   message: z.string(),
 });
 
+const scalarSchema = z.union([z.string(), z.number(), z.boolean()]);
+
 export const runResultSchema = z.object({
   /** `not_found`: the site itself reported that no record matches. Verified, with no output. */
   outcome: z.enum(['completed', 'not_found']),
-  output: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).nullable(),
+  /** A list result is an array of rows, at most MAX_ROWS of them (ADR 0015). */
+  output: z
+    .record(
+      z.string(),
+      z.union([scalarSchema, z.array(z.record(z.string(), scalarSchema)).max(MAX_ROWS)]),
+    )
+    .nullable(),
   evidence: z.object({
     /** Origin and path only. */
     source_url: z.string(),
     observed_at: z.string(),
     checks: z.array(z.object({ check: z.string(), passed: z.boolean() })),
+    /** For each list result, how many rows the page showed. More than the output holds when capped. */
+    rows_on_page: z.record(z.string(), z.number().int().min(0)).optional(),
   }),
 });
 export type RunResult = z.infer<typeof runResultSchema>;

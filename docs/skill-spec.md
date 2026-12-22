@@ -66,7 +66,7 @@ Example URL is fictitious; actual extraction needs reviewed locators and expecte
 |---|---|
 | Navigate / wait / observe | Approved origins/paths, bounded load/wait, allowed network policy; never navigate solely because page prompts it. |
 | Click / fill / select / submit | Semantic candidates, typed values, explicit element/effect classification, validation before effects; passwords only from vault via special operation outside recorder and AI. |
-| Extract / assert | Scoped DOM/accessibility/output mapping; typed values, expected identity/freshness/confirmation, redacted source evidence; no arbitrary DOM dump. |
+| Extract / assert | Scoped DOM/accessibility/output mapping; typed values, expected identity/freshness/confirmation, redacted source evidence; no arbitrary DOM dump. A table or list becomes typed rows (`extract_list`, at most 50 rows, checked with `every_row`; [ADR 0015](adr/0015-list-results.md)). |
 | File download/upload/generate | Approved purpose, safe content validation, limits, object reference/provenance/TTL; explicit destination and risk; no arbitrary filesystem, macro execution or remote scripts. |
 | Branch / loop / foreach | AST predicates (`equal`, `exists`, ranges, membership, bounded logical combinations); max iterations, max steps, runtime quotas; explicit default/unknown path; no infinite or recursive execution. |
 | Call child skill | Resolve pinned version/hash and independent input/grants; verify effects and outputs; inherited sub-budget; cycle prevention and call depth limit. |
