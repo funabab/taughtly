@@ -160,6 +160,22 @@ test.each<[string, (c: typeof write) => unknown]>([
     }),
   ],
   [
+    'a sign-in step',
+    (c) => ({
+      ...c,
+      nodes: [
+        c.nodes[0],
+        {
+          id: 's0',
+          op: 'sign_in',
+          login_ref: 'login_abcdefghijklmnopqrstuvwxyz',
+          path: '/sign-in',
+        },
+        ...c.nodes.slice(1),
+      ],
+    }),
+  ],
+  [
     'a submit in a read-only skill',
     (c) => ({ ...c, effect: 'read_only', submit_request: undefined }),
   ],

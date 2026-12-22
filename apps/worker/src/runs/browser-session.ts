@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { acquire, connect, limits as providerLimits } from '@cloudflare/playwright';
 import { D1SqlDatabase, enforceReadOnly, PlaywrightSkillPage } from '@taughtly/adapters/cloudflare';
-import { BrowserBudget } from '@taughtly/adapters/sql';
+import { BrowserBudget, SqlLoginStore } from '@taughtly/adapters/sql';
 import type { RunErrorCode, RunRef, RunResult } from '@taughtly/contracts';
 import { runSkill, SkillRunError, type SubmitMode } from '@taughtly/execution-engine';
 import type { FieldValues, SkillContract } from '@taughtly/skill-schema';
@@ -76,7 +76,7 @@ export class BrowserSession extends DurableObject<Env> {
       await this.#budget.opened(session.usageId, sessionId);
 
       const { result, proof, before } = await withTimeout(
-        this.#execute(sessionId, skill, inputs, submit),
+        this.#execute(sessionId, ref, skill, inputs, submit),
         MAX_SESSION_MS - 5_000,
       );
       return {
@@ -113,24 +113,45 @@ export class BrowserSession extends DurableObject<Env> {
     await this.ctx.storage.deleteAll();
   }
 
-  async #execute(sessionId: string, skill: SkillContract, inputs: FieldValues, submit: SubmitMode) {
+  async #execute(
+    sessionId: string,
+    ref: RunRef,
+    skill: SkillContract,
+    inputs: FieldValues,
+    submit: SubmitMode,
+  ) {
     const browser = await connect(this.env.BROWSER, sessionId);
     try {
       const context = await browser.newContext({ acceptDownloads: false, serviceWorkers: 'block' });
       const gate = await enforceReadOnly(context, skill);
       const page = new PlaywrightSkillPage(await context.newPage(), gate);
+      const key = this.env.LOGIN_KEY;
+      // Decrypted only here, inside the run, when the skill reaches its sign-in step (ADR 0017).
+      const openLogin = key
+        ? (loginRef: string, origin: string) =>
+            new SqlLoginStore(new D1SqlDatabase(this.env.DB), key).open(
+              ref.tenantId,
+              loginRef,
+              origin,
+            )
+        : undefined;
       let before: Uint8Array | null = null;
       let result: RunResult;
       try {
         result = await runSkill(skill, inputs, page, {
           submit,
+          ...(openLogin ? { openLogin } : {}),
           beforeSubmit: async () => {
             before = await page.proof(skill.allowed_origins);
           },
         });
       } catch (error) {
         // A failed test is easier to understand with the page it failed on.
-        if (!(error instanceof SkillRunError)) throw error;
+        if (!(error instanceof SkillRunError)) {
+          // Browser errors can quote the page or a field, so any login text is removed first.
+          const text = error instanceof Error ? `${error.name} ${error.message}` : String(error);
+          throw new Error(page.scrub(text));
+        }
         throw new ProofOfFailure(error, await page.proof(skill.allowed_origins), before);
       }
       return { result, proof: await page.proof(skill.allowed_origins), before };

@@ -234,7 +234,8 @@ permissions:
   scopes:
     storage:app: {}
     read:jira-user: {}
-    # Only to check that a person may edit and comment on a work item before a scheduled check (ADR 0013).
+    # Only to check that a person may edit and comment on a work item before a scheduled check (ADR 0013),
+    # and that a person holds "Administer Jira" before they store or delete a site login (ADR 0017).
     read:jira-work:
       allowImpersonation: true
     write:jira-work:

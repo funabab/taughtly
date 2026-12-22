@@ -4,12 +4,16 @@ import type { Health, RegistryActor, RegistryResult } from '@taughtly/contracts'
 import { compileRecording } from '@taughtly/skill-compiler';
 import { actorFrom } from './actor.js';
 import { createLiveAnswers, type LiveAnswerStore, type MacroPlace } from './live-answers.js';
+import { createLogins, type LoginDependencies } from './logins.js';
 import { createRuns } from './registry/runs.js';
 import { createSchedules } from './registry/schedules.js';
 import { createRegistry, RegistryFailure, toResult } from './registry/service.js';
 
 type ResolverDependencies = Omit<Parameters<typeof createRuns>[0], 'registry'> &
-  Omit<Parameters<typeof createSchedules>[0], 'registry'> & { liveAnswers: LiveAnswerStore };
+  Omit<Parameters<typeof createSchedules>[0], 'registry'> & {
+    liveAnswers: LiveAnswerStore;
+    logins: LoginDependencies;
+  };
 
 /** The macro's page and instance, from the context Confluence passes. Absent outside a macro. */
 interface MacroContext {
@@ -34,11 +38,17 @@ function macroOf(context: Request['context']): { place: MacroPlace; config: unkn
 
 /** Resolvers behind the native Taughtly page. */
 export function createResolver(dependencies: ResolverDependencies) {
-  const { store, liveAnswers: answers, ...runDependencies } = dependencies;
+  const {
+    store,
+    liveAnswers: answers,
+    logins: loginDependencies,
+    ...runDependencies
+  } = dependencies;
   const registry = createRegistry(store);
   const runs = createRuns({ ...runDependencies, store, registry });
   const checks = createSchedules({ ...runDependencies, store, registry });
   const liveAnswers = createLiveAnswers({ registry, runs, answers });
+  const logins = createLogins(loginDependencies);
   const resolver = new Resolver();
 
   function define<T>(
@@ -84,6 +94,9 @@ export function createResolver(dependencies: ResolverDependencies) {
   define('recordings.compile', async (_actor, payload) =>
     compileRecording((payload as { recording?: unknown } | undefined)?.recording),
   );
+  define('logins.list', (actor) => logins.list(actor));
+  define('logins.save', (actor, payload) => logins.save(actor, payload));
+  define('logins.delete', (actor, payload) => logins.remove(actor, payload));
   // The Confluence macro (ADR 0017). Its page, instance and configuration come from the context.
   define('liveAnswer.options', (actor) => liveAnswers.options(actor));
   define('liveAnswer.read', (actor, _payload, context) => {

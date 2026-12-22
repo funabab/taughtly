@@ -5,6 +5,7 @@ import type {
   CaptureRecording,
   CheckSchedule,
   CreateScheduleInput,
+  LoginSummary,
   NewSkillContract,
   RegistryError,
   RegistryResult,
@@ -60,6 +61,11 @@ export const registry = {
   compile: (recording: CaptureRecording) =>
     call<CompileResult>('recordings.compile', { recording }),
   agentCalls: () => call<AgentCall[]>('agentCalls.list'),
+  /** Stored logins: everyone sees website and reference only; storing and deleting need a site admin. */
+  logins: () => call<{ isSiteAdmin: boolean; logins: LoginSummary[] }>('logins.list'),
+  saveLogin: (origin: string, username: string, password: string) =>
+    call<LoginSummary>('logins.save', { origin, username, password }),
+  deleteLogin: (loginRef: string) => call<void>('logins.delete', { loginRef }),
 };
 
 const scheduleRevision = ({ scheduleId, revision }: CheckSchedule) => ({
