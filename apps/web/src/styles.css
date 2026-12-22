@@ -642,3 +642,84 @@
     transform: translateY(-80%);
   }
 }
+
+/*
+ * The stage an illustration stands on, so it never reads as part of the page's own controls: a
+ * deeper tone, light from above and a faint grid of dots, all fading out towards the edges and into
+ * the page below. `backdrop-quiet` is the lighter version, for the smaller pictures further down.
+ */
+@utility backdrop {
+  position: relative;
+  isolation: isolate;
+  border-radius: 1.75rem;
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  &::before {
+    background:
+      radial-gradient(
+        60% 50% at 50% 0%,
+        color-mix(in srgb, var(--tl-raised) 75%, transparent),
+        transparent 75%
+      ),
+      color-mix(in srgb, var(--tl-sunken) 78%, var(--tl-canvas));
+    mask: linear-gradient(to bottom, #111 50%, transparent);
+  }
+  &::after {
+    background:
+      radial-gradient(
+        circle,
+        color-mix(in srgb, var(--tl-ink) 16%, transparent) 1px,
+        transparent 1.5px
+      )
+      0 0 / 22px 22px;
+    mask: radial-gradient(70% 70% at 50% 35%, #111, transparent);
+  }
+  @media (prefers-color-scheme: dark) {
+    &::before {
+      background:
+        radial-gradient(
+          60% 50% at 50% 0%,
+          color-mix(in srgb, var(--tl-wash) 55%, transparent),
+          transparent 75%
+        ),
+        var(--tl-sunken);
+      mask: linear-gradient(to bottom, #111 50%, transparent);
+    }
+  }
+}
+
+@utility backdrop-quiet {
+  border-radius: 1.5rem;
+  &::before {
+    background: color-mix(in srgb, var(--tl-sunken) 55%, var(--tl-canvas));
+    mask: linear-gradient(to bottom, #111 60%, transparent);
+  }
+  &::after {
+    opacity: 0.6;
+  }
+  @media (prefers-color-scheme: dark) {
+    &::before {
+      background: color-mix(in srgb, var(--tl-sunken) 70%, var(--tl-canvas));
+    }
+  }
+}
+
+/* A picture of the product: nothing in it answers the pointer, and its own words are not read out. */
+@utility illustration {
+  pointer-events: none;
+  user-select: none;
+  background: linear-gradient(var(--tl-raised), var(--tl-surface) 9rem);
+  box-shadow:
+    inset 0 1px 0 var(--tl-edge),
+    0 0 0 1px var(--tl-rim),
+    0 2px 4px var(--tl-shade),
+    0 1.5rem 3rem -1rem var(--tl-shade),
+    0 3.5rem 6rem -2rem var(--tl-shade);
+}

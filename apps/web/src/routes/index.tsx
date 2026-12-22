@@ -17,7 +17,7 @@ export const Route = createFileRoute('/')({
 });
 
 /** The recorder's trail, under the window in the hero. */
-const PANEL_TRAIL = '100% - 21.4375rem';
+const PANEL_TRAIL = '100% - 24.4375rem';
 
 function Home() {
   return (

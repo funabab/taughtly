@@ -3,38 +3,31 @@ import { Scene } from './motion';
 import { Title } from './parts';
 
 /**
- * Features built after the launch video, newest first, each with a short silent clip filmed on the
- * demo Jira site. To add one, put its clip and poster in public/clips (docs/clips makes both) and
- * add an entry here.
+ * The features with a clip, newest first. To add one, put its clip and poster in public/clips
+ * (docs/clips makes both) and add an entry here.
  */
 const FEATURES = [
   {
     clip: 'teach-by-describing',
-    title: 'Teach a skill by describing it',
-    text: 'Describe a lookup in Rovo chat with one real example, and Taughtly saves a draft that you test and publish as usual.',
-    limits:
-      'Tested on one simple practice page so far. Read-only, and it needs one real example value.',
+    title: 'Describe it, and Taughtly drafts the skill',
+    text: 'Tell Rovo the task in a sentence, with one real example. Taughtly reads the page and saves a draft, which you test and publish like any recorded skill.',
     label:
-      'Clip: a lookup is described in Rovo chat, Taughtly saves a draft, and its test passes in the Taughtly app.',
+      'Screen recording: a lookup is described in Rovo chat, Taughtly saves a draft, and its test passes in the Taughtly app.',
   },
   {
     clip: 'proof-links',
-    title: 'Proof with every answer',
-    text: 'An answer in Rovo, and the note it adds to a work item, link to a picture of the page the result was read from.',
-    limits: 'Links expire after 7 days.',
+    title: 'Every answer comes with proof',
+    text: 'Each answer links to a screenshot of the page it was read from. The comment added to a work item keeps the link, so anyone can check the source.',
     label:
-      'Clip: Rovo answers about order PO-3003 with a proof link, the link opens a picture of the supplier page, and the note in Jira keeps the link.',
+      'Screen recording: Rovo answers about order PO-3003 with a proof link, the link opens a screenshot of the supplier page, and the comment in Jira keeps the link.',
   },
 ];
 
-/** What is new since the launch video. Quiet on purpose: two clips and a few lines. */
+/** A few features, each shown by a short silent clip. */
 export function Latest() {
   return (
-    <section id="new" aria-labelledby="new-title" className="wrap scroll-mt-10 pb-40 lg:pb-48">
-      <Title id="new-title">New since the video</Title>
-      <p className="mt-6 max-w-[46ch] text-lg text-ink-soft">
-        Built after the launch video and filmed on our demo Jira site. The orders are made up.
-      </p>
+    <section id="more" aria-labelledby="more-title" className="wrap scroll-mt-10 pb-40 lg:pb-48">
+      <Title id="more-title">More of what skills can do</Title>
       <div className="mt-14 grid gap-x-10 gap-y-16 lg:mt-20 lg:grid-cols-2 xl:gap-x-14">
         {FEATURES.map((feature, index) => (
           <Scene key={feature.clip}>
@@ -45,9 +38,6 @@ export function Latest() {
               <figcaption className="mt-6">
                 <h3 className="text-lg font-semibold">{feature.title}</h3>
                 <p className="mt-2 max-w-[44ch] text-ink-soft">{feature.text}</p>
-                <p className="mt-3 max-w-[44ch] text-[0.9375rem] text-ink-faint">
-                  {feature.limits}
-                </p>
               </figcaption>
             </figure>
           </Scene>

@@ -1,7 +1,7 @@
 import { PauseIcon, RepeatIcon, Target02Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { cn, Icon } from '@taughtly/shared-ui';
 import { type ReactNode, useCallback, useEffect, useRef } from 'react';
-import { Shine, useMotionAllowed } from './motion';
+import { useMotionAllowed } from './motion';
 import { BrowserBar, SITE, SiteBar } from './parts';
 import { type Curve, type Point, Strands } from './Strands';
 
@@ -164,42 +164,44 @@ export function Hero() {
 
       <figure className="pool wrap relative isolate mt-12 lg:mt-10">
         <i data-strand="" className="absolute top-0 left-1/2 size-px" />
-        <div ref={stage} data-scene="ready" className="stage lifted relative rounded-card">
-          <div className="overflow-hidden rounded-[inherit] lg:grid lg:grid-cols-[1fr_23.5rem]">
-            <Website />
-            <Recorder />
-          </div>
-          <Shine />
-          <span
-            data-pointer=""
+        <div className="backdrop px-2.5 pt-6 pb-8 sm:px-6 sm:pt-10 sm:pb-12 lg:px-12 lg:pt-12 lg:pb-16">
+          <div
+            ref={stage}
+            data-scene="ready"
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 z-3 origin-top-left opacity-0"
+            className="stage illustration relative rounded-card"
           >
-            <svg
+            <div className="overflow-hidden rounded-[inherit] lg:grid lg:grid-cols-[1fr_23.5rem]">
+              <Website />
+              <Recorder />
+            </div>
+            <span
+              data-pointer=""
               aria-hidden="true"
-              width="22"
-              height="26"
-              viewBox="0 0 22 26"
-              className="drop-shadow-md"
+              className="pointer-events-none absolute top-0 left-0 z-3 origin-top-left opacity-0"
             >
-              <path
-                d="M2 2v18.5l4.9-4.6 3.2 7.4 3.7-1.6-3.2-7.3h6.7Z"
-                className="fill-ink stroke-canvas"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="26"
+                viewBox="0 0 22 26"
+                className="drop-shadow-md"
+              >
+                <path
+                  d="M2 2v18.5l4.9-4.6 3.2 7.4 3.7-1.6-3.2-7.3h6.7Z"
+                  className="fill-ink stroke-canvas"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+          </div>
         </div>
         <figcaption className="relative mt-5 flex min-h-9 flex-wrap items-center justify-between gap-x-8 gap-y-2 text-sm text-ink-soft">
-          <span>
-            <span className="sr-only">
-              A supplier’s order page. The order number PO-1001 is typed, Find order is pressed, and
-              the delivery status Delivered is marked. Beside it, the recorder has written the same
-              task as five steps.{' '}
-            </span>
-            A real recording, redrawn. Northwind Supply is our practice site, and its orders are
-            invented.
+          <span className="sr-only">
+            A supplier’s order page. The order number PO-1001 is typed, Find order is pressed, and
+            the delivery status Delivered is marked. Beside it, the recorder has written the same
+            task as five steps.
           </span>
           {canReplay && (
             <button

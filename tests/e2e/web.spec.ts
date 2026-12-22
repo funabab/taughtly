@@ -69,3 +69,20 @@ test('the landing page fits every screen', async ({ page }) => {
     expect(sideways, `${width}px`).toBe(0);
   }
 });
+
+test('the landing page reads as product copy, without hedges or placeholders', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'More of what skills can do' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Install the recorder' })).toBeVisible();
+  const text = await page.locator('#content').innerText();
+  for (const hedge of [
+    /for now/i,
+    /so far/i,
+    /made up/i,
+    /invented/i,
+    /redrawn/i,
+    /in development/i,
+  ]) {
+    expect(text).not.toMatch(hedge);
+  }
+});

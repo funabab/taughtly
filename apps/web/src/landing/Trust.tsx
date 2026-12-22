@@ -37,15 +37,15 @@ export function Control() {
         <div className="mt-20 grid gap-x-20 gap-y-14 lg:mt-28 lg:grid-cols-[22rem_1fr]">
           <div className="space-y-4 text-lg text-ink-soft">
             <p>
-              Sign-in pages are skipped. Covering is automatic and can miss things, so you check the
-              steps and hide or delete any of them before you send.
+              Sign-in pages are skipped. Covering is automatic, and you review every step, hiding or
+              deleting any of them, before anything is sent.
             </p>
             <p>
               The{' '}
               <Link to="/privacy" className="link">
                 privacy policy
               </Link>{' '}
-              lists everything that is collected.
+              lists everything Taughtly collects.
             </p>
           </div>
           <Scene>
@@ -107,9 +107,14 @@ const TOOLS = [
   { name: 'run-skill', does: 'Runs a published skill on its website' },
   { name: 'check-run', does: 'Asks again about a run that is still going' },
   {
+    name: 'check-change',
+    does: 'Reads a change waiting for approval. It cannot approve it',
+  },
+  {
     name: 'add-result-to-work-item',
     does: 'Adds one comment with a verified result',
   },
+  { name: 'check-identity', does: 'Shows which Atlassian user Taughtly acts for' },
 ];
 
 /** Shortened from examples/skills/supplier-order-status.json. */
@@ -143,8 +148,8 @@ export function Contract() {
           <Title id="admins-title">Read a skill before you trust it</Title>
           <p className="mt-6 max-w-[46ch] text-lg text-ink-soft">
             A skill names the website it may open, every step it takes and the checks its result
-            must pass. Skills can only read for now. One that would save or change something on the
-            website is refused.
+            must pass. Skills read by default. A step that sends a change needs a person to approve
+            the exact change on every run, and payments, deletes, sign-ins and uploads are refused.
           </p>
           <Limits />
         </div>
@@ -186,8 +191,7 @@ export function Contract() {
             <Shine />
           </div>
           <figcaption className="relative mt-5 text-[0.9375rem] text-ink-soft">
-            One of our examples, shortened. The highlighted lines are its limits: which site, what
-            it may do and what must be true of the result.
+            The highlighted lines set the skill’s site, its effect and the checks on its result.
           </figcaption>
         </figure>
       </div>
@@ -195,7 +199,8 @@ export function Contract() {
         <div>
           <h3 className="text-lg">What agents can call</h3>
           <p className="mt-2 max-w-[34ch] text-[0.9375rem] text-ink-soft">
-            The Jira app also declares these tools over MCP. Taughtly is licensed under Apache 2.0.
+            Rovo and other agents reach Taughtly through these MCP tools in the Jira app. Taughtly
+            is open source under Apache 2.0.
           </p>
         </div>
         <dl className="text-[0.9375rem]">
@@ -266,11 +271,10 @@ export function Install() {
   return (
     <section id="install" aria-labelledby="install-title" className="wrap scroll-mt-10">
       <div className="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1.6fr_1fr]">
-        <Title id="install-title">Install it by hand, for now</Title>
+        <Title id="install-title">Install the recorder</Title>
         <div>
           <p className="max-w-[42ch] text-lg text-ink-soft">
-            Taughtly is in development, and a Chrome Web Store listing is planned. You need Chrome
-            116 or later on a computer, and about three minutes.
+            Chrome 116 or later on a computer. It takes about three minutes.
           </p>
           {RECORDER_URL && (
             <a href={RECORDER_URL} download className="button-main group mt-6">
@@ -318,7 +322,7 @@ export function Install() {
         <Link to="/support" className="link">
           Support
         </Link>{' '}
-        has the answers to common problems.
+        covers the common problems.
       </p>
     </section>
   );

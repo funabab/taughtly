@@ -21,11 +21,11 @@ export function ToSkill() {
       className="wrap trail scroll-mt-10 [--step-room:3.375rem] [--trail-x:2.1875rem] lg:[--step-room:3rem] lg:[--trail-x:1.75rem]"
     >
       <div className="grid gap-x-16 gap-y-5 pb-14 pl-(--step-room) lg:grid-cols-[1.45fr_1fr] lg:items-end lg:pb-20">
-        <Title id="skill-title">Your example becomes a blank to fill in</Title>
+        <Title id="skill-title">One example becomes a reusable skill</Title>
         <p className="max-w-[46ch] text-lg text-ink-soft">
-          You typed PO-1001. The next person needs a different order. Taughtly turns what you typed
-          into an input, turns the value you marked into the result, and asks you about anything it
-          can’t tell from the recording.
+          You typed PO-1001; the next person needs a different order. Taughtly turns the value you
+          typed into an input and the value you marked into the result. Where the recording is
+          unclear, it asks you.
         </p>
       </div>
       <TraceDown />
@@ -121,10 +121,10 @@ export function KnownAnswer() {
   return (
     <section id="test" aria-labelledby="test-title" className="wrap scroll-mt-10">
       <div className="mx-auto max-w-[46rem] text-center">
-        <Title id="test-title">It has to find an answer you already know</Title>
+        <Title id="test-title">Every skill is tested against an answer you know</Title>
         <p className="mx-auto mt-6 max-w-[54ch] text-lg text-balance text-ink-soft">
-          Look up a different order yourself and enter what the website shows. A cloud browser then
-          runs the skill. It can be published only when both answers match exactly.
+          Look up a different order yourself and enter what the website shows. A cloud browser runs
+          the skill with that order, and it publishes only when both answers match exactly.
         </p>
       </div>
       <Scene className="lifted relative isolate mt-14 overflow-hidden rounded-card">
@@ -301,86 +301,96 @@ export function Ask() {
     >
       <Scene className="wrap grid gap-x-14 gap-y-12 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[36rem_1fr] xl:gap-x-20 lg:grid-rows-[auto_1fr]">
         <div className="lg:col-start-2 lg:pt-10">
-          <Title id="ask-title">Now anyone on your site can ask</Title>
+          <Title id="ask-title">Anyone on your Jira site can ask Rovo</Title>
           <p className="mt-6 max-w-[42ch] text-lg text-ink-soft">
             The Taughtly agent in Rovo finds the skill, asks for what is missing and waits for
             approval before it opens the website. The answer comes back with the address it was read
             from.
           </p>
           <p className="mt-4 max-w-[42ch] text-lg text-ink-soft">
-            Name a work item, and the answer is added there as a comment. A run that didn’t finish
-            is never passed off as a result.
+            Name a work item, and the answer is added there as a comment. A run that fails is
+            reported as failed, never as an answer.
           </p>
         </div>
         <figure className="relative lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          <div className="lifted relative rounded-card text-[0.9375rem] sm:text-base">
-            <div className="flex h-13 items-center gap-3 px-5 text-[0.9375rem] shadow-[0_1px_0_var(--tl-rim)] sm:px-8">
-              <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
-              <span className="font-semibold">Taughtly</span>
-              <span className="text-ink-soft">agent in Rovo</span>
-            </div>
-            <div className="px-5 pt-6 pb-5 sm:px-8">
-              <Said time={0.1}>Look up a supplier order</Said>
-              <p className="m-rise mt-5" style={at(0.55)}>
-                Which order number should I look up?
-              </p>
-              <Said className="mt-5" time={1}>
-                PO-3003
-              </Said>
-              <div
-                className="m-rise raised mt-5 max-w-[24rem] overflow-hidden rounded-control"
-                style={at(1.4)}
-              >
-                <p className="px-4 pt-3.5 pb-3">
-                  Run <strong>Look up a supplier order</strong> with order number PO-3003?
+          <p className="sr-only">
+            In Rovo, someone asks the Taughtly agent to look up a supplier order. It asks for the
+            order number, waits for their approval, looks up PO-3003 in a cloud browser and answers
+            Delayed, with the address it read. They then ask it to add the result to MOBL-57.
+          </p>
+          <div className="backdrop backdrop-quiet p-3 sm:p-6">
+            <div
+              aria-hidden="true"
+              className="illustration relative rounded-card text-[0.9375rem] sm:text-base"
+            >
+              <div className="flex h-13 items-center gap-3 px-5 text-[0.9375rem] shadow-[0_1px_0_var(--tl-rim)] sm:px-8">
+                <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
+                <span className="font-semibold">Taughtly</span>
+                <span className="text-ink-soft">agent in Rovo</span>
+              </div>
+              <div className="px-5 pt-6 pb-5 sm:px-8">
+                <Said time={0.1}>Look up a supplier order</Said>
+                <p className="m-rise mt-5" style={at(0.55)}>
+                  Which order number should I look up?
                 </p>
-                <p className="relative flex h-11 items-center gap-2 bg-canvas/70 px-4 text-ink-soft">
-                  <span className="m-fade flex items-center gap-2" style={at(2.05)}>
-                    <Icon icon={CheckmarkCircle02Icon} /> Approved by you
+                <Said className="mt-5" time={1}>
+                  PO-3003
+                </Said>
+                <div
+                  className="m-rise raised mt-5 max-w-[24rem] overflow-hidden rounded-control"
+                  style={at(1.4)}
+                >
+                  <p className="px-4 pt-3.5 pb-3">
+                    Run <strong>Look up a supplier order</strong> with order number PO-3003?
+                  </p>
+                  <p className="relative flex h-11 items-center gap-2 bg-canvas/70 px-4 text-ink-soft">
+                    <span className="m-fade flex items-center gap-2" style={at(2.05)}>
+                      <Icon icon={CheckmarkCircle02Icon} /> Approved by you
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="m-gone absolute left-4 text-ink"
+                      style={at(1.95)}
+                    >
+                      Waiting for your approval
+                    </span>
+                  </p>
+                </div>
+                <p className="relative mt-5 h-6 text-[0.9375rem] text-ink-soft">
+                  <span className="m-fade flex items-center gap-2.5" style={at(3)}>
+                    <Icon icon={Globe02Icon} size={16} /> Looked it up in a cloud browser
                   </span>
                   <span
                     aria-hidden="true"
-                    className="m-gone absolute left-4 text-ink"
-                    style={at(1.95)}
+                    className="m-during absolute inset-0 flex items-center gap-2.5"
+                    style={at(2.15, 2.9)}
                   >
-                    Waiting for your approval
+                    <Busy /> Looking it up in a cloud browser
                   </span>
                 </p>
-              </div>
-              <p className="relative mt-5 h-6 text-[0.9375rem] text-ink-soft">
-                <span className="m-fade flex items-center gap-2.5" style={at(3)}>
-                  <Icon icon={Globe02Icon} size={16} /> Looked it up in a cloud browser
-                </span>
-                <span
+                <div className="m-rise mt-5" style={at(3.05)}>
+                  <p className="text-ink-soft">The delivery status of PO-3003 is</p>
+                  <p className="title lit mt-1 text-6xl sm:text-7xl">Delayed</p>
+                  <p className="mt-4 flex items-start gap-2 font-mono text-[0.8125rem] text-ink-soft">
+                    <Icon icon={Link01Icon} size={16} className="mt-0.5" />
+                    <span className="wrap-anywhere">{SITE}/orders</span>
+                  </p>
+                </div>
+                <Said className="mt-6" time={3.7}>
+                  Add that result to MOBL-57
+                </Said>
+                <div
                   aria-hidden="true"
-                  className="m-during absolute inset-0 flex items-center gap-2.5"
-                  style={at(2.15, 2.9)}
+                  className="hollow mt-6 flex h-12 items-center justify-between rounded-control pr-2 pl-4 text-ink-faint"
                 >
-                  <Busy /> Looking it up in a cloud browser
-                </span>
-              </p>
-              <div className="m-rise mt-5" style={at(3.05)}>
-                <p className="text-ink-soft">The delivery status of PO-3003 is</p>
-                <p className="title lit mt-1 text-6xl sm:text-7xl">Delayed</p>
-                <p className="mt-4 flex items-start gap-2 font-mono text-[0.8125rem] text-ink-soft">
-                  <Icon icon={Link01Icon} size={16} className="mt-0.5" />
-                  <span className="wrap-anywhere">{SITE}/orders</span>
-                </p>
+                  Write a message
+                  <span className="raised inline-flex size-8 items-center justify-center rounded-chip text-ink-soft">
+                    <Icon icon={ArrowUp02Icon} size={16} />
+                  </span>
+                </div>
               </div>
-              <Said className="mt-6" time={3.7}>
-                Add that result to MOBL-57
-              </Said>
-              <div
-                aria-hidden="true"
-                className="hollow mt-6 flex h-12 items-center justify-between rounded-control pr-2 pl-4 text-ink-faint"
-              >
-                Write a message
-                <span className="raised inline-flex size-8 items-center justify-center rounded-chip text-ink-soft">
-                  <Icon icon={ArrowUp02Icon} size={16} />
-                </span>
-              </div>
+              <Shine />
             </div>
-            <Shine />
           </div>
           {/* The result travels to the work item. */}
           <span
@@ -392,10 +402,6 @@ export function Ask() {
             aria-hidden="true"
             className="absolute top-full left-7 h-12 w-0.5 bg-trail lg:hidden"
           />
-          <figcaption className="relative mt-6 max-w-[34rem] text-[0.9375rem] text-ink-soft max-lg:pl-14">
-            A real run on 21 December 2026, redrawn here with a changed address. Northwind Supply is
-            our practice site, and its orders are invented.
-          </figcaption>
         </figure>
         <Comment />
       </Scene>
@@ -407,45 +413,54 @@ export function Ask() {
 /** The work item, with the comment a run leaves on it, word for word. */
 function Comment() {
   return (
-    <div data-strand="" className="relative max-w-[27rem] self-start lg:w-full">
-      <Scene only="(max-width: 1023px)" className="lifted relative rounded-card">
-        <div className="px-5 pt-4 pb-5">
-          <p className="flex items-center justify-between gap-4 text-[0.9375rem]">
-            <span className="font-semibold">MOBL-57</span>
-            <Badge className="raised m-fade border-0 max-lg:[--at:0.5s] lg:[--at:4.5s]">
-              1 comment
-            </Badge>
-          </p>
-          <span aria-hidden="true" className="mt-4 block h-2 w-4/5 rounded-full bg-wash" />
-          <span aria-hidden="true" className="mt-2.5 block h-2 w-1/2 rounded-full bg-wash" />
-        </div>
-        <div className="p-2 pt-0">
-          <div className="m-rise raised rounded-control px-4 pt-3.5 pb-4 text-[0.9375rem] max-lg:[--at:0.3s] lg:[--at:4.35s]">
-            <p className="mb-2.5 flex items-center gap-2.5 text-ink-soft">
-              <Mark className="size-5" /> New comment
+    <div
+      data-strand=""
+      className="backdrop backdrop-quiet relative max-w-[27rem] self-start p-3 sm:p-5 lg:w-full"
+    >
+      <p className="sr-only">
+        The comment on MOBL-57: Look up a supplier order, verified result. Delivery status Delayed,
+        order number PO-3003, with its source, the time it was read and the run.
+      </p>
+      <div aria-hidden="true">
+        <Scene only="(max-width: 1023px)" className="illustration relative rounded-card">
+          <div className="px-5 pt-4 pb-5">
+            <p className="flex items-center justify-between gap-4 text-[0.9375rem]">
+              <span className="font-semibold">MOBL-57</span>
+              <Badge className="raised m-fade border-0 max-lg:[--at:0.5s] lg:[--at:4.5s]">
+                1 comment
+              </Badge>
             </p>
-            <p>
-              <strong>Look up a supplier order</strong> (Taughtly, verified result)
-            </p>
-            <ul className="mt-2 list-disc pl-5">
-              <li>
-                <strong>Delivery status:</strong> Delayed
-              </li>
-              <li>
-                <strong>Order number:</strong> PO-3003
-              </li>
-            </ul>
-            <p className="wrap-anywhere mt-3 text-ink-soft italic">
-              Source: https://{SITE}/orders
-              <br />
-              Read: 2026-12-21 18:37 UTC
-              <br />
-              Run: df2abca1…
-            </p>
+            <span aria-hidden="true" className="mt-4 block h-2 w-4/5 rounded-full bg-wash" />
+            <span aria-hidden="true" className="mt-2.5 block h-2 w-1/2 rounded-full bg-wash" />
           </div>
-        </div>
-        <Shine />
-      </Scene>
+          <div className="p-2 pt-0">
+            <div className="m-rise raised rounded-control px-4 pt-3.5 pb-4 text-[0.9375rem] max-lg:[--at:0.3s] lg:[--at:4.35s]">
+              <p className="mb-2.5 flex items-center gap-2.5 text-ink-soft">
+                <Mark className="size-5" /> New comment
+              </p>
+              <p>
+                <strong>Look up a supplier order</strong> (Taughtly, verified result)
+              </p>
+              <ul className="mt-2 list-disc pl-5">
+                <li>
+                  <strong>Delivery status:</strong> Delayed
+                </li>
+                <li>
+                  <strong>Order number:</strong> PO-3003
+                </li>
+              </ul>
+              <p className="wrap-anywhere mt-3 text-ink-soft italic">
+                Source: https://{SITE}/orders
+                <br />
+                Read: 2026-12-21 18:37 UTC
+                <br />
+                Run: df2abca1…
+              </p>
+            </div>
+          </div>
+          <Shine />
+        </Scene>
+      </div>
     </div>
   );
 }

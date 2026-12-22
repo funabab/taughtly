@@ -25,9 +25,9 @@ Also shown on the development install:
 - **Other AI tools.** Claude Code connected through Atlassian's MCP endpoint, found the published skill and ran it ([#12](https://github.com/funabab/taughtly/issues/12)). A site admin has to turn on the app's tools first.
 - **Jira Automation.** A rule ran the Taughtly agent when a work item was created, and the agent added the verified answer to it with nobody involved ([#15](https://github.com/funabab/taughtly/issues/15)).
 
-### New since the video
+### More features
 
-Built after the launch video. Both are in the production app (version 3.0.0). The silent clips below were filmed on the development install on the demo Jira site; click one to play it.
+Both are in the production app. The silent clips below were filmed on the development install on the demo Jira site, with made-up orders; click one to play it.
 
 - **Proof with every answer.** A Rovo answer, and the internal note it adds to a work item, end with a link to a picture of the page the result was read from. Proof links expire after 7 days.
 
@@ -39,7 +39,7 @@ Built after the launch video. Both are in the production app (version 3.0.0). Th
 
 ## Limits today
 
-- Skills only **read** public websites. They can't sign in, fill in forms that change things, or pay.
+- Skills **read** by default. A skill that sends a change runs only on the practice site, and a person approves the exact change on every run ([ADR 0016](docs/adr/0016-approved-actions.md)). Skills can't sign in, pay, delete or upload.
 - Only the practice site has been tested from start to finish.
 - Rovo needs a Jira site with Rovo turned on. Without it you can still record, test and publish.
 - The recorder isn't in the Chrome Web Store yet. You load it from the website's zip.
