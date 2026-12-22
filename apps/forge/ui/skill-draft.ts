@@ -1,6 +1,9 @@
 import type { NewSkillContract } from '@taughtly/contracts';
 import {
   MAX_ROWS,
+  type ObjectSchema,
+  type OutputSchema,
+  type SkillAssertion,
   type SkillContract,
   type SkillLocator,
   type SkillNode,
@@ -421,5 +424,195 @@ export function sampleListDraft(): SkillDraft {
       ],
     },
     notFound: { by: 'test_id', text: 'no-orders' },
+  };
+}
+
+export function toLocatorDraft(locator: SkillLocator): LocatorDraft {
+  if ('label' in locator) return { by: 'label', text: locator.label };
+  if ('test_id' in locator) return { by: 'test_id', text: locator.test_id };
+  if ('css' in locator) return { by: 'css', text: locator.css };
+  const { role, name, within } = locator;
+  const section = within ? { within } : {};
+  return role === 'button' || role === 'link'
+    ? { by: role, text: name, ...section }
+    : { by: 'role', role, text: name, ...section };
+}
+
+/** Parts of a contract the form does not show. An edit keeps them where they still fit. */
+export interface KeptParts {
+  inputFields: ObjectSchema['properties'];
+  outputFields: OutputSchema['properties'];
+  assertions: SkillAssertion[];
+  lookupRequests: SkillContract['lookup_requests'];
+  /** The main website the POST lookups were reviewed for. */
+  site: string | undefined;
+}
+
+const isOutputRef = (value: { ref: string } | object, name?: string) =>
+  'ref' in value && (name ? value.ref === `output.${name}` : value.ref.startsWith('output.'));
+
+/**
+ * The checks `toContract` writes itself: a required result exists, a result equals an input, or
+ * every row of a list has an input's value in one column.
+ */
+function isFormCheck(check: SkillAssertion): boolean {
+  if (check.op === 'exists') return true;
+  if (check.op === 'every_row')
+    return 'ref' in check.equals && check.equals.ref.startsWith('input.');
+  return (
+    check.op === 'equal' &&
+    isOutputRef(check.left) &&
+    'ref' in check.right &&
+    check.right.ref.startsWith('input.')
+  );
+}
+
+/** Fills the form from a saved contract, so a person can change it and save the next version. */
+export function fromContract(contract: NewSkillContract): { draft: SkillDraft; kept: KeptParts } {
+  let nextKey = 0;
+  const inputKeys = new Map<string, number>();
+  const inputs = Object.entries(contract.input_schema.properties).map(([name, field]) => {
+    const key = nextKey++;
+    inputKeys.set(name, key);
+    return {
+      ...newInput(key),
+      title: field.title ?? name,
+      type: field.type,
+      required: contract.input_schema.required.includes(name),
+      choices: field.enum?.join(', ') ?? '',
+    };
+  });
+  const steps: StepDraft[] = [];
+  const results: ResultDraft[] = [];
+  let list: ListDraft | undefined;
+  let notFound: LocatorDraft = { ...emptyLocator(), by: 'test_id' };
+  for (const node of contract.nodes) {
+    if (node.op === 'extract_list') {
+      const field = contract.output_schema.properties[node.field];
+      if (list || field?.type !== 'array') continue;
+      if (node.empty) notFound = toLocatorDraft(node.empty);
+      list = {
+        title: field.title ?? node.field,
+        locator: toLocatorDraft(node.locator),
+        columns: Object.entries(field.items.properties).map(([name, column]) => {
+          const title = column.title ?? name;
+          const read = node.columns[name];
+          const header = read && 'header' in read ? read.header : '';
+          const every = contract.assertions.find(
+            (check) =>
+              check.op === 'every_row' &&
+              isFormCheck(check) &&
+              check.list.ref === `output.${node.field}` &&
+              check.column === name,
+          );
+          const input = every?.op === 'every_row' && 'ref' in every.equals ? every.equals.ref : '';
+          return {
+            ...newColumn(nextKey++),
+            title,
+            type: column.type,
+            required: field.items.required.includes(name),
+            heading: header === title ? '' : header,
+            mustMatch: inputKeys.get(input.replace('input.', '')),
+          };
+        }),
+      };
+      continue;
+    }
+    if (node.op === 'extract') {
+      if (node.not_found && !notFound.text) notFound = toLocatorDraft(node.not_found);
+      for (const [name, locator] of Object.entries(node.mapping)) {
+        if (results.some(({ title }) => toFieldName(title) === name)) continue;
+        const property = contract.output_schema.properties[name];
+        const field = property?.type === 'array' ? undefined : property;
+        const equal = contract.assertions.find(
+          (check) => check.op === 'equal' && isFormCheck(check) && isOutputRef(check.left, name),
+        );
+        const input = equal?.op === 'equal' && 'ref' in equal.right ? equal.right.ref : '';
+        results.push({
+          ...newResult(nextKey++),
+          title: field?.title ?? name,
+          type: field?.type ?? 'string',
+          required: contract.output_schema.required.includes(name),
+          locator: toLocatorDraft(locator),
+          mustMatch: inputKeys.get(input.replace('input.', '')),
+        });
+      }
+      continue;
+    }
+    const step = newStep(nextKey++, node.op);
+    steps.push(step);
+    if (node.op === 'navigate') {
+      step.path = node.path;
+      continue;
+    }
+    step.locator = toLocatorDraft(node.locator);
+    if (node.op === 'click') step.effect = node.declared_effect;
+    else if ('ref' in node.value) step.inputKey = inputKeys.get(node.value.ref.split('.')[1] ?? '');
+    else if (typeof node.value.literal === 'boolean')
+      step.fixed = node.value.literal ? 'on' : 'off';
+    else step.text = String(node.value.literal);
+  }
+  const [site = '', ...otherSites] = contract.allowed_origins;
+  return {
+    draft: {
+      title: contract.title,
+      intent: contract.intent,
+      site,
+      otherSites,
+      inputs,
+      steps,
+      results,
+      ...(list ? { list } : {}),
+      notFound,
+    },
+    kept: {
+      inputFields: contract.input_schema.properties,
+      outputFields: contract.output_schema.properties,
+      assertions: contract.assertions.filter((check) => !isFormCheck(check)),
+      lookupRequests: contract.lookup_requests,
+      site: contract.allowed_origins[0],
+    },
+  };
+}
+
+/** Puts back what the form does not show, for fields and checks that still exist and fit. */
+export function withKept(contract: NewSkillContract, kept: KeptParts): NewSkillContract {
+  const merge = <S extends ObjectSchema | OutputSchema>(
+    schema: S,
+    before: OutputSchema['properties'],
+  ): S => ({
+    ...schema,
+    properties: Object.fromEntries(
+      Object.entries(schema.properties).map(([name, field]) => {
+        const old = before[name];
+        // A field that changed type keeps nothing, since its limits may no longer make sense.
+        return [name, old?.type === field.type ? { ...old, ...field } : field];
+      }),
+    ),
+  });
+  const input_schema = merge(contract.input_schema, kept.inputFields);
+  const output_schema = merge(contract.output_schema, kept.outputFields);
+  const known = (value: object) => {
+    if (!('ref' in value) || typeof value.ref !== 'string') return true;
+    const [scope, name = ''] = value.ref.split('.');
+    return name in (scope === 'input' ? input_schema : output_schema).properties;
+  };
+  const extra = kept.assertions.filter((check) =>
+    check.op === 'equal'
+      ? known(check.left) && known(check.right)
+      : check.op === 'every_row'
+        ? known(check.list) && known(check.equals)
+        : known(check.value),
+  );
+  const lookups = kept.lookupRequests;
+  return {
+    ...contract,
+    input_schema,
+    output_schema,
+    assertions: [...contract.assertions, ...extra],
+    // POST lookups were reviewed for one website, so they stay only while that website does.
+    ...(lookups?.length && contract.allowed_origins[0] === kept.site
+      ? { lookup_requests: lookups }
+      : {}),
   };
 }

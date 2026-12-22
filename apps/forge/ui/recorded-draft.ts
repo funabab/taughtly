@@ -1,14 +1,13 @@
 import type { CaptureEvent, CaptureRecording, GapReason } from '@taughtly/contracts';
 import type { CompileResult, CompilerQuestion } from '@taughtly/skill-compiler';
-import type { SkillLocator } from '@taughtly/skill-schema';
 import {
-  type LocatorDraft,
   newInput,
   newResult,
   newStep,
   type ResultDraft,
   type SkillDraft,
   type StepDraft,
+  toLocatorDraft,
 } from './skill-draft.js';
 
 /** One point the compiler could not settle. The person confirms it, or changes the draft. */
@@ -32,17 +31,6 @@ export interface RecordedDraft {
 }
 
 type Compiled = Extract<CompileResult, { status: 'draft' }>;
-
-function toLocatorDraft(locator: SkillLocator): LocatorDraft {
-  if ('label' in locator) return { by: 'label', text: locator.label };
-  if ('test_id' in locator) return { by: 'test_id', text: locator.test_id };
-  if ('css' in locator) return { by: 'css', text: locator.css };
-  const { role, name, within } = locator;
-  const section = within ? { within } : {};
-  return role === 'button' || role === 'link'
-    ? { by: role, text: name, ...section }
-    : { by: 'role', role, text: name, ...section };
-}
 
 const labelOf = (event: CaptureEvent | undefined): string => {
   if (!event || !('target' in event)) return '';

@@ -1,6 +1,7 @@
 import { skillContractSchema } from '@taughtly/skill-schema';
 import { expect, it } from 'vitest';
 import {
+  fromContract,
   newInput,
   newList,
   newResult,
@@ -10,6 +11,7 @@ import {
   sampleListDraft,
   toContract,
   toOrigin,
+  withKept,
 } from './skill-draft.js';
 
 const draft = (): SkillDraft => ({
@@ -160,4 +162,20 @@ it('asks for a list name, its place and at least one column', () => {
       results: 'Add at least one column to read.',
     },
   });
+});
+
+it('fills the form from a saved list skill and saves the same contract again', () => {
+  const built = toContract(sampleListDraft());
+  if (!built.ok) throw new Error(JSON.stringify(built.errors));
+  const { draft: again, kept } = fromContract(built.contract);
+  expect(again.list?.columns.map(({ title, heading }) => [title, heading])).toEqual([
+    ['Order number', ''],
+    ['Delivery status', ''],
+    ['Expected delivery', ''],
+    ['Items', ''],
+  ]);
+  expect(again.inputs[0]?.choices).toBe('Delivered, In transit, Delayed');
+  const rebuilt = toContract(again);
+  if (!rebuilt.ok) throw new Error(JSON.stringify(rebuilt.errors));
+  expect(withKept(rebuilt.contract, kept)).toEqual(built.contract);
 });

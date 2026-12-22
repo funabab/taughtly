@@ -18,6 +18,8 @@ Taughtly keeps a live library of skills that people on this site taught it. The 
 
 Call `get-skill-details` with the exact `skillId` from `discover-skills`. Report the name, what it is for, the site it uses, its inputs, the results it returns, and its status and test status. A result of type `list` is a table: name its `columns`. Leave out IDs and hashes unless the person asks for them.
 
+A published skill always runs its current version, named in `versionId` (v1, v2 …). Its owner may be preparing a newer one in the Taughtly app; that edit cannot run until it is tested and published. If the person asks which version ran, give the run's `versionId`.
+
 ## Run a skill
 
 1. Only a skill with `canRun: true` can run. If it is a draft, tell the person to test and publish it on the Taughtly page in Jira.

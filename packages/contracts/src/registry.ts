@@ -1,4 +1,10 @@
-import type { ExpectedValues, RegisteredSkill, SkillContract } from '@taughtly/skill-schema';
+import type {
+  ExpectedValues,
+  RegisteredSkill,
+  SkillContract,
+  SkillVersion,
+  VersionEvent,
+} from '@taughtly/skill-schema';
 import { z } from 'zod';
 import type { RunErrorCode, RunResponse, RunResult, RunView, StartRunRequest } from './run-api.js';
 
@@ -41,6 +47,25 @@ export const skillRevisionInputSchema = z.strictObject({
 });
 
 export type SkillRevisionInput = z.infer<typeof skillRevisionInputSchema>;
+
+/** Replaces a draft, or the pending next version of a published skill (ADR 0014). */
+export const editSkillInputSchema = skillRevisionInputSchema.extend({
+  contract: z.record(z.string(), z.unknown()),
+});
+/** Makes an earlier published version current again. */
+export const rollbackSkillInputSchema = skillRevisionInputSchema.extend({
+  versionId: z.string().min(1).max(128),
+});
+
+/** Every published version of one skill, and who moved the current version when. */
+export interface SkillVersionsData {
+  skillId: string;
+  currentVersionId: string;
+  /** Newest first. */
+  versions: SkillVersion[];
+  /** Newest first. */
+  history: VersionEvent[];
+}
 
 export interface SkillFieldSummary {
   name: string;
@@ -219,9 +244,19 @@ export interface RegistryStore {
   listOwnedBy(accountId: string): Promise<RegisteredSkill[]>;
   listPublished(): Promise<RegisteredSkill[]>;
   insert(record: RegisteredSkill): Promise<void>;
-  /** Resolves to false when the stored revision is no longer `expectedRevision`. */
-  replace(record: RegisteredSkill, expectedRevision: number): Promise<boolean>;
+  /**
+   * Resolves to false when the stored revision is no longer `expectedRevision`. `versions` are new
+   * published versions, written in the same transaction and never changed afterwards.
+   */
+  replace(
+    record: RegisteredSkill,
+    expectedRevision: number,
+    versions?: SkillVersion[],
+  ): Promise<boolean>;
+  /** Also removes the skill's published versions, in the same transaction. */
   remove(skillId: string, expectedRevision: number): Promise<boolean>;
+  listVersions(skillId: string): Promise<SkillVersion[]>;
+  getVersion(skillId: string, versionId: string): Promise<SkillVersion | undefined>;
   recordAgentCall(call: AgentCall): Promise<void>;
   listAgentCalls(accountId: string): Promise<AgentCall[]>;
   getRun(runId: string): Promise<SkillRun | undefined>;

@@ -7,6 +7,7 @@ import type {
   RegistryError,
   RegistryResult,
   SkillRunReport,
+  SkillVersionsData,
 } from '@taughtly/contracts';
 import type { CompileResult } from '@taughtly/skill-compiler';
 import type { ExpectedValues, FieldValues, RegisteredSkill } from '@taughtly/skill-schema';
@@ -34,6 +35,15 @@ export const registry = {
   create: (contract: NewSkillContract) => call<RegisteredSkill>('skills.create', { contract }),
   remove: (skill: RegisteredSkill) => call<void>('skills.delete', revisionOf(skill)),
   publish: (skill: RegisteredSkill) => call<RegisteredSkill>('skills.publish', revisionOf(skill)),
+  /** Changes a draft, or saves the next version of a published skill. */
+  edit: (skill: RegisteredSkill, contract: NewSkillContract) =>
+    call<RegisteredSkill>('skills.edit', { ...revisionOf(skill), contract }),
+  discardEdit: (skill: RegisteredSkill) =>
+    call<RegisteredSkill>('skills.discardEdit', revisionOf(skill)),
+  rollback: (skill: RegisteredSkill, versionId: string) =>
+    call<RegisteredSkill>('skills.rollback', { ...revisionOf(skill), versionId }),
+  versions: (skill: RegisteredSkill) =>
+    call<SkillVersionsData>('skills.versions', { skillId: skill.contract.skill_id }),
   test: (skill: RegisteredSkill, inputs: FieldValues, expected: ExpectedValues) =>
     call<SkillRunReport>('skills.test', { ...revisionOf(skill), inputs, expected }),
   run: (skill: RegisteredSkill, inputs: FieldValues) =>

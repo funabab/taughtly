@@ -356,22 +356,30 @@ function AddToWorkItem({ report }: { report: SkillRunReport }) {
   );
 }
 
-/** Tests a draft against a known answer, or runs a published skill. */
+/** Tests a draft or a new version against a known answer, or runs a published skill. */
 export function RunPanel({
   skill,
+  testNext = false,
   examples,
   onPublish,
   onClose,
+  backLabel = 'Skill library',
 }: {
   skill: RegisteredSkill;
+  /** Tests the published skill's pending next version instead of running the current one. */
+  testNext?: boolean;
+  backLabel?: string;
   /** Recorded input values by field name, right after a skill was made from a recording. */
   examples: Record<string, string>;
   /** Publishes the tested draft. Rejects with a reason to show. */
   onPublish: () => Promise<void>;
   onClose: () => void;
 }) {
-  const isTest = skill.status === 'draft';
-  const { title, intent, input_schema, output_schema } = skill.contract;
+  const pending = testNext && skill.status === 'published' ? skill.nextVersion : undefined;
+  const isTest = skill.status === 'draft' || Boolean(pending);
+  // What is tested and published: the draft itself, or the published skill's next version.
+  const candidate = pending ?? skill;
+  const { title, intent, input_schema, output_schema, version_id } = candidate.contract;
   const formRef = useRef<HTMLFormElement>(null);
   const isOpen = useRef(true);
   const [inputs, setInputs] = useState<FieldTexts>({});
@@ -454,15 +462,18 @@ export function RunPanel({
   // A draft that passed earlier can still be published without another test.
   const passed = report
     ? report.test?.verdict === 'passed'
-    : isTest && skill.test.status === 'passed';
+    : isTest &&
+      candidate.test.status === 'passed' &&
+      candidate.test.contractHash === candidate.contractHash;
   return (
     <div className="mx-auto max-w-3xl">
       <Button appearance="subtle" className="-ml-3" onClick={onClose}>
         <Icon icon={ArrowLeft02Icon} size={16} />
-        Skill library
+        {backLabel}
       </Button>
       <h1 className="mt-3 break-words text-2xl leading-7">
         {isTest ? 'Test' : 'Run'} “{title}”
+        {pending && <span className="text-subtle"> {version_id}</span>}
       </h1>
       <p className="mt-2 break-words text-subtle">{intent}</p>
 
@@ -545,7 +556,11 @@ export function RunPanel({
           disabled={busy}
           onClick={() => void publish()}
         >
-          {phase === 'publishing' ? 'Publishing…' : 'Publish to this site'}
+          {phase === 'publishing'
+            ? 'Publishing…'
+            : pending
+              ? `Publish ${version_id}`
+              : 'Publish to this site'}
         </Button>
       )}
       {!isTest && report?.result && <AddToWorkItem key={report.runId} report={report} />}
