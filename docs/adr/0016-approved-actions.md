@@ -35,6 +35,7 @@ A click step may now declare `"declared_effect": "submit"`. `writeProblems` in `
 - It opens exactly one page, as its first step.
 - Before the submit it only fills fields. After the submit it only reads the confirmation (`extract`, not `extract_list`).
 - It has no `lookup_requests`.
+- It has no `sign_in` step; stored logins are for reading sites only.
 - The button, the request path, the field labels and the input names do not look like a payment, delete, sign-in, credential or upload (`FORBIDDEN_WRITE`).
 
 A read-only skill may not declare a submit step or a `submit_request`.
@@ -113,6 +114,8 @@ Dev deploy on 22 Dec 2026:
 - worker `taughtly-dev-runs`, version `a9360d9a`;
 - Forge development, deployed 13:39Z and redeployed through 13:45Z;
 - practice site `taughtly-dev-portal`, version `a81cd39b`.
+
+After merging main, confluence, demo clips and signed-in sites, the worker was redeployed at 14:02Z (version `18a27857`) and Forge at 14:03Z (app version 7.12.0). The live practice site now serves both `/updates` and the signed-in-sites pages.
 
 Four Browser Run sessions were used. No secrets appear below.
 
