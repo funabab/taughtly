@@ -5,67 +5,11 @@ import {
   Refresh01Icon,
   SquareLock02Icon,
 } from '@hugeicons/core-free-icons';
-import { cn, Icon, Mark, TrailDot } from '@taughtly/shared-ui';
+import { cn, Icon, Mark } from '@taughtly/shared-ui';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 /** The practice site in the pictures, under a made-up address. */
 export const SITE = 'northwind-supply.example';
-
-/** A step as the recorder shows it. */
-export function Step({
-  number,
-  verb,
-  object,
-  detail,
-  value,
-  result,
-  className,
-  style,
-}: {
-  number: number;
-  verb: string;
-  object: string;
-  detail?: string;
-  value?: ReactNode;
-  result?: boolean;
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  return (
-    <li
-      style={style}
-      className={cn('trail pr-3 pl-(--step-room)', result ? 'py-1.5' : 'py-2', className)}
-    >
-      <span
-        className={cn(
-          'absolute left-0 w-[calc(var(--trail-x)-0.6rem)] text-right font-mono text-[0.6875rem] leading-5.5 text-ink-soft tabular-nums',
-          result ? 'top-4' : 'top-2',
-        )}
-      >
-        {number}
-      </span>
-      {result && (
-        <span
-          aria-hidden="true"
-          className="absolute top-6.5 left-(--trail-x) h-0.5 w-[calc(var(--step-room)-var(--trail-x))] bg-accent"
-        />
-      )}
-      <TrailDot
-        kind={result ? 'main' : 'step'}
-        className={result ? 'top-[1.6875rem]' : 'top-4.75'}
-      />
-      <div className={cn(result && 'lifted rounded-control outline-2 outline-accent px-3 py-2')}>
-        <p>
-          {verb} <span className="font-semibold">{object}</span>
-          {detail && <span className="text-ink-soft"> {detail}</span>}
-        </p>
-        {value && (
-          <p className={cn('mt-0.5', result && 'text-lg font-bold tracking-[-0.01em]')}>{value}</p>
-        )}
-      </div>
-    </li>
-  );
-}
 
 /**
  * The trail between two sections: down, across and down again. `from` and `to` are distances from

@@ -1,8 +1,8 @@
 import { PauseIcon, RepeatIcon, Target02Icon, Tick02Icon } from '@hugeicons/core-free-icons';
-import { cn, Icon, TrailDot } from '@taughtly/shared-ui';
+import { cn, Icon } from '@taughtly/shared-ui';
 import { type ReactNode, useCallback, useEffect, useRef } from 'react';
 import { Shine, useMotionAllowed } from './motion';
-import { BrowserBar, SITE, SiteBar, Step } from './parts';
+import { BrowserBar, SITE, SiteBar } from './parts';
 import { type Curve, type Point, Strands } from './Strands';
 
 /** From beside the headline, round the right edge, to behind the window. */
@@ -229,7 +229,7 @@ function Website() {
         <div className="mt-2 flex gap-2">
           <span
             data-place="field"
-            className="relative flex h-11 grow items-center rounded-control bg-raised px-3.5 shadow-[inset_0_0_0_1px_var(--tl-line-strong)]"
+            className="hollow relative flex h-11 grow items-center rounded-control px-3.5"
           >
             <span className="m-gone text-ink-faint" style={at(AT.field + 0.2)}>
               PO-0000
@@ -252,7 +252,7 @@ function Website() {
           </span>
         </div>
         <dl
-          className="m-rise raised mt-5 grid grid-cols-[1fr_auto] rounded-control px-4 sm:grid-cols-[11rem_1fr] sm:px-5 [&>*]:flex [&>*]:h-10.5 [&>*]:items-center [&>*]:border-line max-sm:[&>dd]:justify-end [&>dd]:font-semibold [&>dt]:text-ink-soft [&>:nth-child(n+3)]:border-t"
+          className="m-rise raised mt-5 grid grid-cols-[1fr_auto] rounded-control px-4 sm:grid-cols-[11rem_1fr] sm:px-5 py-1.5 [&>*]:flex [&>*]:h-10 [&>*]:items-center max-sm:[&>dd]:justify-end [&>dd]:font-semibold [&>dt]:text-ink-soft"
           style={at(AT.found)}
         >
           <dt>Order number</dt>
@@ -316,9 +316,9 @@ function Pill({
 /** The recorder beside it, writing the task down. */
 function Recorder() {
   return (
-    <div className="flex flex-col bg-sunken text-[0.9375rem] leading-[1.45] shadow-[inset_1px_0_0_var(--tl-rim)] [--step-room:2.75rem] [--trail-x:1.75rem]">
-      <div className="relative mx-2 mt-2 rounded-card bg-linear-to-b from-record to-[color-mix(in_srgb,var(--tl-record)_88%,var(--tl-line-strong))] px-5 py-4 text-on-record shadow-[0_8px_20px_-8px_var(--tl-shade)]">
-        <span className="float-right ml-3 h-6 overflow-hidden rounded-full border border-on-record/40 px-2.5 font-mono text-xs leading-5.5 font-medium">
+    <div className="flex flex-col bg-sunken p-2 text-[0.9375rem] leading-[1.45]">
+      <div className="rounded-card bg-linear-to-b from-record to-[color-mix(in_srgb,var(--tl-record)_88%,var(--tl-line-strong))] px-5 py-4 text-on-record shadow-[0_8px_20px_-8px_var(--tl-shade)]">
+        <span className="float-right ml-3 h-5.5 overflow-hidden text-[0.8125rem] leading-5.5 opacity-70">
           <span
             className="m-count block [transform:translateY(-80%)]"
             style={{ '--for': `${AT.end}s` } as React.CSSProperties}
@@ -334,58 +334,38 @@ function Recorder() {
         <div className="grid *:col-start-1 *:row-start-1">
           <div className="m-away" style={at(AT.mark + 0.1, AT.marked + 0.1)}>
             <PanelTitle>Recording</PanelTitle>
-            <p className="mt-1 pl-5.5">{SITE}</p>
+            <p className="mt-1 pl-5.5 opacity-80">{SITE}</p>
           </div>
           <div aria-hidden="true" className="m-during" style={at(AT.mark + 0.1, AT.marked + 0.1)}>
             <PanelTitle>Mark the result</PanelTitle>
-            <p className="mt-1 pl-5.5">Click the value on the page.</p>
+            <p className="mt-1 pl-5.5 opacity-80">Click the value on the page.</p>
           </div>
         </div>
       </div>
-      <div className="grow px-1.5">
-        <p className="trail pt-3 pb-1.5 pl-(--step-room) font-mono text-[0.8125rem] text-ink-soft">
-          On {SITE}
-        </p>
-        <ol>
-          <Step number={1} verb="Open" object="/orders" />
-          <Step
-            className="m-rise"
-            style={at(AT.typed + 0.1)}
-            number={2}
-            verb="Type in"
-            object="Order number"
-            value="PO-1001"
-          />
-          <Step
-            className="m-rise"
-            style={at(AT.find + 0.1)}
-            number={3}
-            verb="Click"
-            object="Find order"
-            detail="button"
-          />
-          <Step
-            className="m-rise"
-            style={at(AT.found + 0.15)}
-            number={4}
-            verb="Open"
-            object="/orders"
-          />
-          <Step
-            className="m-rise"
-            style={at(AT.marked + 0.1)}
-            number={5}
-            verb="Result"
-            object="Delivery status"
-            value="Delivered"
-            result
-          />
-        </ol>
-        <div className="trail mb-5 h-4">
-          <TrailDot kind="live" className="top-full" />
-        </div>
-      </div>
-      <div className="bg-surface p-3.5 font-semibold shadow-[0_-1px_0_var(--tl-rim)]">
+      <ol className="grow px-3 pt-4 pb-6">
+        <RecStep number={1}>
+          Open <b>/orders</b>
+        </RecStep>
+        <RecStep number={2} style={at(AT.typed + 0.1)} value="PO-1001">
+          Type in <b>Order number</b>
+        </RecStep>
+        <RecStep number={3} style={at(AT.find + 0.1)}>
+          Click <b>Find order</b>
+        </RecStep>
+        <RecStep number={4} style={at(AT.found + 0.15)}>
+          Open <b>/orders</b>
+        </RecStep>
+        <li
+          className="m-rise raised mt-2 rounded-control px-3.5 py-2.5"
+          style={at(AT.marked + 0.1)}
+        >
+          <p className="text-ink-soft">
+            Result <span className="font-semibold text-ink">Delivery status</span>
+          </p>
+          <p className="text-lg font-bold tracking-[-0.01em]">Delivered</p>
+        </li>
+      </ol>
+      <div className="grid gap-2 font-semibold">
         <div className="grid *:col-start-1 *:row-start-1">
           <p
             className="m-fade flex h-11 items-center gap-2.5 rounded-control bg-wash px-3 font-normal"
@@ -400,7 +380,7 @@ function Recorder() {
           </p>
           <span
             aria-hidden="true"
-            className="m-gone raised flex h-11 items-center justify-center gap-2 rounded-control"
+            className="m-gone flex h-11 items-center justify-center gap-2 rounded-control bg-wash"
             style={at(AT.ask)}
           >
             <Icon icon={Target02Icon} /> Mark the result
@@ -415,17 +395,17 @@ function Recorder() {
           </span>
           <span
             aria-hidden="true"
-            className="m-during raised flex h-11 items-center justify-center gap-2 rounded-control"
+            className="m-during flex h-11 items-center justify-center gap-2 rounded-control bg-wash"
             style={at(AT.mark + 0.1, AT.marked + 0.1)}
           >
             <Icon icon={Target02Icon} /> Cancel marking
           </span>
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <span className="raised flex h-10 items-center justify-center gap-2 rounded-control">
+        <div className="grid grid-cols-2 gap-2">
+          <span className="flex h-10 items-center justify-center gap-2 rounded-control bg-wash">
             <Icon icon={PauseIcon} /> Pause
           </span>
-          <span className="raised relative flex h-10 items-center justify-center gap-2 rounded-control">
+          <span className="relative flex h-10 items-center justify-center gap-2 rounded-control bg-wash">
             <span className="size-3 rounded-[2px] bg-current" /> Stop
             <span
               aria-hidden="true"
@@ -438,6 +418,31 @@ function Recorder() {
         </div>
       </div>
     </div>
+  );
+}
+
+/** A step as the recorder lists it, without the trail and dots of the real panel. */
+function RecStep({
+  number,
+  value,
+  style,
+  children,
+}: {
+  number: number;
+  value?: string;
+  style?: React.CSSProperties;
+  children: ReactNode;
+}) {
+  return (
+    <li className={cn('flex gap-3 py-1.5 [&_b]:font-semibold', style && 'm-rise')} style={style}>
+      <span className="w-3 shrink-0 pt-px text-right font-mono text-xs leading-5.5 text-ink-faint tabular-nums">
+        {number}
+      </span>
+      <span>
+        {children}
+        {value && <span className="block text-ink-mid">{value}</span>}
+      </span>
+    </li>
   );
 }
 

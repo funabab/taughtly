@@ -1,4 +1,5 @@
 import {
+  ArrowRight02Icon,
   ArrowUp02Icon,
   CheckmarkCircle02Icon,
   Globe02Icon,
@@ -8,7 +9,7 @@ import {
 import { Badge, Busy, cn, Icon, Mark } from '@taughtly/shared-ui';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Scene, Shine } from './motion';
-import { SITE, Step, Title, TraceDown } from './parts';
+import { SITE, Title, TraceDown } from './parts';
 import { type Curve, type Point, Strands } from './Strands';
 
 /** One example on the left, and the skill it becomes on the right. */
@@ -28,71 +29,43 @@ export function ToSkill() {
         </p>
       </div>
       <TraceDown />
-      <Scene className="lg:grid lg:grid-cols-[25rem_1fr_31rem]">
-        <ol className="lg:pt-8">
-          <Step number={1} verb="Open" object="/orders" className="lg:h-13" />
-          <Step
-            number={2}
-            verb="Type in"
-            object="Order number"
-            value={<Lifted>PO-1001</Lifted>}
-            className="lg:h-20"
-          />
-          <Step number={3} verb="Click" object="Find order" detail="button" className="lg:h-13" />
-          <Step number={4} verb="Open" object="/orders" className="lg:h-13" />
-          <Step number={5} verb="Result" object="Delivery status" value="Delivered" result />
-        </ol>
-        <div aria-hidden="true" className="relative hidden lg:block">
-          {/* From the typed value to the input, and from the marked value to the result. */}
-          <Wire
-            at={0.15}
-            left="-16.375rem"
-            d="M0 137H322C412 137 392 150 472 150H566"
-            width={566}
-          />
-          <Wire at={0.75} left="0px" d="M0 314H60C150 314 130 242 210 242H304" width={304} />
-        </div>
-        <div className="lifted relative mt-8 rounded-card max-lg:ml-(--step-room) lg:mt-0">
-          <div className="flex h-24 items-start justify-between gap-4 px-5 pt-5 sm:px-6 max-sm:h-auto max-sm:pb-5">
+      <Scene className="grid items-center gap-4 pl-(--step-room) lg:grid-cols-[1fr_auto_1.15fr] lg:gap-6">
+        <Recording />
+        <span
+          aria-hidden="true"
+          className="raised m-fade mx-auto inline-flex size-10 items-center justify-center rounded-full text-ink-soft max-lg:rotate-90"
+          style={at(0.4)}
+        >
+          <Icon icon={ArrowRight02Icon} size={18} />
+        </span>
+        <div className="lifted relative rounded-card p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-xl font-semibold tracking-[-0.02em]">Look up a supplier order</p>
               <p className="mt-1 text-[0.9375rem] text-ink-soft">Made from your recording</p>
             </div>
-            <Badge className="raised border-0">Draft</Badge>
+            <span className="shrink-0 rounded-full bg-wash px-2.5 py-0.5 text-[0.8125rem] text-ink-mid">
+              Draft
+            </span>
           </div>
-          <div className="space-y-px px-2 pb-2">
-            <Row name="Input" className="lg:h-24">
-              <span className="relative flex min-h-13 grow items-center justify-between gap-3 rounded-control border-2 border-dashed border-line-strong bg-canvas px-3.5 py-1.5 leading-tight">
-                <span className="grid *:col-start-1 *:row-start-1">
-                  <span className="m-fade font-semibold" style={at(1.15)}>
-                    Order number
-                  </span>
-                  <span aria-hidden="true" className="m-during" style={at(0.65, 1.1)}>
-                    <Lifted>PO-1001</Lifted>
-                  </span>
-                </span>
-                <span className="m-fade text-[0.8125rem] text-ink-soft" style={at(1.2)}>
-                  Asked every time
-                </span>
+          <p className="mt-8 text-[0.9375rem] text-ink-soft">Input, asked every time</p>
+          <p className="hollow mt-2 flex h-14 items-center rounded-control px-4 text-lg">
+            <span className="grid *:col-start-1 *:row-start-1">
+              <span className="m-fade font-semibold" style={at(1.15)}>
+                Order number
               </span>
-            </Row>
-            <Row name="Result" className="lg:h-20">
-              <span className="m-rise font-semibold" style={at(1.2)}>
-                Delivery status
+              <span aria-hidden="true" className="m-during" style={at(0.65, 1.1)}>
+                <Lifted>PO-1001</Lifted>
               </span>
-              <span className="m-rise ml-auto text-[0.8125rem] text-ink-soft" style={at(1.25)}>
-                Text on the page
-              </span>
-            </Row>
-            <Row name="Website">
-              <span className="flex items-center gap-2">
-                <Icon icon={Globe02Icon} size={16} className="text-ink-soft" /> Only {SITE}
-              </span>
-            </Row>
-            <Row name="Effect">
-              <span>Reads the page and changes nothing</span>
-            </Row>
-          </div>
+            </span>
+          </p>
+          <p className="mt-6 text-[0.9375rem] text-ink-soft">Result, read from the page</p>
+          <p className="m-rise mt-1.5 text-lg font-semibold" style={at(1.2)}>
+            Delivery status
+          </p>
+          <p className="mt-8 text-[0.9375rem] text-ink-soft">
+            Opens only {SITE}. Reads the page and changes nothing.
+          </p>
           <Shine />
         </div>
       </Scene>
@@ -103,31 +76,23 @@ export function ToSkill() {
 const at = (time: number, until?: number) =>
   ({ '--at': `${time}s`, '--until': `${until}s` }) as React.CSSProperties;
 
-/** A line that runs from an example to what it becomes. */
-function Wire({
-  at: time,
-  left,
-  d,
-  width,
-}: {
-  at: number;
-  left: string;
-  d: string;
-  width: number;
-}) {
+/** What you did, as the recorder wrote it down: only the two steps that change. */
+function Recording() {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox={`0 0 ${width} 340`}
-      preserveAspectRatio="none"
-      className="m-wipe absolute top-0 h-85 text-ink"
-      style={{ ...at(time), left, width: `calc(100% - ${left})` }}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path vectorEffect="non-scaling-stroke" d={d} />
-    </svg>
+    <div className="rounded-card bg-surface p-6 text-[0.9375rem] sm:p-8">
+      <p className="text-ink-soft">Your recording, 5 steps</p>
+      <p className="mt-8">
+        Type in <span className="font-semibold">Order number</span>
+      </p>
+      <p className="mt-2 text-lg">
+        <Lifted>PO-1001</Lifted>
+      </p>
+      <p className="mt-6">
+        Result <span className="font-semibold">Delivery status</span>
+      </p>
+      <p className="mt-1.5 text-lg font-semibold">Delivered</p>
+      <p className="mt-8 text-ink-soft">The other three steps stay as they are.</p>
+    </div>
   );
 }
 
@@ -136,28 +101,6 @@ function Lifted({ children }: { children: ReactNode }) {
     <span className="inline-block rounded-chip bg-ink px-2 py-0.5 text-on-ink shadow-[0_2px_6px_var(--tl-shade)]">
       {children}
     </span>
-  );
-}
-
-function Row({
-  name,
-  className,
-  children,
-}: {
-  name: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        'flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 bg-canvas/70 px-3 py-3 text-[0.9375rem] first:rounded-t-control last:rounded-b-control sm:px-4',
-        className,
-      )}
-    >
-      <span className="w-16 shrink-0 text-ink-soft">{name}</span>
-      {children}
-    </div>
   );
 }
 
