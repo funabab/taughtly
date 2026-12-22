@@ -1,11 +1,17 @@
 import { Filter, FilterConditions, kvs, Sort } from '@forge/kvs';
 import type { AgentCall, ChangeRequest, RegistryStore, SkillRun } from '@taughtly/contracts';
-import { type RegisteredSkill, registeredSkillSchema } from '@taughtly/skill-schema';
+import {
+  type RegisteredSkill,
+  registeredSkillSchema,
+  type SkillVersion,
+  skillVersionSchema,
+} from '@taughtly/skill-schema';
 
 const SKILL = 'skill';
 const AGENT_CALL = 'agent-call';
 const SKILL_RUN = 'skill-run';
 const CHANGE_REQUEST = 'change-request';
+const SKILL_VERSION = 'skill-version';
 const KEEP_30_DAYS = { ttl: { unit: 'DAYS', value: 30 } } as const;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
@@ -59,6 +65,23 @@ async function get(skillId: string): Promise<RegisteredSkill | undefined> {
 const atRevision = <T extends { revision: number }>(revision: number) =>
   new Filter<T>().and('revision', FilterConditions.equalTo(revision));
 
+const versionKey = (skillId: string, versionId: string) => `${skillId}:${versionId}`;
+
+/** ADR 0014 caps a skill at 20 versions, so one page holds them all. */
+async function listVersions(skillId: string): Promise<SkillVersion[]> {
+  const { results } = await kvs
+    .entity<SkillVersion>(SKILL_VERSION)
+    .query()
+    .index('by-skill', { partition: [skillId] })
+    .sort(Sort.DESC)
+    .limit(PAGE_SIZE)
+    .getMany();
+  return results.flatMap(({ value }) => {
+    const parsed = skillVersionSchema.safeParse(value);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
 const getRun = (runId: string) => kvs.entity<SkillRun>(SKILL_RUN).get(runId);
 const getChange = (changeId: string) => kvs.entity<ChangeRequest>(CHANGE_REQUEST).get(changeId);
 
@@ -87,33 +110,49 @@ export const forgeStore: RegistryStore = {
     await kvs.entity<SkillRow>(SKILL).set(record.contract.skill_id, toRow(record));
   },
 
-  replace: (record, expectedRevision) =>
+  replace: (record, expectedRevision, versions = []) =>
     commitIfUnchanged(
       () => get(record.contract.skill_id),
       expectedRevision,
-      () =>
-        kvs
-          .transact()
-          .set(record.contract.skill_id, toRow(record), {
-            entityName: SKILL,
-            conditions: atRevision(expectedRevision),
-          })
-          .execute(),
+      () => {
+        const transaction = kvs.transact().set(record.contract.skill_id, toRow(record), {
+          entityName: SKILL,
+          conditions: atRevision(expectedRevision),
+        });
+        // Each version ID is new, because the record's revision check decides it.
+        for (const version of versions) {
+          transaction.set(versionKey(version.skillId, version.versionId), version, {
+            entityName: SKILL_VERSION,
+          });
+        }
+        return transaction.execute();
+      },
     ),
 
-  remove: (skillId, expectedRevision) =>
-    commitIfUnchanged(
+  async remove(skillId, expectedRevision) {
+    const versions = await listVersions(skillId);
+    return commitIfUnchanged(
       () => get(skillId),
       expectedRevision,
-      () =>
-        kvs
-          .transact()
-          .delete<SkillRow>(skillId, {
-            entityName: SKILL,
-            conditions: atRevision(expectedRevision),
-          })
-          .execute(),
-    ),
+      () => {
+        const transaction = kvs.transact().delete<SkillRow>(skillId, {
+          entityName: SKILL,
+          conditions: atRevision(expectedRevision),
+        });
+        for (const { versionId } of versions) {
+          transaction.delete(versionKey(skillId, versionId), { entityName: SKILL_VERSION });
+        }
+        return transaction.execute();
+      },
+    );
+  },
+
+  listVersions,
+
+  async getVersion(skillId, versionId) {
+    const value = await kvs.entity<SkillVersion>(SKILL_VERSION).get(versionKey(skillId, versionId));
+    return value ? skillVersionSchema.parse(value) : undefined;
+  },
 
   async recordAgentCall(call) {
     await kvs.entity<AgentCall>(AGENT_CALL).set(call.requestId, call, KEEP_30_DAYS);

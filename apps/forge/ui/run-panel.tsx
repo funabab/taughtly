@@ -365,23 +365,31 @@ function AddToWorkItem({ report }: { report: SkillRunReport }) {
   );
 }
 
-/** Tests a draft against a known answer, or runs a published skill. */
+/** Tests a draft or a new version against a known answer, or runs a published skill. */
 export function RunPanel({
   skill,
+  testNext = false,
   examples,
   onPublish,
   onClose,
+  backLabel = 'Skill library',
 }: {
   skill: RegisteredSkill;
+  /** Tests the published skill's pending next version instead of running the current one. */
+  testNext?: boolean;
+  backLabel?: string;
   /** Recorded input values by field name, right after a skill was made from a recording. */
   examples: Record<string, string>;
   /** Publishes the tested draft. Rejects with a reason to show. */
   onPublish: () => Promise<void>;
   onClose: () => void;
 }) {
-  const isTest = skill.status === 'draft';
-  const { title, intent, input_schema, output_schema } = skill.contract;
-  const changesData = skill.contract.effect === 'write';
+  const pending = testNext && skill.status === 'published' ? skill.nextVersion : undefined;
+  const isTest = skill.status === 'draft' || Boolean(pending);
+  // What is tested and published: the draft itself, or the published skill's next version.
+  const candidate = pending ?? skill;
+  const { title, intent, input_schema, output_schema, version_id } = candidate.contract;
+  const changesData = candidate.contract.effect === 'write';
   // A change gets a new reference each time, so its test has no values to expect.
   const expectsValues = isTest && !changesData;
   const formRef = useRef<HTMLFormElement>(null);
@@ -393,7 +401,7 @@ export function RunPanel({
     expected?: Record<string, string>;
   }>({});
   const [report, setReport] = useState<SkillRunReport>();
-  const [pending, setPending] = useState<
+  const [awaiting, setAwaiting] = useState<
     ChangeNeeded & { inputs: Record<string, string | number | boolean> }
   >();
   const [failure, setFailure] = useState('');
@@ -428,7 +436,7 @@ export function RunPanel({
     setErrors({});
     setFailure('');
     setReport(undefined);
-    setPending(undefined);
+    setAwaiting(undefined);
     setPhase('running');
     try {
       const answer = isTest
@@ -438,7 +446,7 @@ export function RunPanel({
             typedExpected.ok ? typedExpected.values : {},
           )
         : await registry.run(skill, typedInputs.values);
-      if (needsApproval(answer)) setPending({ ...answer, inputs: typedInputs.values });
+      if (needsApproval(answer)) setAwaiting({ ...answer, inputs: typedInputs.values });
       else await follow(answer);
     } catch (error) {
       setFailure(messageOf(error));
@@ -462,15 +470,18 @@ export function RunPanel({
   // A draft that passed earlier can still be published without another test.
   const passed = report
     ? report.test?.verdict === 'passed'
-    : isTest && skill.test.status === 'passed';
+    : isTest &&
+      candidate.test.status === 'passed' &&
+      candidate.test.contractHash === candidate.contractHash;
   return (
     <div className="mx-auto max-w-3xl">
       <Button appearance="subtle" className="-ml-3" onClick={onClose}>
         <Icon icon={ArrowLeft02Icon} size={16} />
-        Skill library
+        {backLabel}
       </Button>
       <h1 className="mt-3 break-words text-2xl leading-7">
         {isTest ? 'Test' : 'Run'} “{title}”
+        {pending && <span className="text-subtle"> {version_id}</span>}
       </h1>
       <p className="mt-2 break-words text-subtle">{intent}</p>
       {changesData && (
@@ -537,15 +548,15 @@ export function RunPanel({
         )}
         {report?.finished && <Outcome report={report} schema={output_schema} />}
       </div>
-      {pending && (
+      {awaiting && (
         <div className="mt-2">
           <ChangeApproval
-            key={pending.changeId}
-            change={pending}
-            skill={skill}
+            key={awaiting.changeId}
+            change={awaiting}
+            skill={candidate}
             schema={output_schema}
             onDone={setReport}
-            onDismiss={() => setPending(undefined)}
+            onDismiss={() => setAwaiting(undefined)}
           />
         </div>
       )}
@@ -563,7 +574,11 @@ export function RunPanel({
           disabled={busy}
           onClick={() => void publish()}
         >
-          {phase === 'publishing' ? 'Publishing…' : 'Publish to this site'}
+          {phase === 'publishing'
+            ? 'Publishing…'
+            : pending
+              ? `Publish ${version_id}`
+              : 'Publish to this site'}
         </Button>
       )}
       {!isTest && report?.result && <AddToWorkItem key={report.runId} report={report} />}

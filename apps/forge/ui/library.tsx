@@ -2,6 +2,7 @@ import {
   Add01Icon,
   Delete02Icon,
   Message01Icon,
+  PencilEdit02Icon,
   PlayIcon,
   TestTube01Icon,
 } from '@hugeicons/core-free-icons';
@@ -86,8 +87,19 @@ export function Table({
   );
 }
 
-function SkillStatus({ skill: { status, test } }: { skill: RegisteredSkill }) {
-  if (status === 'published') return <Lozenge appearance="success">Published</Lozenge>;
+function SkillStatus({
+  skill: { status, test, contract, nextVersion },
+}: {
+  skill: RegisteredSkill;
+}) {
+  if (status === 'published') {
+    return (
+      <span className="flex flex-col items-start gap-1">
+        <Lozenge appearance="success">Published {contract.version_id}</Lozenge>
+        {nextVersion && <Lozenge>{nextVersion.contract.version_id} in progress</Lozenge>}
+      </span>
+    );
+  }
   if (test.status === 'passed') return <Lozenge appearance="information">Test passed</Lozenge>;
   if (test.status === 'failed') return <Lozenge appearance="danger">Test failed</Lozenge>;
   return <Lozenge>Draft, untested</Lozenge>;
@@ -108,6 +120,7 @@ export function SkillTable({
   rovoEnabled,
   onTry,
   onRun,
+  onOpen,
   onDelete,
 }: {
   skills: RegisteredSkill[];
@@ -116,6 +129,8 @@ export function SkillTable({
   onTry: (skill: RegisteredSkill) => void;
   /** Opens the test for a draft, or the run form for a published skill. */
   onRun: (skill: RegisteredSkill) => void;
+  /** Shows the skill's versions, where its owner can edit it or roll it back. */
+  onOpen: (skill: RegisteredSkill) => void;
   onDelete: (skill: RegisteredSkill) => void;
 }) {
   return (
@@ -128,8 +143,14 @@ export function SkillTable({
         return (
           <tr key={skill_id}>
             <td className={`${cell} min-w-64`}>
-              <p className="flex flex-wrap items-center gap-2 break-words font-medium">
-                {name}
+              <p className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="break-words text-left font-medium hover:underline"
+                  onClick={() => onOpen(skill)}
+                >
+                  {name}
+                </button>
                 {skill.contract.effect === 'write' && <ChangesData />}
               </p>
               <p className="mt-0.5 max-w-prose break-words text-subtle">{intent}</p>
@@ -162,6 +183,11 @@ export function SkillTable({
                     <Icon icon={Message01Icon} size={16} />
                     Ask Rovo
                   </Button>
+                )}
+                {skill.ownerAccountId === accountId && (
+                  <IconButton label={`Edit ${name}`} onClick={() => onOpen(skill)}>
+                    <Icon icon={PencilEdit02Icon} size={16} />
+                  </IconButton>
                 )}
                 {skill.ownerAccountId === accountId && (
                   <IconButton label={`Delete ${name}`} onClick={() => onDelete(skill)}>
