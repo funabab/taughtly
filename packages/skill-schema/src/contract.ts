@@ -100,8 +100,11 @@ const nodeSchema = z.discriminatedUnion('op', [
     id,
     op: z.literal('click'),
     locator: locatorSchema,
-    /** What the author claims. The runtime does not rely on it to stay read-only. */
-    declared_effect: z.enum(['lookup', 'navigation']),
+    /**
+     * What the author claims. The runtime does not rely on it to stay read-only. `submit` sends the
+     * skill's one declared change (ADR 0016): only a `write` skill has it, exactly once.
+     */
+    declared_effect: z.enum(['lookup', 'navigation', 'submit']),
   }),
   z.strictObject({
     id,
@@ -174,7 +177,24 @@ export const skillContractSchema = z
     input_schema: objectSchema,
     output_schema: outputSchema,
     allowed_origins: z.array(originSchema).min(1).max(5),
-    effect: z.literal('read_only'),
+    /**
+     * `read_only`: pages may only read. `write`: the skill sends one declared change, and only after a
+     * person approved that exact change for that one run (ADR 0016).
+     */
+    effect: z.enum(['read_only', 'write']),
+    /**
+     * Required for a `write` skill, and only for one: the one request its submit button may send. The
+     * method is POST and the path is exact, on the first allowed origin.
+     */
+    submit_request: z
+      .strictObject({
+        method: z.literal('POST'),
+        path: z
+          .string()
+          .regex(/^\/[^?#]*$/)
+          .max(300),
+      })
+      .optional(),
     /**
      * Pages may only send GET and HEAD. Some sites search with POST: list each such exact path on an
      * allowed origin here, after review. Any other request is blocked and fails the run.
@@ -265,6 +285,7 @@ export const skillContractSchema = z
     if (new Set(contract.nodes.map((n) => n.id)).size !== contract.nodes.length) {
       fail('Node IDs must be unique');
     }
+    for (const problem of writeProblems(contract)) fail(problem);
   });
 
 export type SkillContract = z.infer<typeof skillContractSchema>;
@@ -363,6 +384,123 @@ export function validateFields(
     result[name] = value as string | number | boolean;
   }
   return problems.length ? { ok: false, problems } : { ok: true, values: result };
+}
+
+type ParsedContract = z.output<typeof skillContractSchema>;
+
+/**
+ * Words that mark the hard limits of a write skill (ADR 0016): no payments, no deletes, no sign-in or
+ * credentials, no file uploads. Checked on field names, the button and the submit path.
+ */
+export const FORBIDDEN_WRITE =
+  /pay|card|cvv|cvc|iban|billing|checkout|purchase|delete|remove|destroy|erase|login|log-in|log in|sign-?in|sign in|signin|password|passcode|credential|token|secret|upload|attach|file/i;
+
+/** Every way a contract breaks the rules for write skills. Empty for a valid contract. */
+export function writeProblems(contract: Omit<ParsedContract, 'skill_id' | 'version_id'>): string[] {
+  const problems: string[] = [];
+  const submits = contract.nodes.filter((n) => n.op === 'click' && n.declared_effect === 'submit');
+  if (contract.effect === 'read_only') {
+    if (contract.submit_request) problems.push('A read-only skill cannot declare a submit request');
+    if (submits.length) problems.push('A read-only skill cannot have a submit step');
+    return problems;
+  }
+  if (!contract.submit_request) problems.push('A write skill must declare its submit request');
+  if (submits.length !== 1) problems.push('A write skill must have exactly one submit step');
+  const navigations = contract.nodes.filter((n) => n.op === 'navigate');
+  if (navigations.length !== 1 || contract.nodes[0]?.op !== 'navigate') {
+    problems.push('A write skill must open exactly one page, as its first step');
+  }
+  const submitAt = contract.nodes.findIndex(
+    (n) => n.op === 'click' && n.declared_effect === 'submit',
+  );
+  if (submitAt >= 0) {
+    const before = contract.nodes.slice(0, submitAt);
+    if (before.some((n) => n.op === 'click' || n.op === 'extract')) {
+      problems.push('Before the submit step, a write skill may only open its page and fill fields');
+    }
+    if (contract.nodes.slice(submitAt + 1).some((n) => n.op !== 'extract')) {
+      problems.push('After the submit step, a write skill may only read the confirmation');
+    }
+    const submit = contract.nodes[submitAt];
+    if (submit?.op === 'click' && FORBIDDEN_WRITE.test(locatorText(submit.locator))) {
+      problems.push('The submit button looks like a payment, delete, sign-in or upload');
+    }
+  }
+  if (contract.submit_request && FORBIDDEN_WRITE.test(contract.submit_request.path)) {
+    problems.push('The submit request looks like a payment, delete, sign-in or upload');
+  }
+  for (const node of contract.nodes) {
+    if (node.op === 'fill' && FORBIDDEN_WRITE.test(locatorText(node.locator))) {
+      problems.push(
+        `The field ${locatorText(node.locator)} looks like a payment, sign-in or upload`,
+      );
+    }
+  }
+  for (const [name, field] of Object.entries(contract.input_schema.properties)) {
+    if (FORBIDDEN_WRITE.test(`${name} ${field.title ?? ''}`)) {
+      problems.push(`The input ${name} looks like a payment, credential or file`);
+    }
+  }
+  if ((contract.lookup_requests ?? []).length) {
+    problems.push('A write skill cannot also declare lookup requests');
+  }
+  return problems;
+}
+
+/** The words a person would use for an element. */
+export function locatorText(locator: SkillLocator): string {
+  if ('label' in locator) return locator.label;
+  if ('role' in locator) return locator.name;
+  if ('test_id' in locator) return locator.test_id;
+  return locator.css;
+}
+
+/** The exact change a write skill will make with these inputs. Shown before, and hashed. */
+export interface ChangePlan {
+  /** Origin and path of the page with the form. */
+  site: string;
+  page: string;
+  fields: { field: string; value: string | number | boolean }[];
+  /** The button's words. */
+  button: string;
+  request: { method: 'POST'; url: string };
+}
+
+/**
+ * Works out the change from the contract and the inputs alone, so the Forge app, the approval and the
+ * runtime all derive the same plan. Null for a read-only skill. Inputs must already be validated.
+ */
+export function planChange(contract: SkillContract, inputs: FieldValues): ChangePlan | null {
+  if (contract.effect !== 'write' || !contract.submit_request) return null;
+  const origin = contract.allowed_origins[0] ?? '';
+  const open = contract.nodes.find((n) => n.op === 'navigate');
+  const page = open ? new URL(open.path, origin) : new URL(origin);
+  const fields = contract.nodes.flatMap((node) => {
+    if (node.op !== 'fill') return [];
+    const value =
+      'literal' in node.value ? node.value.literal : inputs[node.value.ref.slice('input.'.length)];
+    return value === undefined ? [] : [{ field: locatorText(node.locator), value }];
+  });
+  const submit = contract.nodes.find((n) => n.op === 'click' && n.declared_effect === 'submit');
+  return {
+    site: page.origin,
+    page: page.origin + page.pathname,
+    fields,
+    button: submit?.op === 'click' ? locatorText(submit.locator) : '',
+    request: { method: 'POST', url: origin + contract.submit_request.path },
+  };
+}
+
+/** How long a person's approval of one change stays usable. */
+export const APPROVAL_TTL_MS = 15 * 60_000;
+
+/** What an approval is bound to. Any difference at run time means a different hash. */
+export interface ApprovalSubject {
+  contractHash: string;
+  versionId: string;
+  inputs: FieldValues;
+  plan: ChangePlan;
+  approverAccountId: string;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

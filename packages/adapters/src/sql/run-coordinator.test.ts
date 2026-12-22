@@ -9,7 +9,7 @@ import { MAX_PROOF_BYTES, SqlProofStore } from './proof-store.js';
 import { SqlRunCoordinator } from './run-coordinator.js';
 
 const migrations = join(import.meta.dirname, '../../../../infrastructure/migrations/runs');
-const schema = ['0001_run_state.sql', '0002_run_proofs.sql']
+const schema = ['0001_run_state.sql', '0002_run_proofs.sql', '0003_change_approvals.sql']
   .map((file) => readFileSync(join(migrations, file), 'utf8'))
   .join('\n');
 const request = {

@@ -23,6 +23,7 @@ export const {
   getSkillDetails,
   runSkill,
   checkRun,
+  checkChange,
   addResultToWorkItem,
   checkIdentity,
   draftSkill,

@@ -51,6 +51,10 @@ export function createResolver(dependencies: ResolverDependencies) {
   define('skills.test', (actor, payload) => runs.test(actor, payload));
   define('skills.run', (actor, payload) => runs.start(actor, payload));
   define('runs.check', (actor, payload) => runs.check(actor, payload));
+  // Only this page can approve a change: it gets the approval from the runtime itself, with a token
+  // that names the signed-in person, then starts the run with it here (ADR 0016).
+  define('changes.list', (actor) => runs.listChanges(actor));
+  define('changes.run', (actor, payload) => runs.runApproved(actor, payload));
   define('runs.addResult', (actor, payload) => runs.addResult(actor, payload));
   // The page reads the recording itself, because only its requests carry the person's identity.
   // Compiling is a pure step without access to anything, so it can take the recording as given.

@@ -5,10 +5,13 @@ import {
   UnsupportedControlError,
 } from '@taughtly/contracts';
 import {
+  type ChangePlan,
   type FieldValues,
+  FORBIDDEN_WRITE,
   type ObjectSchema,
   type OutputSchema,
   type OutputValues,
+  planChange,
   rowLimit,
   type SkillAssertion,
   type SkillContract,
@@ -30,130 +33,219 @@ export class SkillRunError extends Error {
 }
 
 /**
- * Runs one read-only skill on an open page. It performs only the declared nodes, stays on the allowed
- * origins, and returns a result only when every assertion passed.
+ * How a write skill's submit step is handled (ADR 0016). `read`: there must be none. `dry_run`: check
+ * everything up to the submit, then stop. `submit`: a person approved this exact change for this run.
+ */
+export type SubmitMode = 'read' | 'dry_run' | 'submit';
+
+export interface RunOptions {
+  now?: () => number;
+  submit?: SubmitMode;
+  /** Called once just before the submit, for the proof picture of the page as it was approved. */
+  beforeSubmit?: () => Promise<void>;
+}
+
+/**
+ * Runs one skill on an open page. It performs only the declared nodes, stays on the allowed origins,
+ * and returns a result only when every assertion passed. A write skill sends its one declared request
+ * only in `submit` mode, and only when the page, the values and the form's target match the plan.
  */
 export async function runSkill(
   skill: SkillContract,
   inputs: FieldValues,
   page: SkillPagePort,
-  now: () => number = Date.now,
+  options: RunOptions | (() => number) = {},
 ): Promise<RunResult> {
-  const raw: Record<string, string> = {};
-  /** List results as page text, one record of cells per row. */
-  const lists: Record<string, Record<string, string>[]> = {};
-  const rowsOnPage: Record<string, number> = {};
-  let evidenceUrl = '';
-  /** Input values entered so far, to explain why the page may be missing something. */
-  const entered: string[] = [];
+  const {
+    now = Date.now,
+    submit = 'read',
+    beforeSubmit,
+  } = typeof options === 'function' ? { now: options } : options;
+  let sent = false;
+  try {
+    return await steps();
+  } catch (error) {
+    if (!sent || !(error instanceof SkillRunError)) throw error;
+    // The change went out, so a later problem never means nothing happened.
+    throw new SkillRunError(
+      'UNKNOWN_OUTCOME',
+      `The change was sent, but its result could not be confirmed. ${error.message} Check the website before trying again.`,
+    );
+  }
 
-  for (const node of skill.nodes) {
-    switch (node.op) {
-      case 'navigate': {
-        const url = resolveUrl(node.path, skill.allowed_origins);
-        const { status, blocked } = await page.goto(url);
-        if (blocked) throw offOrigin();
-        assertSafe(page, skill);
-        if (status >= 400) {
-          throw new SkillRunError('PROVIDER_UNAVAILABLE', `The site answered with HTTP ${status}.`);
-        }
-        break;
-      }
-      case 'fill':
-        await requireOne(page, skill, node.locator, 'field', entered);
-        await fill(page, node, inputValue(node.value, inputs));
-        if ('ref' in node.value) {
-          const value = inputValue(node.value, inputs);
-          if (typeof value === 'string' || typeof value === 'number') entered.push(String(value));
-        }
-        break;
-      case 'click':
-        await requireOne(page, skill, node.locator, 'element', entered);
-        await page.click(node.locator);
-        assertNothingBlocked(page);
-        break;
-      case 'extract': {
-        const fields = Object.entries(node.mapping);
-        const first = fields[0]?.[1];
-        const candidates = [first, node.not_found].filter((l) => l !== undefined);
-        const found = await page.waitForAny(candidates);
-        assertSafe(page, skill);
-        if (found === -1) {
-          throw await missing(page, await missingResults(page, skill, node.mapping), entered);
-        }
-        evidenceUrl = page.currentUrl();
-        if (node.not_found && (await page.count(node.not_found)) > 0) {
-          for (const [, locator] of fields) {
-            if ((await page.count(locator)) > 0) {
-              throw new SkillRunError(
-                'ASSERTION_FAILED',
-                'The page showed both a record and a "not found" message.',
-              );
-            }
+  async function steps(): Promise<RunResult> {
+    const raw: Record<string, string> = {};
+    /** List results as page text, one record of cells per row. */
+    const lists: Record<string, Record<string, string>[]> = {};
+    const rowsOnPage: Record<string, number> = {};
+    let evidenceUrl = '';
+    /** Input values entered so far, to explain why the page may be missing something. */
+    const entered: string[] = [];
+    let change: RunResult['change'];
+
+    for (const node of skill.nodes) {
+      switch (node.op) {
+        case 'navigate': {
+          const url = resolveUrl(node.path, skill.allowed_origins);
+          const { status, blocked } = await page.goto(url);
+          if (blocked) throw offOrigin();
+          assertSafe(page, skill);
+          if (status >= 400) {
+            throw new SkillRunError(
+              'PROVIDER_UNAVAILABLE',
+              `The site answered with HTTP ${status}.`,
+            );
           }
-          return {
-            outcome: 'not_found',
-            output: null,
-            evidence: evidence(evidenceUrl, now(), [
-              { check: 'site reported no matching record', passed: true },
-            ]),
-          };
+          break;
         }
-        for (const [name, locator] of fields) {
-          const count = await page.count(locator);
-          if (count === 0) {
-            if (!skill.output_schema.required.includes(name)) continue;
+        case 'fill':
+          await requireOne(page, skill, node.locator, 'field', entered);
+          await fill(page, node, inputValue(node.value, inputs));
+          if ('ref' in node.value) {
+            const value = inputValue(node.value, inputs);
+            if (typeof value === 'string' || typeof value === 'number') entered.push(String(value));
+          }
+          break;
+        case 'click': {
+          await requireOne(page, skill, node.locator, 'element', entered);
+          if (node.declared_effect !== 'submit') {
+            await page.click(node.locator);
+            assertNothingBlocked(page);
+            break;
+          }
+          const plan = planChange(skill, inputs);
+          if (!plan) throw new SkillRunError('CONTRACT_INVALID', 'This skill may only read.');
+          const checks = await checkBeforeSubmit(skill, inputs, page, node.locator, plan);
+          const request = `POST ${new URL(plan.request.url).pathname}`;
+          if (submit === 'dry_run') {
+            return {
+              outcome: 'dry_run',
+              output: null,
+              evidence: evidence(page.currentUrl(), now(), checks),
+              change: { submitted: false, request, status: null },
+            };
+          }
+          if (submit !== 'submit') {
+            throw new SkillRunError(
+              'APPROVAL_REQUIRED',
+              'This skill changes data, and this run has no approval for it. Nothing was sent.',
+            );
+          }
+          await beforeSubmit?.();
+          page.allowSubmit({ method: plan.request.method, url: plan.request.url });
+          // Until the gate says otherwise, assume the change may have gone out.
+          sent = true;
+          let answer: { sent: boolean; status: number | null } = { sent: true, status: null };
+          try {
+            await page.click(node.locator);
+          } finally {
+            answer = await page.waitForSubmit();
+            // A click that never sent the request changed nothing.
+            sent = answer.sent;
+          }
+          assertNothingBlocked(page);
+          if (!answer.sent) {
+            throw new SkillRunError(
+              'EFFECT_BLOCKED',
+              'The button did not send the approved request.',
+            );
+          }
+          change = { submitted: true, request, status: answer.status };
+          if (answer.status !== null && answer.status >= 400) {
+            throw new SkillRunError(
+              'UNKNOWN_OUTCOME',
+              `The site answered with HTTP ${answer.status}.`,
+            );
+          }
+          break;
+        }
+        case 'extract': {
+          const fields = Object.entries(node.mapping);
+          const first = fields[0]?.[1];
+          const candidates = [first, node.not_found].filter((l) => l !== undefined);
+          const found = await page.waitForAny(candidates);
+          assertSafe(page, skill);
+          if (found === -1) {
             throw await missing(page, await missingResults(page, skill, node.mapping), entered);
           }
-          if (count > 1) throw repeated(titleOf(skill.output_schema, name), count);
-          raw[name] = (await page.text(locator)).trim();
+          evidenceUrl = page.currentUrl();
+          if (node.not_found && (await page.count(node.not_found)) > 0) {
+            for (const [, locator] of fields) {
+              if ((await page.count(locator)) > 0) {
+                throw new SkillRunError(
+                  'ASSERTION_FAILED',
+                  'The page showed both a record and a "not found" message.',
+                );
+              }
+            }
+            return {
+              outcome: 'not_found',
+              output: null,
+              evidence: evidence(evidenceUrl, now(), [
+                { check: 'site reported no matching record', passed: true },
+              ]),
+              ...(change ? { change } : {}),
+            };
+          }
+          for (const [name, locator] of fields) {
+            const count = await page.count(locator);
+            if (count === 0) {
+              if (!skill.output_schema.required.includes(name)) continue;
+              throw await missing(page, await missingResults(page, skill, node.mapping), entered);
+            }
+            if (count > 1) throw repeated(titleOf(skill.output_schema, name), count);
+            raw[name] = (await page.text(locator)).trim();
+          }
+          break;
         }
-        break;
-      }
-      case 'extract_list': {
-        const read = await readList(page, skill, node, entered);
-        lists[node.field] = read.rows;
-        rowsOnPage[node.field] = read.total;
-        evidenceUrl = page.currentUrl();
-        break;
+        case 'extract_list': {
+          const read = await readList(page, skill, node, entered);
+          lists[node.field] = read.rows;
+          rowsOnPage[node.field] = read.total;
+          evidenceUrl = page.currentUrl();
+          break;
+        }
       }
     }
-  }
 
-  assertSafe(page, skill);
-  const typed = validateOutput(skill.output_schema, {
-    ...coerce(skill.output_schema, raw),
-    ...Object.fromEntries(
-      Object.entries(lists).map(([name, rows]) => {
-        const field = skill.output_schema.properties[name];
-        const columns = field?.type === 'array' ? field.items : undefined;
-        return [name, rows.map((row) => (columns ? coerce(columns, row) : row))];
-      }),
-    ),
-  });
-  if (!typed.ok) {
-    const problems = typed.problems.map((problem) => readableProblem(skill.output_schema, problem));
-    throw new SkillRunError(
-      'OUTPUT_INVALID',
-      `The page showed a value of the wrong kind. ${problems.join('; ')}.`,
-    );
-  }
+    assertSafe(page, skill);
+    const typed = validateOutput(skill.output_schema, {
+      ...coerce(skill.output_schema, raw),
+      ...Object.fromEntries(
+        Object.entries(lists).map(([name, rows]) => {
+          const field = skill.output_schema.properties[name];
+          const columns = field?.type === 'array' ? field.items : undefined;
+          return [name, rows.map((row) => (columns ? coerce(columns, row) : row))];
+        }),
+      ),
+    });
+    if (!typed.ok) {
+      const problems = typed.problems.map((problem) =>
+        readableProblem(skill.output_schema, problem),
+      );
+      throw new SkillRunError(
+        'OUTPUT_INVALID',
+        `The page showed a value of the wrong kind. ${problems.join('; ')}.`,
+      );
+    }
 
-  const checks = skill.assertions.map((a) => evaluate(a, inputs, typed.values));
-  const failed = skill.assertions.filter((_, index) => !checks[index]?.passed);
-  if (failed.length) {
-    throw new SkillRunError(
-      'ASSERTION_FAILED',
-      `The page may show the wrong record. ${failed.map((a) => explain(a, skill)).join(' ')}`,
-    );
+    const checks = skill.assertions.map((a) => evaluate(a, inputs, typed.values));
+    const failed = skill.assertions.filter((_, index) => !checks[index]?.passed);
+    if (failed.length) {
+      throw new SkillRunError(
+        'ASSERTION_FAILED',
+        `The page may show the wrong record. ${failed.map((a) => explain(a, skill)).join(' ')}`,
+      );
+    }
+    const result: RunResult = {
+      outcome: 'completed',
+      output: typed.values,
+      evidence: evidence(evidenceUrl, now(), checks),
+      ...(change ? { change } : {}),
+    };
+    if (Object.keys(rowsOnPage).length > 0) result.evidence.rows_on_page = rowsOnPage;
+    return result;
   }
-  const result: RunResult = {
-    outcome: 'completed',
-    output: typed.values,
-    evidence: evidence(evidenceUrl, now(), checks),
-  };
-  if (Object.keys(rowsOnPage).length > 0) result.evidence.rows_on_page = rowsOnPage;
-  return result;
 }
 
 type ListNode = Extract<SkillNode, { op: 'extract_list' }>;
@@ -229,6 +321,73 @@ function readableProblem(schema: OutputSchema, problem: string): string {
     ? rest.replace(/ ([a-z0-9_]+):/, (_, column: string) => ` ${titleOf(columnTitles, column)}:`)
     : rest;
   return `${titleOf(schema, name)}${tail}`;
+}
+
+/**
+ * Proves, without sending anything, that pressing the button would make exactly the planned change.
+ * Any difference stops the run (ADR 0016).
+ */
+async function checkBeforeSubmit(
+  skill: SkillContract,
+  inputs: FieldValues,
+  page: SkillPagePort,
+  button: SkillLocator,
+  plan: ChangePlan,
+): Promise<RunResult['evidence']['checks']> {
+  const mismatch = (what: string) =>
+    new SkillRunError('EFFECT_MISMATCH', `${what} Nothing was sent.`);
+  assertSafe(page, skill);
+  const current = new URL(page.currentUrl());
+  if (current.origin + current.pathname !== plan.page) {
+    throw mismatch('The form is not on the page that was approved.');
+  }
+  if (await page.hasPasswordField()) {
+    throw new SkillRunError('AUTH_REQUIRED', 'The page asks for a password. Nothing was sent.');
+  }
+  for (const node of skill.nodes) {
+    if (node.op !== 'fill') continue;
+    const planned = inputValue(node.value, inputs);
+    if (planned === undefined) continue;
+    if ((await page.value(node.locator)) !== String(planned)) {
+      throw mismatch(`${describeLocator(node.locator, 'field')} does not hold the approved value.`);
+    }
+  }
+  const target = await page.formTarget(button);
+  if (!target) throw mismatch('The button is not part of a form.');
+  if (target.method.toUpperCase() !== plan.request.method || target.url !== plan.request.url) {
+    throw mismatch(
+      `The form would send ${target.method.toUpperCase()} ${safePath(target.url)}, not the approved request.`,
+    );
+  }
+  if (target.hasFile || /multipart/i.test(target.enctype)) {
+    throw new SkillRunError('UNSUPPORTED_OPERATION', 'The form uploads files. Nothing was sent.');
+  }
+  if (target.hasPayment) {
+    throw new SkillRunError(
+      'UNSUPPORTED_OPERATION',
+      'The page asks for payment. Nothing was sent.',
+    );
+  }
+  if (FORBIDDEN_WRITE.test(new URL(target.url).pathname)) {
+    throw new SkillRunError(
+      'UNSUPPORTED_OPERATION',
+      'The form looks like a payment, delete, sign-in or upload. Nothing was sent.',
+    );
+  }
+  return [
+    { check: 'form is on the approved page', passed: true },
+    { check: 'every field holds its approved value', passed: true },
+    { check: `form sends ${plan.request.method} ${safePath(plan.request.url)}`, passed: true },
+    { check: 'no file, payment or password field', passed: true },
+  ];
+}
+
+function safePath(url: string): string {
+  try {
+    return new URL(url).pathname.slice(0, 200);
+  } catch {
+    return 'an unknown address';
+  }
 }
 
 function resolveUrl(path: string, origins: string[]): string {

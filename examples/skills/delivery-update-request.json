@@ -1,0 +1,61 @@
+{
+  "schema_version": "1",
+  "skill_id": "delivery-update-request",
+  "version_id": "v1",
+  "title": "Request a delivery update",
+  "intent": "Ask the supplier for a delivery update on one order, with a short message",
+  "input_schema": {
+    "type": "object",
+    "required": ["order_id", "message"],
+    "properties": {
+      "order_id": { "type": "string", "title": "Order number", "minLength": 3, "maxLength": 20 },
+      "message": { "type": "string", "title": "Message", "minLength": 1, "maxLength": 200 }
+    },
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "required": ["reference", "order_id"],
+    "properties": {
+      "reference": { "type": "string", "title": "Reference number" },
+      "order_id": { "type": "string", "title": "Order number" }
+    },
+    "additionalProperties": false
+  },
+  "allowed_origins": ["https://supplier-demo.devfunsho.me"],
+  "effect": "write",
+  "submit_request": { "method": "POST", "path": "/updates" },
+  "nodes": [
+    { "id": "open", "op": "navigate", "path": "/updates" },
+    {
+      "id": "order",
+      "op": "fill",
+      "locator": { "label": "Order number" },
+      "value": { "ref": "input.order_id" }
+    },
+    {
+      "id": "message",
+      "op": "fill",
+      "locator": { "label": "Message" },
+      "value": { "ref": "input.message" }
+    },
+    {
+      "id": "send",
+      "op": "click",
+      "locator": { "role": "button", "name": "Send request" },
+      "declared_effect": "submit"
+    },
+    {
+      "id": "confirm",
+      "op": "extract",
+      "mapping": {
+        "reference": { "test_id": "update-reference" },
+        "order_id": { "test_id": "update-order" }
+      }
+    }
+  ],
+  "assertions": [
+    { "op": "exists", "value": { "ref": "output.reference" } },
+    { "op": "equal", "left": { "ref": "output.order_id" }, "right": { "ref": "input.order_id" } }
+  ]
+}

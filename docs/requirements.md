@@ -73,6 +73,20 @@ Acceptance: a description of the practice site's order lookup produces a draft t
 | SF-42 / P1 | Composable skills | Child versions pinned, inputs/outputs validated, cycle/depth limit, all nested grants and effects checked; completed children retained; failure path/compensation only approved. |
 | SF-43 / P1 | Scheduled/event-driven runs | Configured schedule/time zone or authenticated trigger, explicit service grants; idempotent event and loop prevention; no trigger on revoked skill. |
 | SF-44 / P1 | Batch / parallel / priority | Bound by tenant/connection/resource concurrency and quota; duplicate record writes serialize or stop; per-item status/cancellation; no cross-tenant blocking or effect duplication. |
+
+#### SF-22 first slice: actions with approval
+
+Approved by the owner on 22 December 2026, at about 14:00 WAT, with these safety rules. Design in [ADR 0016](adr/0016-approved-actions.md).
+
+A skill may change something on a website (`effect: "write"`), but only after a person approves the exact change for that one run.
+
+1. **The exact change is shown first:** the site, the page, every field with the value it will fill in, and the button and request it will submit.
+2. **One approval per run.** It covers that run with those exact values and expires after 15 minutes. It is bound to a hash of the contract, the version, the inputs, the planned change and the approver. If anything differs at run time (values, page, target request), the run stops and nothing is submitted.
+3. **Only a Jira user can approve, in Jira.** Approval happens in the Taughtly app. Rovo and outside agents over MCP can ask but never approve. Schedules and Jira Automation can never run changing skills. The server enforces this.
+4. **Tests make no real change.** A test runs up to the final submit and stops, after checking that the form and fields are found. The one exception is our own practice site, where a full test may submit.
+5. **Hard limits, enforced on the server:** no payments, no deletes, no sign-in or credentials, no file uploads, only the skill's allowed sites, only the declared submit request (method and exact path). Every other non-GET request is blocked.
+6. **Proof.** An audit record of who approved what and when, and the run, with a proof picture before and after the submit.
+7. **Practice site only for the first version.** The made-up "Request a delivery update" form on supplier-demo.devfunsho.me. `/orders` stays exactly as it is.
 | SF-45 / P0/P1 | File capability | Read/download/upload/generate approved data types; validated media/size, access/expiry, destination authorization; suspicious file quarantined or blocked; checksum/provenance; no arbitrary execution. |
 | SF-46 / P1 | Execution learning and skill suggestions | Use only authorized sanitized outcomes within tenant; derive repair candidates, diagnose recurrent gaps, recommend teach without hidden browser surveillance; consent/review before material changes. |
 | SF-47 / P0 | Cost-aware execution and quotas | Reserve metered budget, use deterministic first, cap model/work/browser resources, close on completion/pause, meter actual attempts; quota denial visible; no surprise paid overage. |

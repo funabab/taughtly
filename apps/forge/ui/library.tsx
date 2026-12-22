@@ -23,6 +23,7 @@ const toolLabels: Record<AgentTool, string> = {
   'add-result-to-work-item': 'Asked to add a result to a work item',
   'check-identity': 'Checked who you are',
   'draft-skill': 'Drafted a skill from a description',
+  'check-change': 'Checked a change waiting for approval',
 };
 
 const outcomeLabels: Record<AgentCall['outcome'], string> = {
@@ -43,6 +44,10 @@ const outcomeLabels: Record<AgentCall['outcome'], string> = {
   SELECTOR_CHANGED: 'Website changed',
   UNSUPPORTED_OPERATION: 'Step not supported',
   EFFECT_BLOCKED: 'Change blocked',
+  EFFECT_MISMATCH: 'Change differed',
+  APPROVAL_REQUIRED: 'Approval needed',
+  APPROVAL_EXPIRED: 'Approval expired',
+  APPROVAL_INVALID: 'Approval refused',
   OUTPUT_INVALID: 'Result not valid',
   ASSERTION_FAILED: 'Check failed',
   UNKNOWN_OUTCOME: 'Not confirmed',
@@ -101,6 +106,15 @@ function SkillStatus({
   return <Lozenge>Draft, untested</Lozenge>;
 }
 
+/** Marks a skill that changes something on its website, so it is never mistaken for a lookup. */
+export function ChangesData() {
+  return (
+    <span title="Changes data on its website. Each run needs your approval in Jira.">
+      <Lozenge appearance="change">Changes data</Lozenge>
+    </span>
+  );
+}
+
 export function SkillTable({
   skills,
   accountId,
@@ -133,13 +147,16 @@ export function SkillTable({
         return (
           <tr key={skill_id}>
             <td className={`${cell} min-w-64`}>
-              <button
-                type="button"
-                className="break-words text-left font-medium hover:underline"
-                onClick={() => onOpen(skill)}
-              >
-                {name}
-              </button>
+              <p className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="break-words text-left font-medium hover:underline"
+                  onClick={() => onOpen(skill)}
+                >
+                  {name}
+                </button>
+                {skill.contract.effect === 'write' && <ChangesData />}
+              </p>
               <p className="mt-0.5 max-w-prose break-words text-subtle">{intent}</p>
               <p className="mt-0.5 break-all text-subtlest text-xs">
                 {allowed_origins.map((origin) => new URL(origin).host).join(', ')}
@@ -165,7 +182,8 @@ export function SkillTable({
                   )}
                   {skill.status === 'published' ? 'Run' : 'Test'}
                 </Button>
-                {skill.status === 'published' && (
+                {/* A skill that changes data never runs on a schedule (ADR 0016). */}
+                {skill.status === 'published' && skill.contract.effect === 'read_only' && (
                   <Button aria-label={`Schedule ${name}`} onClick={() => onSchedule(skill)}>
                     <Icon icon={Calendar03Icon} size={16} />
                     Schedule
