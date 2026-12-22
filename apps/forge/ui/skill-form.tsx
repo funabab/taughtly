@@ -241,11 +241,15 @@ export function SkillForm({
 
   /** Stored logins on this site, for sign-in steps. Only their website and reference are shown. */
   const [logins, setLogins] = useState<LoginSummary[]>([]);
+  const [loginsLoaded, setLoginsLoaded] = useState(false);
   useEffect(() => {
-    registry.logins().then(
-      ({ logins }) => setLogins(logins),
-      () => setLogins([]),
-    );
+    registry
+      .logins()
+      .then(
+        ({ logins }) => setLogins(logins),
+        () => setLogins([]),
+      )
+      .finally(() => setLoginsLoaded(true));
   }, []);
 
   const change = (part: Partial<SkillDraft>) => setDraft((current) => ({ ...current, ...part }));
@@ -476,7 +480,7 @@ export function SkillForm({
         <Field
           label="Website"
           required
-          hint="A public https website that works without signing in. The skill can’t leave this site or change anything on it."
+          hint="A public https website. If it needs a sign-in, add a “Sign in with stored login” step. The skill can’t leave this site or change anything on it."
           error={errors.site}
         >
           {(control) => (
@@ -640,6 +644,7 @@ export function SkillForm({
                 <StepFields
                   step={step}
                   logins={logins}
+                  loginsLoaded={loginsLoaded}
                   errors={errors}
                   inputOptions={inputOptions}
                   onChange={(part) => changeItem('steps', step.key, part)}
@@ -1009,12 +1014,15 @@ function withLogin(step: StepDraft, logins: LoginSummary[], site: string): StepD
 function StepFields({
   step,
   logins,
+  loginsLoaded,
   errors,
   inputOptions,
   onChange,
 }: {
   step: StepDraft;
   logins: LoginSummary[];
+  /** False until the stored logins arrive, so a known login is not shown as deleted meanwhile. */
+  loginsLoaded: boolean;
   errors: DraftErrors;
   inputOptions: ReactNode;
   onChange: (part: Partial<StepDraft>) => void;
@@ -1043,9 +1051,11 @@ function StepFields({
           label="Stored login"
           required
           hint={
-            logins.length
-              ? 'The username and password stay hidden. Only a Jira site admin can change them.'
-              : 'No logins are stored yet. A Jira site admin can add one under Site logins.'
+            !loginsLoaded
+              ? 'Loading the stored logins…'
+              : logins.length
+                ? 'The username and password stay hidden. Only a Jira site admin can change them.'
+                : 'No logins are stored yet. A Jira site admin can add one under Site logins.'
           }
           error={errors[`step-${key}-login`]}
         >
@@ -1056,7 +1066,9 @@ function StepFields({
               onChange={(event) => onChange({ loginRef: event.target.value })}
             >
               <option value="">Choose a login</option>
-              {loginRef && !known && <option value={loginRef}>Deleted login</option>}
+              {loginRef && !known && (
+                <option value={loginRef}>{loginsLoaded ? 'Deleted login' : 'Stored login'}</option>
+              )}
               {logins.map((login) => (
                 <option key={login.login_ref} value={login.login_ref}>
                   Login for {new URL(login.origin).host}

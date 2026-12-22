@@ -142,4 +142,4 @@ pnpm verify:runs --portal <portal origin> --suite core
 pnpm verify:runs --url <worker origin> --portal <portal origin> --suite core
 ```
 
-The suites are `denied`, `core`, `pages`, `controls`, `writes`, `allowance` and `production`. The script lists how many browsers each one opens.
+The suites are `denied`, `core`, `pages`, `controls`, `writes`, `allowance`, `production` and `signin`. `signin` needs the Worker secret `LOGIN_KEY` (32 random bytes, base64; add it to `.dev.vars` locally, or `openssl rand -base64 32 | wrangler secret put LOGIN_KEY --env dev`), see [ADR 0018](../docs/adr/0018-signed-in-sites.md). The script lists how many browsers each one opens.
