@@ -11,7 +11,7 @@ import {
 } from './page-outline.js';
 
 /**
- * Turns a description into a draft by reading the page it names (ADR 0011).
+ * Turns a description into a draft by reading the page it names (ADR 0012).
  *
  * The person, through Rovo, names the page, the inputs with one real example each, and the results.
  * This reads the page, the page's search for the example, and its search for a value that should

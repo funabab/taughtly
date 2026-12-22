@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * Draft API: POST /v1/drafts reads a page a person described and answers with a draft contract, or
- * with what is missing. It stores nothing. Same Forge token as the run API. See ADR 0011.
+ * with what is missing. It stores nothing. Same Forge token as the run API. See ADR 0012.
  */
 
 export const describedSkillSchema = z.strictObject({

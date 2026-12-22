@@ -28,7 +28,7 @@ The original SF-01–SF-34 IDs are retained where relevant, with scope broadened
 
 #### SF-35 first slice: teach a skill by describing it in Rovo chat
 
-Approved by the owner on 22 December 2026. Design in [ADR 0011](adr/0011-teach-by-describing.md).
+Approved by the owner on 22 December 2026. Design in [ADR 0012](adr/0012-teach-by-describing.md).
 
 A person describes a lookup in Rovo chat, such as "Make a skill that looks up an order's delivery status on https://supplier-demo.devfunsho.me/orders. Input is the order number." Rovo asks for one real example value if none was given, then calls the `draft-skill` action. Taughtly reads the page and saves a draft that only its owner sees. The person opens the Taughtly app in Jira to test and publish it. Read-only, allowed sites and the passed-test rule for publishing are unchanged.
 

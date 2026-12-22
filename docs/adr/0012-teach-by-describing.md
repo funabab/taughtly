@@ -1,4 +1,4 @@
-# 0011: Teach a skill by describing it in Rovo chat
+# 0012: Teach a skill by describing it in Rovo chat
 
 - Status: accepted
 - Date: 2026-12-22

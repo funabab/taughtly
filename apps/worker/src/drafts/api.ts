@@ -11,7 +11,7 @@ const MAX_REDIRECTS = 3;
 
 /**
  * POST /v1/drafts: reads the page a person described and answers with a draft or with what is
- * missing (ADR 0011). Stores nothing and opens no browser.
+ * missing (ADR 0012). Stores nothing and opens no browser.
  */
 export async function handleDrafts(request: Request, env: Env): Promise<Response> {
   const respond = (status: number, body: DraftAnswer) =>

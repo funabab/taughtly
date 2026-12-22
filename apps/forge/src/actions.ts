@@ -29,7 +29,7 @@ interface Dependencies {
   wait?: (ms: number) => Promise<void>;
   /** Asks Jira who the caller is, using the caller's own token. */
   fetchCurrentUser: () => Promise<JiraUser>;
-  /** Reads a described page and drafts its steps (ADR 0011). */
+  /** Reads a described page and drafts its steps (ADR 0012). */
   drafter: SkillDrafterPort;
 }
 
