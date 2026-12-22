@@ -1,0 +1,148 @@
+{
+  "eyebrow": "New since the video",
+  "title": ["Every answer links to", "a picture of the page."],
+  "poster": 14.5,
+  "limits": "Proof links expire after 7 days. The picture shows only what the cloud browser saw.",
+  "captions": [
+    [3.0, 6.4, "Ask the Taughtly agent in Rovo about an order."],
+    [6.4, 11.9, "Approve the run. A cloud browser reads the supplier's page."],
+    [11.9, 18.0, "The answer now ends with a proof link."],
+    [18.4, 22.8, "The link opens a picture of the page the answer was read from."],
+    [23.2, 30.3, "Add the answer to the request as an internal note."],
+    [30.7, 37.6, "The note keeps the link, so the team can check it."]
+  ],
+  "shots": [
+    {
+      "kind": "title",
+      "from": 0,
+      "to": 2.6
+    },
+    {
+      "kind": "screen",
+      "from": 2.6,
+      "to": 18.2,
+      "tab": "SECOPS-165 - Jira",
+      "url": "atlassian.net/browse/SECOPS-165",
+      "footage": "proof-rovo",
+      "pieces": [
+        {
+          "from": 5.6,
+          "to": 9.0
+        },
+        {
+          "from": 19.5,
+          "to": 25.0
+        },
+        {
+          "from": 58.5,
+          "note": "Waiting time cut"
+        }
+      ],
+      "zooms": [
+        {
+          "from": 6.0,
+          "to": 8.9,
+          "x": 85,
+          "y": 12,
+          "scale": 1.6
+        },
+        {
+          "from": 19.6,
+          "to": 24.9,
+          "x": 85,
+          "y": 33,
+          "scale": 1.5
+        },
+        {
+          "from": 59.6,
+          "to": 65.1,
+          "x": 85,
+          "y": 38,
+          "scale": 1.7
+        }
+      ]
+    },
+    {
+      "kind": "screen",
+      "from": 18.2,
+      "to": 23.0,
+      "tab": "Proof",
+      "url": "taughtly-dev-runs.cskwasu2019.workers.dev/v1/proofs/\u2026",
+      "footage": "proof-image",
+      "pieces": [
+        {
+          "from": 3.0
+        }
+      ],
+      "zooms": [
+        {
+          "from": 4.2,
+          "to": 7.8,
+          "x": 40,
+          "y": 48,
+          "scale": 1.5
+        }
+      ]
+    },
+    {
+      "kind": "screen",
+      "from": 23.0,
+      "to": 30.5,
+      "tab": "SECOPS-165 - Jira",
+      "url": "atlassian.net/browse/SECOPS-165",
+      "footage": "proof-rovo",
+      "pieces": [
+        {
+          "from": 72.4,
+          "to": 77.2
+        },
+        {
+          "from": 86.0
+        }
+      ],
+      "zooms": [
+        {
+          "from": 73.0,
+          "to": 77.1,
+          "x": 85,
+          "y": 35,
+          "scale": 1.5
+        },
+        {
+          "from": 86.0,
+          "to": 88.4,
+          "x": 85,
+          "y": 20,
+          "scale": 1.6
+        }
+      ]
+    },
+    {
+      "kind": "screen",
+      "from": 30.5,
+      "to": 38.0,
+      "tab": "SECOPS-165 - Jira",
+      "url": "atlassian.net/browse/SECOPS-165",
+      "footage": "proof-note",
+      "pieces": [
+        {
+          "from": 33.0
+        }
+      ],
+      "zooms": [
+        {
+          "from": 35.0,
+          "to": 40.4,
+          "x": 30,
+          "y": 86,
+          "scale": 1.5
+        }
+      ]
+    },
+    {
+      "kind": "end",
+      "from": 37.8,
+      "to": 43.0
+    }
+  ]
+}

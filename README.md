@@ -25,6 +25,18 @@ Also shown on the development install:
 - **Other AI tools.** Claude Code connected through Atlassian's MCP endpoint, found the published skill and ran it ([#12](https://github.com/funabab/taughtly/issues/12)). A site admin has to turn on the app's tools first.
 - **Jira Automation.** A rule ran the Taughtly agent when a work item was created, and the agent added the verified answer to it with nobody involved ([#15](https://github.com/funabab/taughtly/issues/15)).
 
+### New since the video
+
+Built after the launch video. Both are in the production app (version 3.0.0). The silent clips below were filmed on the development install on the demo Jira site; click one to play it.
+
+- **Proof with every answer.** A Rovo answer, and the internal note it adds to a work item, end with a link to a picture of the page the result was read from. Proof links expire after 7 days.
+
+  [<img src="apps/web/public/clips/proof-links.jpg" width="640" alt="Clip: Rovo answers about order PO-3003 with a proof link, which opens a picture of the supplier page">](https://taughtly.devfunsho.me/clips/proof-links.mp4)
+
+- **Teach a skill by describing it.** You describe a lookup in Rovo chat with one real example value, and Taughtly reads the page and saves a draft skill that you test and publish as usual. It has been tested on one simple practice page, and the skills it makes only read.
+
+  [<img src="apps/web/public/clips/teach-by-describing.jpg" width="640" alt="Clip: a lookup is described in Rovo chat, Taughtly saves a draft, and its test passes">](https://taughtly.devfunsho.me/clips/teach-by-describing.mp4)
+
 ## Limits today
 
 - Skills only **read** public websites. They can't sign in, fill in forms that change things, or pay.
@@ -35,7 +47,7 @@ Also shown on the development install:
 
 ## Where it is going
 
-The [product requirements](docs/prd.md) describe the full plan. These parts are **not built yet**: teaching from a written procedure or from chat, skills that sign in and make changes after a person approves the exact effect, the Jira agent connector (A2A), Confluence and Teamwork Graph, and exporting skills to an open format. Progress is tracked in the [roadmap](docs/roadmap.md).
+The [product requirements](docs/prd.md) describe the full plan. These parts are **not built yet**: teaching from a written procedure, skills that sign in and make changes after a person approves the exact effect, the Jira agent connector (A2A), Confluence and Teamwork Graph, and exporting skills to an open format. Progress is tracked in the [roadmap](docs/roadmap.md).
 
 ## Principles
 
