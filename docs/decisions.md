@@ -144,3 +144,9 @@ This is the traceability record of the owner's answers across eight rounds. “C
 | Q97 Unavailable capability | Explicit official docs and tested feasibility gate, record limitation, safe fallback, owner approval for material change. | 14.2 |
 | Q98 Living PRD | Source of truth with implementation status, ADRs, updated acceptance/test/blocker links; report discrepancies rather than silently change. | 18 |
 | Q99 Quality release | Polish browser teach/SOP, native Rovo/Jira/MCP context, tested versioned execution, human help, secure auth/policy/evidence, open/self-host/docs and actual bonus proof; community/desktop etc not blocking. | 3/15/17/18 |
+
+### Later decisions
+
+| Decision | Confirmed answer | Requirements / section |
+|---|---|---|
+| Q100 Confluence (22 Dec 2026) | The Confluence live answer macro stays on development only. Production stays Jira-only, because making the app cross-product is one-way while installations exist, and cross-product apps can only be listed on Marketplace as paid, which conflicts with Q72. PR #60 stays open and unmerged. | 9.5; [ADR 0017](adr/0017-confluence-live-answers.md) |

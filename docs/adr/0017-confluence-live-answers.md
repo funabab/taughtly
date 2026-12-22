@@ -1,6 +1,6 @@
 # 0017: Live answers on Confluence pages, refreshed only on request
 
-- Status: accepted
+- Status: accepted for development only (Q100)
 - Date: 2026-12-22
 - Affects: section 9.5 of [integrations](../integrations.md), SF-12, Q72
 
