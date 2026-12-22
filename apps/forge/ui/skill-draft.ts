@@ -271,6 +271,11 @@ export function toContract(
   const submits = steps.filter(({ action, effect }) => action === 'click' && effect === 'submit');
   if (submits.length > 1)
     errors.steps = 'A skill can send only one change. Keep one sending click.';
+  // A skill that sends a change never uses a stored login (ADR 0016, ADR 0018).
+  if (submits.length > 0 && steps.some(({ action }) => action === 'sign_in')) {
+    errors.steps =
+      'A skill that sends a change cannot sign in. Remove the sign-in step or the sending click.';
+  }
   for (const { key, request } of submits) {
     if (!/^\/[^?#\s]*$/.test(request.trim())) {
       errors[`step-${key}-request`] = 'Enter the path the form sends to, such as /updates.';

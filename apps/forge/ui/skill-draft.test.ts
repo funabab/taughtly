@@ -191,3 +191,19 @@ it('fills the form from a saved list skill and saves the same contract again', (
   if (!rebuilt.ok) throw new Error(JSON.stringify(rebuilt.errors));
   expect(withKept(rebuilt.contract, kept)).toEqual(built.contract);
 });
+
+it('refuses a sign-in in a skill that sends a change, before saving', () => {
+  const changing = draft();
+  changing.steps = [
+    { ...newStep(2, 'navigate'), path: '/updates' },
+    { ...newStep(8, 'sign_in'), loginRef: 'login_abcdefghijklmnopqrstuvwxyz' },
+    {
+      ...newStep(4, 'click'),
+      locator: { by: 'button', text: 'Send request' },
+      effect: 'submit',
+      request: '/updates',
+    },
+  ];
+  const built = toContract(changing);
+  expect(built.ok ? undefined : built.errors.steps).toMatch(/sends a change cannot sign in/);
+});

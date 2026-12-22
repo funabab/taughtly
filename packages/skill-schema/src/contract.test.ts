@@ -223,6 +223,24 @@ test('a write skill that signs in is refused for that reason alone', () => {
   const [first, ...rest] = parsed.nodes;
   if (!first) throw new Error('The write example has steps');
   expect(writeProblems({ ...parsed, nodes: [first, signIn, ...rest] })).toEqual([
-    'A write skill cannot sign in to a website',
+    'A skill that sends a change cannot sign in',
   ]);
+});
+
+test.each([
+  ['before', 0],
+  ['after', 1],
+])('a write skill that signs in %s opening its page is refused', (_where, at) => {
+  const signIn = {
+    id: 's0',
+    op: 'sign_in',
+    login_ref: 'login_abcdefghijklmnopqrstuvwxyz',
+    path: '/sign-in',
+  } as const;
+  const parsed = skillContractSchema.parse(write);
+  const nodes = [...parsed.nodes.slice(0, at), signIn, ...parsed.nodes.slice(at)];
+  expect(writeProblems({ ...parsed, nodes })).toContain(
+    'A skill that sends a change cannot sign in',
+  );
+  expect(skillContractSchema.safeParse({ ...write, nodes }).success).toBe(false);
 });
