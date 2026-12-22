@@ -54,7 +54,7 @@ Screen: shot 11.
 
 ### 8. How it works · on camera · about 20 s
 
-"Taughtly runs on Atlassian Forge, with Rovo and a cloud browser. Every skill is tested before it's published, and every answer shows its source. Today, skills can only read websites. They never change anything. That's on purpose, so it's safe to try."
+"Taughtly runs on Atlassian Forge, with Rovo and a cloud browser. Every skill is tested before it's published, and every result records where it came from. Today, skills can only read websites. They never change anything. That's on purpose, so it's safe to try."
 
 The "how it works" card shows beside the speaker.
 
