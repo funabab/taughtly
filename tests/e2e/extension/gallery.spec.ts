@@ -220,8 +220,6 @@ test('the drawings from the landing page', async ({ browser }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto('http://localhost:3000/');
   await page.locator('#ask').scrollIntoViewIfNeeded();
-  // The background lines and the trail from the section above would be cut off at the edges.
-  await page.addStyleTag({ content: '.strands, #ask > svg, .turn { visibility: hidden }' });
-  await page.waitForTimeout(800);
-  await page.locator('#ask .wrap').screenshot({ path: join(folder, 'ask.png') });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.locator('#ask').screenshot({ path: join(folder, 'ask.png') });
 });

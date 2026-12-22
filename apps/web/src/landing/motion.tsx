@@ -9,10 +9,10 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
  * wound back (`data-scene="ready"`), and it plays (`"play"`) once enough of it can be seen. So
  * screenshots, links into the page and pages without scripts always show the finished picture.
  */
-export function useScene<T extends HTMLElement>(ref: RefObject<T | null>, only?: string) {
+function useScene<T extends HTMLElement>(ref: RefObject<T | null>) {
   useEffect(() => {
     const element = ref.current;
-    if (!element || still() || (only && !matchMedia(only).matches)) return;
+    if (!element || still()) return;
     const near = new IntersectionObserver(
       ([entry]) => {
         if (!entry || element.dataset.scene === 'play') return;
@@ -38,52 +38,17 @@ export function useScene<T extends HTMLElement>(ref: RefObject<T | null>, only?:
       seen.disconnect();
       delete element.dataset.scene;
     };
-  }, [ref, only]);
+  }, [ref]);
 }
 
 /** A block whose `m-` animations play when it comes into view. */
-export function Scene({
-  only,
-  className,
-  children,
-}: {
-  only?: string;
-  className?: string;
-  children: ReactNode;
-}) {
+export function Scene({ className, children }: { className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  useScene(ref, only);
+  useScene(ref);
   return (
     <div ref={ref} className={className}>
       {children}
     </div>
-  );
-}
-
-/** Light on a card that follows a mouse over it. The card needs `relative`. */
-export function Shine() {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const shine = ref.current;
-    const card = shine?.parentElement;
-    if (!shine || !card || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    const follow = (event: PointerEvent) => {
-      const box = card.getBoundingClientRect();
-      const at = `translate(${event.clientX - box.x}px, ${event.clientY - box.y}px)`;
-      for (const light of shine.querySelectorAll('i')) light.style.transform = at;
-    };
-    card.addEventListener('pointermove', follow, { passive: true });
-    return () => card.removeEventListener('pointermove', follow);
-  }, []);
-  return (
-    <span ref={ref} aria-hidden="true" className="shine">
-      <span>
-        <i />
-      </span>
-      <span>
-        <i />
-      </span>
-    </span>
   );
 }
 
@@ -101,11 +66,4 @@ export function useCopy(value: string) {
       () => {},
     );
   return { copied, copy };
-}
-
-/** False on the server and for people who asked for less motion. */
-export function useMotionAllowed() {
-  const [allowed, setAllowed] = useState(false);
-  useEffect(() => setAllowed(!still()), []);
-  return allowed;
 }

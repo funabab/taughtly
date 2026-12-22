@@ -8,7 +8,7 @@ Every value lives in [`packages/shared-ui/src/brand.css`](../packages/shared-ui/
 
 The Taughtly mark is a T whose stem ends in a record dot. The product draws the same shape. In the recorder, the solid header is the crossbar, the trail runs down through the steps, and the live dot sits at its tip. While something loads, the dot runs along a short trail.
 
-The landing page tells the product's story with the same line. The recorder's straight trail runs down the page from the steps to the skill, the test and the answer, and the top of the footer draws the mark: a bar, a stem and the dot. Behind that, in two places, a faint bundle of loose strands recalls the movement of a hand before it becomes a straight line.
+On the landing page a sequence of cursor outlines ends at the recording dot. The recorder example and installation steps use a straight trail to show the order of actions.
 
 This is the only signature. Don't add a second one.
 
@@ -17,7 +17,7 @@ This is the only signature. Don't add a second one.
 | Didit | Layered cards with fine borders, pill-shaped status, calm large headings, small mono labels, a connected list of steps, a dotted texture used rarely |
 | Vercel | High-contrast single-colour actions, hairlines instead of shadows, tight and consistent corners, a strict spacing grid, visible structure lines |
 | Resend, opencode | A deep graphite page with surfaces told apart by tone instead of outlines, light falling from above on one object, large calm type, dense product detail |
-| Ours | The dot and trail, the header that turns solid while recording, the faint strands, the solid bar over hidden values, the two typefaces |
+| Ours | The dot and trail, the header that turns solid while recording, the cursor trail, the solid bar over hidden values, the two typefaces |
 | Avoided | Either company's logo, artwork, palette or typeface (so no Geist), pill-shaped buttons, coloured gradients, glows behind text or buttons |
 
 The test: beside a screenshot of Didit or Vercel, nobody should mistake ours for either.
@@ -30,9 +30,9 @@ Each theme has twelve steps:
 
 | Step | Dark | Light | Use it for |
 |---|---|---|---|
-| `sunken` | #0b0c0f | #dbdee3 | Wells: the footer, the recorder's step list, code |
-| `canvas` | #111316 | #ebedf0 | The page |
-| `surface` | #191b1f | #f6f7f9 | Cards on it |
+| `sunken` | #0b0c0f | #dbdee3 | Wells, the recorder’s step list and code |
+| `canvas` | #111316 | #ebedf0 | The dark page and light browser toolbar |
+| `surface` | #191b1f | #f6f7f9 | The light page and cards |
 | `raised` | #222529 | #fbfcfd | Things on a card: rows, chips, plain buttons |
 | `wash` | #2b2e33 | #e2e4e8 | Quiet fills inside a card |
 | `line` | #34373c | #d3d6db | Dividers, where tone alone doesn't separate |
@@ -61,10 +61,9 @@ Light comes from above, everywhere. It is quiet: never glossy, never a glow roun
 
 - `lifted` is a large picture of the product: a gradient from a lit top to the surface, a bright top rim (`--tl-rim`) and layered shadows (`--tl-shade`), with no border. One or two on a screen.
 - `raised` is something on a card: one step brighter, with a lit top edge and a small shadow. `hollow` is the opposite, a field or well pressed into the card.
-- `pool` puts a wide, soft patch of light above what matters in a section. `stage` adds a bright line along the top of the window that opens the landing page.
+- `stage` adds a bright line along the top of the practice browser window in dark mode.
 - `lit` lets large headings catch the same light: brightest at the top.
 - `grain` is a fine noise under everything, so soft light doesn't show bands.
-- The page ends on the dot (`end-dot`), with the last of the light behind it.
 
 ## States
 
@@ -90,7 +89,7 @@ The outline round a value being marked is a black line between two white ones, s
 
 The Braille Institute drew Atkinson so that similar letters are easy to tell apart, which suits a tool for checking recorded values. Schibsted Grotesk is firmer at large sizes, and its round full stops echo the record dot. All fonts are under the SIL Open Font License.
 
-- `title` sets large headings: weight 500, tight tracking, balanced lines. On the landing page the headline is 100 px and section headings are 56 px on a wide screen, so the jump from text is large.
+- `title` sets large headings: weight 500, tight tracking, balanced lines. On the landing page the headline is 100 px and section headings are 52 px on a wide screen, so the jump from text is large.
 - `label-mono` is a small uppercase label. Use it rarely, for a list heading such as "On this page". Never put an address or typed text in capitals.
 - The panel's text is 15 px and the web pages' is 17 px.
 
@@ -124,7 +123,7 @@ From `@taughtly/shared-ui`: `Button`, `IconButton`, `Card`, `Badge`, `Field` wit
 
 An illustration shows one thing that is hard to picture from the words: where to look, what goes where, or what can't happen. If the page is just as clear without it, leave it out.
 
-Build each one inside `Drawing`, from these parts only:
+For instructional illustrations, use `Drawing` with these parts. The landing page’s cursor trail is a separate brand graphic.
 
 | Part | Means |
 |---|---|
@@ -149,22 +148,14 @@ Build each one inside `Drawing`, from these parts only:
 
 ## Landing page
 
-- Two neighbouring sections never share a layout.
-- The trail turns between sections with one corner size (`Turn`). On small screens it only runs down, on the left.
-- One sentence says what a section means. The picture proves it.
+- Put the headline, recorder link and demo together. The static cursor trail sits beside them on wide screens and below on phones. It is decorative, stays clear of the words and has no controls.
+- Use the supplier order example throughout. Show the recording, let the reader try a mismatched result, then show a teammate asking Rovo about another order.
+- Load the YouTube player only when someone chooses Watch demo. Give each feature video a play symbol on its thumbnail and show its duration. A click anywhere on the row opens the narrated recording. Keep the skill definition and MCP reference in expandable sections for admins.
+- Use the opposite theme for recording privacy. End with the download and the steps to install the recorder.
 
 ## Icons
 
 [Hugeicons](https://hugeicons.com) free set (MIT), always through `Icon`. Import icons by name from `@hugeicons/core-free-icons` so only those are bundled. Icons are decoration: the words beside them, or the button's label, carry the meaning. The recording dot and the stop square are drawn shapes, so they stay solid.
-
-## Strands
-
-Strands (`Strands` in `apps/web/src/landing`) are background only. People should notice them after the words and the product.
-
-- They sit behind everything. Windows and cards in front are opaque, and the curve keeps clear of headings, text and buttons at every width.
-- Thin lines, low contrast, no glow. Both ends fade out.
-- They fade in once and then stay still.
-- At most two on a page. Don't use them in the recorder.
 
 ## Motion
 
@@ -172,15 +163,9 @@ Motion shows how the product works, and answers what a person does. It never hol
 
 Use `ease-snap` for things that arrive and respond, `ease-travel` for things that cross the screen, and plain `ease` for colour. Animate only opacity, transform and clip-path, and the trail's stroke. The recorder's motion is unchanged: buttons shrink slightly when pressed (140 ms), new steps slide in 6 px (220 ms), and only the recording dot and the loading dot move on their own.
 
-On the landing page:
+On the landing page, the recording and chat examples can play once as they scroll into view. Keep the text readable and the sequence under three seconds. Use `Scene` and the `m-` classes with `--at` to set the timing. The finished picture is the default for reduced motion, direct links and pages without scripts.
 
-- **Scenes.** Each product picture plays once, the first time it scrolls into view: the hero demo (about 6 s, then "Play it again"), the value becoming an input, the test landing on "Test passed", the chat in order and then the comment, the covered values, how long things last. Wrap one in `Scene` and mark its parts with the `m-` classes in `styles.css`, timed with `--at`, `--until` and `--for`.
-- **Finished by default.** A scene rests in its finished state and is wound back only just before it comes up from below. So pages without scripts, links into the page, full-page screenshots and reduced motion all show the end state.
-- **The trail follows reading.** Between sections, the trail draws itself down to the line people read at, a little below the middle of the screen, and carries the dot. It is tied to scrolling, so it never plays by itself, and the quiet trail under it is always complete.
-- **Small answers.** The header condenses and gains its background as you scroll. Buttons darken or brighten on hover and shrink when pressed. Product cards catch a little light under the mouse (`Shine`). Copy and Download say what happened on the button itself.
-- **Not:** a fade-up on every block, loops, parallax, or anything that delays text.
-- Reduced motion shows every end state at once. Only the strands still fade in.
-- Hover effects only for a mouse (`hover: hover` and `pointer: fine`).
+The header condenses as you scroll. Buttons respond to presses. Use hover effects only for a mouse (`hover: hover` and `pointer: fine`). Hovering over a video row or focusing it with the keyboard plays a short muted preview once. Restore the poster when the preview ends or the reader moves away. With reduced motion the poster stays still. Keep the full videos under the reader’s control, with captions, Escape to close and focus returned to the trigger.
 
 ## Do and don't
 

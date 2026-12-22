@@ -15,6 +15,11 @@ for name in ${@:-$(ls clips | sed 's/\.json$//')}; do
   # The poster is the frame at the given second, where the feature is easiest to see.
   at=$(node -e "console.log(require('./clips/$name.json').poster ?? 1.5)")
   ffmpeg -v error -y -ss "$at" -i "$master" -frames:v 1 -vf scale=1280:720:flags=lanczos -q:v 3 "$out/$name.jpg"
+  # A short, silent excerpt around the poster frame for hover and keyboard previews.
+  start=$(node -e "console.log(Math.max(0, $at - 3.5))")
+  ffmpeg -v error -y -ss "$start" -i "$out/$name.mp4" -t 4.5 -an \
+    -vf fps=20,scale=480:270:flags=lanczos -c:v libx264 -preset slow -crf 23 \
+    -pix_fmt yuv420p -movflags +faststart "$out/$name-preview.mp4"
   # This ffmpeg has no WebP encoder, so img2webp (from libwebp) joins PNG frames instead.
   frames=$(mktemp -d)
   ffmpeg -v error -y -i "$master" -vf fps=6,scale=800:-1:flags=lanczos "$frames/%04d.png"
