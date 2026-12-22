@@ -17,6 +17,7 @@ One file per decision, named `NNNN-short-title.md`. Spikes V01 to V14 in [feasib
 | [0011](0011-proof-screenshots.md) | Proof screenshots in D1 behind signed, expiring links | Accepted |
 | [0012](0012-teach-by-describing.md) | Teach a skill by describing it in Rovo chat | Accepted |
 | [0014](0014-skill-versions.md) | Edit a published skill, publish a new version and roll back | Accepted |
+| [0018](0018-demo-clips.md) | Demo clips of new features, and serving them with byte ranges | Accepted |
 
 ## Template
 

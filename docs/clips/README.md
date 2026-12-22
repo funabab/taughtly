@@ -12,7 +12,7 @@ Each clip is a HyperFrames project built from a JSON file: a title card, real sc
 | `encode.sh` | Makes `apps/web/public/clips/<name>.mp4` (1280x720 H.264, under 8 MB), the poster `<name>.jpg`, and `previews/<name>.webp` |
 | `cover.js` | Covers the owner's name and avatar in the page being filmed |
 
-The recordings in `assets/screens/` are not committed: they are large and show a real Jira site.
+The recordings in `assets/screens/` are not committed: they are large and show a real Jira site. The website serves the clips through a route that answers byte ranges, which Safari needs ([ADR 0018](../adr/0018-demo-clips.md)).
 
 ## Add a clip
 
