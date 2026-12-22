@@ -1,8 +1,19 @@
+import {
+  Comment01Icon,
+  Copy01Icon,
+  Download04Icon,
+  FileSearchIcon,
+  PlayIcon,
+  Search01Icon,
+  Tick02Icon,
+  Time04Icon,
+} from '@hugeicons/core-free-icons';
 import { Link } from '@tanstack/react-router';
-import { cn } from '@taughtly/shared-ui';
+import { cn, Icon } from '@taughtly/shared-ui';
 import type { ReactNode } from 'react';
 import { RECORDER_URL } from '../site';
 import { DeveloperMode, EnterCode, Limits, RightFolder, Unzip } from './drawings';
+import { Scene, Shine, useCopy } from './motion';
 import { Title } from './parts';
 
 /** How long each thing lives, as a share of the longest, which is 30 days. */
@@ -16,16 +27,22 @@ const LIFETIMES = [
 /** The promise about privacy, set large with its secrets barred out, in the opposite theme. */
 export function Control() {
   return (
-    <section id="control" aria-labelledby="control-title" className="flip relative">
+    <section
+      id="control"
+      aria-labelledby="control-title"
+      className="flip grain relative isolate overflow-hidden"
+    >
       <div className="wrap pt-24 pb-24 lg:pt-36 lg:pb-32">
         <h2 id="control-title" className="sr-only">
           You decide what it sees
         </h2>
-        <p className="title max-w-[22ch] text-[clamp(2rem,8.4vw,3rem)] leading-[1.16] text-pretty lg:max-w-none lg:text-[4.25rem] lg:leading-[1.14]">
-          It records one tab, on the site you choose, until you press Stop. Your <Bar>email</Bar>{' '}
-          and <Bar>card number</Bar> are covered before a step is saved. Nothing leaves your browser
-          until you press Send.
-        </p>
+        <Scene>
+          <p className="title max-w-[22ch] text-[clamp(2rem,8.4vw,3rem)] leading-[1.16] text-pretty lg:max-w-none lg:text-[4.25rem] lg:leading-[1.14]">
+            It records one tab, on the site you choose, until you press Stop. Your{' '}
+            <Bar time={0.3}>email</Bar> and <Bar time={0.6}>card number</Bar> are covered before a
+            step is saved. Nothing leaves your browser until you press Send.
+          </p>
+        </Scene>
         <div className="mt-20 grid gap-x-20 gap-y-14 lg:mt-28 lg:grid-cols-[22rem_1fr]">
           <div className="space-y-4 text-lg text-ink-soft">
             <p>
@@ -40,53 +57,71 @@ export function Control() {
               lists everything that is collected.
             </p>
           </div>
-          <div>
+          <Scene>
             <h3 className="text-lg">How long things last</h3>
-            <dl className="mt-4">
-              {LIFETIMES.map(({ name, time, share }) => (
+            <dl className="mt-4 space-y-1.5">
+              {LIFETIMES.map(({ name, time, share }, index) => (
                 <div
                   key={name}
-                  className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-3 border-t border-line pt-4 pb-6"
+                  className="raised grid grid-cols-[1fr_auto] gap-x-6 gap-y-3.5 rounded-control px-4 pt-3.5 pb-4 sm:px-5"
                 >
                   <dt>{name}</dt>
                   <dd className="font-semibold tabular-nums">{time}</dd>
-                  <div aria-hidden="true" className="relative col-span-2 mr-1.5 h-2.5">
-                    <span
-                      className="absolute top-1/2 left-0 h-0.5 -translate-y-1/2 bg-ink"
+                  <div aria-hidden="true" className="hollow col-span-2 h-2 rounded-full">
+                    <div
+                      className="h-full min-w-2 overflow-hidden rounded-full"
                       style={{ width: `${share * 100}%` }}
-                    />
-                    <span
-                      className="absolute top-0 size-2.5 rounded-full bg-ink"
-                      style={{ left: `calc(${share * 100}% - ${share * 0.3}rem)` }}
-                    />
+                    >
+                      <div
+                        className="m-travel h-full rounded-full bg-ink"
+                        style={{ '--at': `${0.1 + index * 0.06}s` } as React.CSSProperties}
+                      />
+                    </div>
                   </div>
                 </div>
               ))}
             </dl>
-          </div>
+          </Scene>
         </div>
       </div>
     </section>
   );
 }
 
-function Bar({ children }: { children: ReactNode }) {
+/** A value that is covered as you watch. */
+function Bar({ time, children }: { time: number; children: ReactNode }) {
   return (
-    <span className="covered rounded-[0.08em] px-[0.22em] py-0 leading-[1.02] font-medium">
+    <span className="relative inline-block rounded-[0.08em] px-[0.22em] leading-[1.02]">
       {children}
+      <span
+        aria-hidden="true"
+        className="m-wipe covered absolute inset-0 rounded-[inherit] px-[0.22em] py-0 leading-[1.02] font-medium"
+        style={{ '--at': `${time}s`, '--for': '420ms' } as React.CSSProperties}
+      >
+        {children}
+      </span>
     </span>
   );
 }
 
 const TOOLS = [
-  { name: 'discover-skills', does: 'Finds the skills this person can see that fit their goal' },
   {
+    icon: Search01Icon,
+    name: 'discover-skills',
+    does: 'Finds the skills this person can see that fit their goal',
+  },
+  {
+    icon: FileSearchIcon,
     name: 'get-skill-details',
     does: 'Says what a skill needs, what it returns and its test status',
   },
-  { name: 'run-skill', does: 'Runs a published skill on its website' },
-  { name: 'check-run', does: 'Asks again about a run that is still going' },
-  { name: 'add-result-to-work-item', does: 'Adds one comment with a verified result' },
+  { icon: PlayIcon, name: 'run-skill', does: 'Runs a published skill on its website' },
+  { icon: Time04Icon, name: 'check-run', does: 'Asks again about a run that is still going' },
+  {
+    icon: Comment01Icon,
+    name: 'add-result-to-work-item',
+    does: 'Adds one comment with a verified result',
+  },
 ];
 
 /** Shortened from examples/skills/supplier-order-status.json. */
@@ -124,56 +159,86 @@ export function Contract() {
             website is refused.
           </p>
           <Limits />
-          <h3 className="mt-12 text-lg">What agents can call</h3>
-          <dl className="mt-3">
-            {TOOLS.map(({ name, does }) => (
-              <div
-                key={name}
-                className="grid gap-x-6 gap-y-0.5 border-t border-line py-3 text-[0.9375rem] sm:max-lg:grid-cols-[13.5rem_1fr] xl:grid-cols-[13.5rem_1fr]"
-              >
-                <dt className="font-mono text-sm leading-6">{name}</dt>
-                <dd className="text-ink-soft">{does}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="border-t border-line pt-4 text-[0.9375rem] text-ink-soft">
-            The Jira app also declares these tools over MCP. Taughtly is licensed under Apache 2.0.
-          </p>
         </div>
-        <figure className="min-w-0 self-start">
-          <div className="lifted overflow-hidden rounded-card border border-line bg-surface">
-            <p className="border-b border-line px-5 py-3 font-mono text-[0.8125rem] text-ink-soft">
-              supplier-order-status.json
-            </p>
-            <pre className="overflow-x-auto py-5 font-mono text-xs leading-[1.85]">
-              <code>
+        <figure className="pool relative isolate min-w-0 self-start">
+          <div className="lifted relative overflow-hidden rounded-card">
+            <div className="flex h-11 items-end bg-sunken pl-3 text-[0.8125rem]">
+              <p className="flex h-9 items-center gap-2 rounded-t-lg bg-surface px-4 font-mono text-ink-mid">
+                <span aria-hidden="true" className="font-semibold text-ink-soft">
+                  {'{}'}
+                </span>
+                supplier-order-status.json
+              </p>
+            </div>
+            <pre className="overflow-x-auto bg-surface py-4 font-mono text-xs leading-[1.9]">
+              <code className="inline-block min-w-full">
                 {CONTRACT.map(([text, depth, strong], index) => (
                   <span
                     key={text}
-                    className={cn('block pr-5', strong ? 'text-ink' : 'text-ink-soft')}
+                    className={cn(
+                      'block pr-5',
+                      strong
+                        ? 'bg-ink/6 shadow-[inset_2px_0_0_var(--tl-ink)]'
+                        : 'shadow-[inset_2px_0_0_transparent]',
+                    )}
                   >
                     <span
                       aria-hidden="true"
-                      className="mr-4 inline-block w-9 text-right text-ink-soft select-none"
+                      className="mr-4 inline-block w-10 text-right text-ink-faint select-none"
                     >
                       {index + 1}
                     </span>
                     {'  '.repeat(depth)}
-                    {text}
+                    <Code strong={!!strong}>{text}</Code>
                     {'\n'}
                   </span>
                 ))}
               </code>
             </pre>
+            <Shine />
           </div>
-          <figcaption className="mt-4 text-[0.9375rem] text-ink-soft">
+          <figcaption className="relative mt-5 text-[0.9375rem] text-ink-soft">
             One of our examples, shortened. The highlighted lines are its limits: which site, what
             it may do and what must be true of the result.
           </figcaption>
         </figure>
       </div>
+      <h3 className="mt-16 text-lg lg:mt-20">What agents can call</h3>
+      <dl className="lifted relative mt-4 grid gap-px rounded-card p-2 lg:grid-cols-5">
+        {TOOLS.map(({ icon, name, does }) => (
+          <div
+            key={name}
+            className="grid grid-cols-[2.25rem_1fr] content-start items-center gap-x-3.5 gap-y-0.5 bg-canvas/70 p-2.5 text-[0.9375rem] max-lg:first:rounded-t-control max-lg:last:rounded-b-control lg:block lg:p-4 lg:first:rounded-l-control lg:last:rounded-r-control"
+          >
+            <span
+              aria-hidden="true"
+              className="raised row-span-2 inline-flex size-9 items-center justify-center rounded-control text-ink-mid lg:mb-6"
+            >
+              <Icon icon={icon} />
+            </span>
+            <dt className="font-mono text-[0.8125rem] leading-6 whitespace-nowrap">{name}</dt>
+            <dd className="text-ink-soft lg:mt-1 lg:text-sm">{does}</dd>
+          </div>
+        ))}
+        <Shine />
+      </dl>
+      <p className="relative mt-5 text-[0.9375rem] text-ink-soft">
+        The Jira app also declares these tools over MCP. Taughtly is licensed under Apache 2.0.
+      </p>
     </section>
   );
+}
+
+/** Names in the file are quieter than what they are set to. */
+function Code({ strong, children }: { strong: boolean; children: string }) {
+  return children.split(/("[\w-]+"(?=:))/).map((part, index) => (
+    <span
+      key={index}
+      className={index % 2 ? 'text-ink-soft' : strong ? 'font-medium text-ink' : 'text-ink-mid'}
+    >
+      {part}
+    </span>
+  ));
 }
 
 /** The four things a person does, from docs/install-recorder.md. */
@@ -184,7 +249,7 @@ export function Install() {
       picture: <Unzip />,
       text: RECORDER_URL ? (
         <>
-          <a href={RECORDER_URL} className="link">
+          <a href={RECORDER_URL} download className="link">
             Download the recorder
           </a>{' '}
           and unzip it into a folder that can stay where it is.
@@ -198,8 +263,7 @@ export function Install() {
       picture: <DeveloperMode />,
       text: (
         <>
-          Type <code className="code">chrome://extensions</code> in the address bar and turn on
-          Developer mode.
+          Type <CopyAddress /> in the address bar and turn on Developer mode.
         </>
       ),
     },
@@ -216,35 +280,55 @@ export function Install() {
   ];
   return (
     <section id="install" aria-labelledby="install-title" className="wrap scroll-mt-10">
-      <div className="flex flex-wrap items-end justify-between gap-x-16 gap-y-5">
-        <div className="max-w-[40rem]">
-          <Title id="install-title">Install it by hand, for now</Title>
+      <div className="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1.6fr_1fr]">
+        <Title id="install-title">Install it by hand, for now</Title>
+        <div>
+          <p className="max-w-[42ch] text-lg text-ink-soft">
+            Taughtly is in development, and a Chrome Web Store listing is planned. You need Chrome
+            116 or later on a computer, and about three minutes.
+          </p>
+          {RECORDER_URL && (
+            <a href={RECORDER_URL} download className="button-main group mt-6">
+              <Icon
+                icon={Download04Icon}
+                className="transition-transform duration-150 ease-snap group-hover:translate-y-0.5"
+              />
+              Download the recorder
+            </a>
+          )}
         </div>
-        <p className="max-w-[42ch] text-lg text-ink-soft">
-          Taughtly is in development, and a Chrome Web Store listing is planned. You need Chrome 116
-          or later on a computer, and about three minutes.
-        </p>
       </div>
-      <ol className="mt-14 grid lg:mt-20 lg:grid-cols-4">
-        {steps.map(({ title, text, picture }, index) => (
-          <li
-            key={title}
-            className="install-step relative max-lg:pb-12 max-lg:pl-12 lg:pt-10 lg:pr-8"
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                'absolute rounded-full bg-accent max-lg:top-3.5 max-lg:left-3 max-lg:-translate-x-1/2 max-lg:-translate-y-1/2 lg:top-0 lg:left-0 lg:-translate-y-1/2',
-                index === steps.length - 1 ? 'size-6' : 'size-3',
+      <Scene className="mt-14 lg:mt-20">
+        <ol className="grid gap-x-4 gap-y-10 lg:grid-cols-4">
+          {steps.map(({ title, text, picture }, index) => (
+            <li key={title} className="relative max-lg:pl-12 lg:pt-10">
+              {index < steps.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className="m-grow install-line [--for:360ms]"
+                  style={{ '--at': `${0.1 + index * 0.3}s` } as React.CSSProperties}
+                />
               )}
-            />
-            {picture}
-            <h3 className="mt-6 text-xl tracking-[-0.02em]">{title}</h3>
-            <p className="mt-2 text-ink-soft">{text}</p>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-10 text-ink-soft">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'absolute rounded-full bg-accent max-lg:top-3.5 max-lg:left-3 max-lg:-translate-x-1/2 max-lg:-translate-y-1/2 lg:top-0 lg:left-0 lg:-translate-y-1/2',
+                  index === steps.length - 1 ? 'size-5' : 'size-3',
+                )}
+              />
+              <div className="lifted relative h-full rounded-card p-2">
+                <div className="hollow flex justify-center rounded-control px-4 py-7">
+                  {picture}
+                </div>
+                <h3 className="mt-5 px-3 text-xl tracking-[-0.02em]">{title}</h3>
+                <p className="mt-1.5 px-3 pb-4 text-[0.9375rem] text-ink-soft">{text}</p>
+                <Shine />
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Scene>
+      <p className="relative mt-10 text-ink-soft">
         Something not working?{' '}
         <Link to="/support" className="link">
           Support
@@ -252,5 +336,35 @@ export function Install() {
         has the answers to common problems.
       </p>
     </section>
+  );
+}
+
+/** Browsers don't let a page link to this address, so it can be copied instead. */
+function CopyAddress() {
+  const address = 'chrome://extensions';
+  const { copied, copy } = useCopy(address);
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className="code pressable relative z-3 inline-flex items-center gap-1.5 text-ink hover:bg-line"
+    >
+      {address}
+      <span aria-hidden="true" className="grid *:col-start-1 *:row-start-1">
+        <Icon
+          icon={Copy01Icon}
+          size={14}
+          className={cn('transition-[opacity,scale] duration-150', copied && 'scale-90 opacity-0')}
+        />
+        <Icon
+          icon={Tick02Icon}
+          size={14}
+          className={cn('transition-[opacity,scale] duration-150', !copied && 'scale-90 opacity-0')}
+        />
+      </span>
+      <span role="status" className="sr-only">
+        {copied ? 'Copied' : 'Copy'}
+      </span>
+    </button>
   );
 }

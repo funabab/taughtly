@@ -517,29 +517,29 @@ function createBadge() {
       position: fixed; z-index: 2147483647; left: 50%; bottom: 20px; transform: translateX(-50%);
       display: flex; align-items: center; gap: 11px; box-sizing: border-box;
       max-width: calc(100vw - 32px); padding: 10px 17px 10px 15px; border-radius: 21px;
-      background: #111; color: #fff; pointer-events: none;
+      background: #1b1e24; color: #f6f7f9; pointer-events: none;
       font: 600 14px/1.35 system-ui, sans-serif;
-      box-shadow: 0 0 0 1.5px #fff, 0 6px 20px rgb(0 0 0 / .3);
+      box-shadow: 0 0 0 1.5px #f6f7f9, 0 6px 20px rgb(0 0 0 / .3);
     }
     .sign { position: relative; flex: none; width: 12px; height: 12px; }
-    [data-mode=recording] .sign, [data-mode=recording] .sign::after { border-radius: 50%; background: #fff; }
+    [data-mode=recording] .sign, [data-mode=recording] .sign::after { border-radius: 50%; background: #f6f7f9; }
     [data-mode=recording] .sign::after {
       content: ''; position: absolute; inset: 0; animation: ring 2s cubic-bezier(.23, 1, .32, 1) infinite;
     }
-    [data-mode=paused] .sign { border-radius: 2px; background: #adadad; }
-    [data-mode=picking] .sign { border-radius: 50%; box-shadow: inset 0 0 0 3px #fff; }
+    [data-mode=paused] .sign { border-radius: 2px; background: #a5a9b1; }
+    [data-mode=picking] .sign { border-radius: 50%; box-shadow: inset 0 0 0 3px #f6f7f9; }
     [data-mode=marked] .sign::after {
       content: ''; position: absolute; left: 3px; top: -1px; width: 4px; height: 9px;
-      border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
+      border: solid #f6f7f9; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
     }
-    [data-mode=problem] .sign { background: #fff; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+    [data-mode=problem] .sign { background: #f6f7f9; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
     @keyframes ring { from { opacity: .6 } to { opacity: 0; transform: scale(2.2) } }
     @media (prefers-reduced-motion: reduce) { [data-mode=recording] .sign::after { animation: none; } }
     .text { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
     .box {
       position: fixed; z-index: 2147483646; pointer-events: none; border-radius: 4px;
-      outline: 3px solid #111; outline-offset: 2px; background: rgb(128 128 128 / .14);
-      box-shadow: 0 0 0 7px #fff;
+      outline: 3px solid #1b1e24; outline-offset: 2px; background: rgb(128 128 128 / .14);
+      box-shadow: 0 0 0 7px #f6f7f9;
     }
   </style><div class="box" hidden></div><div class="pill" role="status"><span class="sign"></span><span class="text"></span></div>`;
   const pill = root.querySelector<HTMLElement>('.pill');

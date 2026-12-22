@@ -7,8 +7,8 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { name: 'theme-color', content: '#f7f7f7', media: '(prefers-color-scheme: light)' },
-      { name: 'theme-color', content: '#000000', media: '(prefers-color-scheme: dark)' },
+      { name: 'theme-color', content: '#ebedf0', media: '(prefers-color-scheme: light)' },
+      { name: 'theme-color', content: '#111316', media: '(prefers-color-scheme: dark)' },
       { title: 'Taughtly' },
     ],
     links: [
