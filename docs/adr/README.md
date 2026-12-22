@@ -20,6 +20,7 @@ One file per decision, named `NNNN-short-title.md`. Spikes V01 to V14 in [feasib
 | [0014](0014-skill-versions.md) | Edit a published skill, publish a new version and roll back | Accepted |
 | [0015](0015-list-results.md) | Lists and tables as skill results, capped at 50 rows | Accepted |
 | [0016](0016-approved-actions.md) | Actions with approval: one approved change per run, practice site only | Accepted |
+| [0017](0017-confluence-live-answers.md) | Live answers on Confluence pages, refreshed only on request | Accepted |
 
 ## Template
 
