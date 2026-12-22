@@ -1,15 +1,16 @@
 # Demo clips
 
-Short silent clips of features built after the launch video, one clip per feature. The README's "New since the video" section and the website's section of the same name show them.
+Short clips of features built after the launch video, one per feature, each in two cuts: a silent loop with captions on screen, and a narrated cut with sound and a WebVTT captions track. The README's "More features" section and the website's "More of what skills can do" section show them: the loop plays in the page, and pressing it opens the narrated cut in a dialog.
 
 Each clip is a HyperFrames project built from a JSON file: a title card, real screen recordings in a floating browser window with punch-ins, captions on screen, and an end card with the feature's limits. The look is the launch video's (`docs/submission/video` on the `m0/submission` branch). `styles.css` and `brand.ts` are copies of that video's files, because that branch is not merged into main.
 
 | File | What it does |
 | --- | --- |
-| `clips/<name>.json` | One clip: title, limits, captions, shots and the poster second |
+| `clips/<name>.json` | One clip: title, end line, captions, narration, shots and the poster second |
 | `build.ts` | `node build.ts <name>` writes `index.html` for one clip, and stops with a `Fix:` line if a piece runs past its recording or the clip is not 20 to 45 seconds long |
-| `render.sh` | Builds and renders each clip to `renders/<name>-master.mp4` (1920x1080, 30 fps) |
-| `encode.sh` | Makes `apps/web/public/clips/<name>.mp4` (1280x720 H.264, under 8 MB), the poster `<name>.jpg`, and `previews/<name>.webp` |
+| `render.sh` | Builds and renders each clip to `renders/<name>-master.mp4` (1920x1080, 30 fps), and the cut without captions to `renders/<name>-narrated-master.mp4` |
+| `narrate.py` | Speaks the clip's `narration` with Kokoro-82M on this computer: `renders/<name>-voice.wav`, and `apps/web/public/clips/<name>.vtt` timed to the speech |
+| `encode.sh` | Makes `apps/web/public/clips/<name>.mp4` (1280x720 H.264, under 8 MB), the poster `<name>.jpg`, and `previews/<name>.webp`; with a voice track, also `<name>-narrated.mp4` (H.264 with AAC) and `<name>-narrated.jpg` |
 | `cover.js` | Covers the owner's name and avatar in the page being filmed |
 
 The recordings in `assets/screens/` are not committed: they are large and show a real Jira site. The website serves the clips through a route that answers byte ranges, which Safari needs ([ADR 0018](../adr/0018-demo-clips.md)).
@@ -19,8 +20,20 @@ The recordings in `assets/screens/` are not committed: they are large and show a
 1. Film the feature (below) and save each recording as `assets/screens/<recording>.mp4`, converted to a steady 30 fps first: `ffmpeg -i raw.mp4 -vf fps=30 -c:v libx264 -crf 16 -an assets/screens/<recording>.mp4`. Recordings straight from Chrome have a variable frame rate, and the renderer then seeks to the wrong frames.
 2. Copy `clips/proof-links.json` to `clips/<name>.json` and change the title, captions and shots. Times in `captions` and in each shot's `from` and `to` are seconds of the finished clip. Inside a screen shot, `pieces`, `zooms` and `clicks` use seconds of the recording, and `x` and `y` are percentages of the page.
 3. Run `npx -y hyperframes@0.10.59 snapshot --at 2,10,20 -o snapshots` after `node build.ts <name>` and look at the frames.
-4. Run `./render.sh <name>` and `./encode.sh <name>`. Watch the whole master for the owner's name, email or avatar before anything is published; `tesseract` on frames taken 4 times a second finds names in text.
-5. Add an entry, newest first, to `FEATURES` in `apps/web/src/landing/Latest.tsx`, and a line with the poster to the README.
+4. Write the `narration` lines: `[second, words]`, in product language, each short enough to finish before the next starts. Run `./render.sh <name>`, then `narrate.py <name>` (below), then `./encode.sh <name>`. Watch the whole master for the owner's name, email or avatar before anything is published; `tesseract` on frames taken 4 times a second finds names in text.
+5. Add an entry, newest first, with its length in seconds, to `FEATURES` in `apps/web/src/landing/Latest.tsx`, and a line with the poster to the README.
+
+## Voice
+
+The narration is made on this computer by [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (`hexgrad/Kokoro-82M`, Apache-2.0, so the audio may be used commercially), with its stock voice `af_heart` (American English). It is a voice that ships with the model, not a clone of anyone's voice. No cloud speech service is used and nothing is paid for. There is no music.
+
+```sh
+uv venv -p 3.12 .venv && uv pip install -p .venv/bin/python kokoro soundfile
+brew install espeak-ng   # for words the model's dictionary lacks
+ESPEAK_DATA_PATH="$(brew --prefix espeak-ng)/share/espeak-ng-data" .venv/bin/python narrate.py <name>
+```
+
+If `import kokoro` fails in `curated_transformers` with `torch.jit has no attribute script`, remove `spacy-curated-transformers` and `curated-transformers` from the venv: Kokoro doesn't need them. `narrate.py` speaks a line up to 1.15 times faster to fit it, and otherwise stops with a `Fix:` line saying which line to shorten.
 
 ## Film
 

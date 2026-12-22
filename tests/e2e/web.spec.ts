@@ -86,3 +86,27 @@ test('the landing page reads as product copy, without hedges or placeholders', a
     expect(text).not.toMatch(hedge);
   }
 });
+
+test('a clip preview opens the narrated cut with captions, and Escape closes it', async ({
+  page,
+}) => {
+  await page.goto('/#more');
+  const preview = page.getByRole('button', {
+    name: /^Watch with sound: Every answer comes with proof/,
+  });
+  const dialog = page.getByRole('dialog', { name: 'Every answer comes with proof' });
+  // The first press can land before the page has hydrated, so press until the dialog opens.
+  await expect(async () => {
+    await preview.click();
+    await expect(dialog).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  const video = dialog.locator('video');
+  await expect(video).toHaveAttribute('src', '/clips/proof-links-narrated.mp4');
+  await expect(video).toHaveAttribute('preload', 'none');
+  await expect(video.locator('track[kind="captions"]')).toHaveAttribute(
+    'src',
+    '/clips/proof-links.vtt',
+  );
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});

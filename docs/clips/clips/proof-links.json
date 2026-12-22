@@ -1,8 +1,8 @@
 {
-  "eyebrow": "New since the video",
-  "title": ["Every answer links to", "a picture of the page."],
+  "eyebrow": "Proof links",
+  "title": ["Every answer links to", "a screenshot of the page."],
   "poster": 14.5,
-  "limits": "Proof links expire after 7 days. The picture shows only what the cloud browser saw.",
+  "limits": "Every answer comes with proof.",
   "captions": [
     [3.0, 6.4, "Ask the Taughtly agent in Rovo about an order."],
     [6.4, 11.9, "Approve the run. A cloud browser reads the supplier's page."],
@@ -10,6 +10,14 @@
     [18.4, 22.8, "The link opens a picture of the page the answer was read from."],
     [23.2, 30.3, "Add the answer to the request as an internal note."],
     [30.7, 37.6, "The note keeps the link, so the team can check it."]
+  ],
+  "narration": [
+    [3.0, "Ask the Taughtly agent in Rovo about an order."],
+    [6.6, "Approve the run, and a cloud browser reads the supplier's page."],
+    [11.9, "The answer comes back with a proof link."],
+    [18.4, "The link opens a screenshot of the exact page the answer was read from."],
+    [23.4, "Add the answer to the work item as an internal note."],
+    [30.7, "The note keeps the proof link, so anyone on the team can check the source."]
   ],
   "shots": [
     {

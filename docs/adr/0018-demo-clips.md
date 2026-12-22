@@ -14,7 +14,8 @@ Static assets on Workers always answer with the whole file. Safari plays a `<vid
 
 ## Decision
 
-- **One clip per feature, built from a JSON file** in `docs/clips/`, with the launch video's HyperFrames styles. `render.sh` makes the master and `encode.sh` makes a 1280x720 H.264 MP4 under 8 MB, a poster and a WebP preview. The website's "New since the video" section lists the clips in `apps/web/src/landing/Latest.tsx`.
+- **One clip per feature, built from a JSON file** in `docs/clips/`, with the launch video's HyperFrames styles. `render.sh` makes the master and `encode.sh` makes a 1280x720 H.264 MP4 under 8 MB, a poster and a WebP preview. The website's "More of what skills can do" section lists the clips in `apps/web/src/landing/Latest.tsx`.
+- **Each clip also has a narrated cut**, opened in a `<dialog>` from the silent loop, with controls, `preload="none"` and a WebVTT captions track. The cut is rendered without burned-in captions. The voice is made locally by Kokoro-82M (Apache-2.0) with its stock `af_heart` voice, so there is no cloud cost, no licence question for commercial use and no cloned voice. Captions are timed from the generated speech, not guessed.
 - **The README shows the poster, linked to the MP4 on the website**, so nothing depends on GitHub's upload storage.
 - **The web Worker runs first for `/clips/*`** (`assets.runWorkerFirst` and an `ASSETS` binding in `apps/web/cloudflare.config.ts`). The route `src/routes/clips.$file.ts` reads the asset and answers a range with 206, or 416 when it is past the end. Every other path is still served as a plain static asset.
 - **The owner's name and avatar are covered while filming** by `docs/clips/cover.js`, and every master is checked with OCR at 4 frames a second before it is published.

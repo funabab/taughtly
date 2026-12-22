@@ -1,14 +1,21 @@
 {
-  "eyebrow": "New since the video",
+  "eyebrow": "Skills from chat",
   "title": ["Teach a skill", "by describing it."],
   "poster": 32,
-  "limits": "Tested on one simple practice page. Read-only. You give one real example value.",
+  "limits": "Describe it once. Then just ask for it.",
   "captions": [
     [3.0, 7.6, "Describe the task in Rovo chat, with one real example."],
     [7.6, 14.4, "Rovo picks out the page, the input and the result. You approve."],
     [14.4, 19.3, "Taughtly reads the page and saves a draft. Nothing to record."],
     [19.7, 27.6, "In Taughtly, test the draft with a different order."],
     [27.8, 34.6, "A cloud browser runs it. The test passed without edits."]
+  ],
+  "narration": [
+    [3.0, "Describe the task to Rovo in one sentence, with one real example."],
+    [7.8, "Rovo picks out the page, the input and the result, then asks you to approve."],
+    [14.4, "Taughtly reads the page and saves a draft skill. There's nothing to record."],
+    [19.8, "In Taughtly, test the draft with a different order."],
+    [27.8, "A cloud browser runs it, and the test passes without any edits."]
   ],
   "shots": [
     {

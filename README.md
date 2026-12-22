@@ -27,15 +27,15 @@ Also shown on the development install:
 
 ### More features
 
-Both are in the production app. The silent clips below were filmed on the development install on the demo Jira site, with made-up orders; click one to play it.
+Both are in the production app. The clips below were filmed on the development install on the demo Jira site, with made-up orders. Click one to watch the narrated version (voice by Kokoro-82M, made locally; captions on the website).
 
 - **Proof with every answer.** A Rovo answer, and the internal note it adds to a work item, end with a link to a picture of the page the result was read from. Proof links expire after 7 days.
 
-  [<img src="apps/web/public/clips/proof-links.jpg" width="640" alt="Clip: Rovo answers about order PO-3003 with a proof link, which opens a picture of the supplier page">](https://taughtly.devfunsho.me/clips/proof-links.mp4)
+  [<img src="apps/web/public/clips/proof-links.jpg" width="640" alt="Clip: Rovo answers about order PO-3003 with a proof link, which opens a picture of the supplier page">](https://taughtly.devfunsho.me/clips/proof-links-narrated.mp4)
 
 - **Teach a skill by describing it.** You describe a lookup in Rovo chat with one real example value, and Taughtly reads the page and saves a draft skill that you test and publish as usual. It has been tested on one simple practice page, and the skills it makes only read.
 
-  [<img src="apps/web/public/clips/teach-by-describing.jpg" width="640" alt="Clip: a lookup is described in Rovo chat, Taughtly saves a draft, and its test passes">](https://taughtly.devfunsho.me/clips/teach-by-describing.mp4)
+  [<img src="apps/web/public/clips/teach-by-describing.jpg" width="640" alt="Clip: a lookup is described in Rovo chat, Taughtly saves a draft, and its test passes">](https://taughtly.devfunsho.me/clips/teach-by-describing-narrated.mp4)
 
 ## Limits today
 

@@ -2,7 +2,10 @@
  * Builds index.html for one demo clip from clips/<name>.json: real recordings in a browser window,
  * a title card, an end card and captions on screen, with no sound. See README.md.
  *
- * Usage: node build.ts <name>
+ * Usage: node build.ts <name> [--narrated]
+ *
+ * With --narrated the captions are left off: the narrated cut carries them as a WebVTT track, and
+ * narrate.py lays the voice over it (see README.md).
  *
  * The look is the launch video's (docs/submission/video on m0/submission): the same styles, the
  * same browser window, strands, trail and punch-ins. Every time in a clip file is a second of the
@@ -43,6 +46,8 @@ interface Clip {
   /** The end card's small line: the feature's limits. */
   limits: string;
   captions: [number, number, string][];
+  /** What the voice says in the narrated cut, from the given second of the clip. */
+  narration?: [number, string][];
   shots: Shot[];
   /** The second of the finished clip that encode.sh uses as the poster image. */
   poster?: number;
@@ -51,6 +56,7 @@ interface Clip {
 const here = import.meta.dirname;
 const at = (...path: string[]) => join(here, ...path);
 const name = process.argv[2];
+const narrated = process.argv.includes('--narrated');
 if (!name || !existsSync(at('clips', `${name}.json`))) {
   console.error('Usage: node build.ts <name>, with clips/<name>.json');
   process.exit(1);
@@ -157,7 +163,7 @@ function endShot(shot: Shot, id: string) {
   const end = shot.to;
   const t = shot.from + 0.1;
   html.push(
-    `<section id="${id}" ${timed('scene card-end', shot.from, end - shot.from, 1)}><div class="inner" id="${id}-inner"><div class="end-glow" data-t="${n(t)}" data-how="glow"></div>${MARK(t)}<p class="name title" data-t="${n(t + 0.15)}">Taughtly</p><p class="limits" data-t="${n(t + 0.45)}">${clip.limits}</p><p class="site" data-t="${n(t + 0.7)}">${icon('Globe02Icon', 22)}taughtly.devfunsho.me</p><p class="small" data-t="${n(t + 0.9)}">Filmed on a demo site. The orders are made up.</p></div></section>`,
+    `<section id="${id}" ${timed('scene card-end', shot.from, end - shot.from, 1)}><div class="inner" id="${id}-inner"><div class="end-glow" data-t="${n(t)}" data-how="glow"></div>${MARK(t)}<p class="name title" data-t="${n(t + 0.15)}">Taughtly</p><p class="limits" data-t="${n(t + 0.45)}">${clip.limits}</p><p class="site" data-t="${n(t + 0.7)}">${icon('Globe02Icon', 22)}taughtly.devfunsho.me</p></div></section>`,
   );
 }
 
@@ -243,7 +249,7 @@ clip.shots.forEach((shot, s) => {
 const total = n(Math.max(...clip.shots.map((s) => s.to)));
 if (total < 20 || total > 45) problems.push(`The clip is ${total} s long. Keep it 20 to 45 s.`);
 
-clip.captions.forEach(([from, to, text], i) => {
+(narrated ? [] : clip.captions).forEach(([from, to, text], i) => {
   html.push(`<p id="cap${i}" ${timed('caption', from, to - from, 8)}>${text}</p>`);
   tween(`#cap${i}`, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.25, ease: 'snap' }, from);
 });
