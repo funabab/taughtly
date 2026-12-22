@@ -78,10 +78,12 @@ Enter both. The MCP entry rests on a test on the demo site's development install
 
 **Try it out links**
 
-> 1. Install Taughtly for Jira: https://developer.atlassian.com/console/install/e548f39a-0f03-48a1-94ff-c57feef5a63e?signature=AYABeGyy3w0W9zzXoRTpx9GNjnwAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBgb9Gk5aGrNTNIsLpHU5ixQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDLDJgUBYaugLBUbuAAIBEIA77wi4DJVTGK%2FU2FdShtMR%2Bvqxni4S8OuttHfUfxJ7AdlQotVp56UhqrDZetcyViFYZfqzyJ3KCZa%2BjGQAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgE777NFbzbbYYzFlZlF9xDRAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMVgkY1VzL1O1mbhU4AgEQgDs%2BOO7jGURifDkh7NjFG001csh%2BxT05B8gzYAl18jBqJOYor9YfPYTtA2s%2BXG0VyYM5z4UC1hdrikySEQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAd5S6ocdzQ940yw9f0zXxSUAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzEYH82RQKaIW%2BzKXcCARCAO3%2BqQkt639CwGj0b1JoSxyZyLdAVyZmZQeTTcGkSaIRwAg9Xv8sLuGfV%2F3CI3pnp14v2GxejNX70prWeAgAAAAAMAAAQAAAAAAAAAAAAAAAAAO9MX74Ca8XENZpnT7sI4Vr%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJXZEUG73z4abMBdW9iGZowPQGusfTeGC5QL2onzY%2Falt%2BDBqB3%2By16Erfiif83RFkfgqnsieFT8wHvaEBfk3%2FdxQo%3D&product=jira
+> 1. Install Taughtly for Jira: https://taughtly.devfunsho.me/install
 > 2. Website: https://taughtly.devfunsho.me
 > 3. Recorder for Chrome: https://taughtly.devfunsho.me/taughtly-recorder.zip
 > 4. Practice site: https://supplier-demo.devfunsho.me/orders
+
+Devpost's link fields take at most 255 characters, so the first link is a short address on our website that redirects to the full install link. The full link is in the [judge guide](judge-guide.md).
 
 **Video**
 
@@ -107,11 +109,11 @@ Devpost shows this as Markdown. Paste everything between the lines.
 
 ---
 
-## The problem
+## Inspiration
 
 "Where is my order?" often has its answer on somebody else's website: a supplier, a courier, a public register. Many of those sites have no integration with Jira. So a person opens the site, types a number, reads the answer and copies it into the ticket. The next ticket starts from zero.
 
-Taughtly is for the people in support, purchasing and operations who do that work and don't write code.
+AI agents could do this, but someone has to teach them, and today that means writing code. Taughtly is for the people in support, purchasing and operations who do that work and don't write code.
 
 ## What it does
 
@@ -125,9 +127,17 @@ You do the task once, in your own browser. Taughtly turns it into a skill that t
 
 The video shows this with a practice supplier site and made-up orders: recorded with order PO-1001, tested with PO-2002, then asked in Rovo for PO-3003.
 
-## How it's built
+### New since the video
 
-**Forge** holds the product: a Jira page with the skill library, editor and tests (`jira:globalPage`), the agent (`rovo:agent`), its instructions (`rovo:skill`) and six actions. Skills live in Forge storage. Publishing a skill adds a record, not code, so the agent can use it at once without a new deployment.
+We built these two after filming, so the video doesn't show them. Both are in the production app, version 3.0.0, since 22 December 2026.
+
+**Proof pictures.** Each run now saves a picture of the part of the page it read, and the answer links to it: in Rovo, in the Jira comment and on the test screen. We checked this on production on 22 December: a run for PO-3003 gave a verified "Delayed" with the picture and its link.
+
+**Teach a skill by describing it.** Instead of recording, you can tell the Taughtly agent in Rovo which page to read, what to type and what to read back, with one real example value, such as an order number you know. Taughtly reads the page and saves a draft skill, which still has to pass a test before anyone can publish it. If you ask for something the page doesn't show, it saves nothing and lists what the page does show. We tried this only through Rovo on the demo site's development install, on one simple practice page. Production has the same code, but our production site has no Rovo, so it hasn't been tried there.
+
+## How we built it
+
+**Forge** holds the product: a Jira page with the skill library, editor and tests (`jira:globalPage`), the agent (`rovo:agent`), its instructions (`rovo:skill`), an MCP module (`rovo:mcp`) and seven actions. Skills live in Forge storage. Publishing a skill adds a record, not code, so the agent can use it at once without a new deployment.
 
 **The recorder** asks for one site at a time and covers card numbers, keys, email addresses and phone numbers before it saves a step. It doesn't record sign-in pages. It connects to Jira with a code that works once.
 
@@ -137,36 +147,44 @@ The video shows this with a practice supplier site and made-up orders: recorded 
 
 So Rovo handles the conversation, and fixed, tested steps handle the website.
 
-## What was hard
+## Challenges we ran into
 
 - **Time limits.** Forge stops an action after 55 seconds, and a run can wait for a free browser. `run-skill` waits up to 35 seconds, then hands back a run ID, and the agent reads it later with `check-run`. An unfinished run is never reported as an answer.
 - **Who can see a comment.** A normal comment on a customer request can be visible to the customer. The app now uses the service desk API to ask for an internal note, reads Jira's reply, and tells the person what really happened.
 - **Marking the right value.** A page can show the right status for the wrong order. If you mark the order number too, the skill checks that it equals the one you asked for.
+- **Browser time.** The cloud browser runs on a free allowance of about 10 minutes a day. When it's used up, Taughtly says so and opens nothing, instead of returning an old or guessed answer.
 
-## What works today
+## Accomplishments that we're proud of
 
-On 21 December 2026 the whole chain ran on a demo site with real Jira, real Rovo and real cloud browsers. That includes a comment on an ordinary work item and an internal note on a customer request.
+- On 21 December 2026 the whole chain ran on a demo site with real Jira, real Rovo and real cloud browsers, including a comment on an ordinary work item and an internal note on a customer request.
+- On 22 December we installed the production app from the public install link on a second Jira site and did both judge paths, with and without the recorder. Both skills gave "Delayed" for PO-3003. That site has no Rovo, so the Rovo part was proven on the demo site, which runs the development version of the same code.
+- A person who doesn't write code can teach a skill, and it can't be published until it passes a test.
 
-### Also shown on the development install
+Two more ran on the demo site's development install. The evidence is on issues [#12](https://github.com/funabab/taughtly/issues/12) and [#15](https://github.com/funabab/taughtly/issues/15).
 
-These two ran on the demo site's development install. The evidence is on issues [#12](https://github.com/funabab/taughtly/issues/12) and [#15](https://github.com/funabab/taughtly/issues/15).
+- **MCP.** Once a site admin turns on the app's tools under Connected apps, Atlassian's MCP server exposes them. Claude Code signed in through Atlassian's consent screen, found the published supplier-order skill and ran it, and got a verified "Delayed" for PO-3003.
+- **Jira Automation.** A rule that fires when a work item is created asked the Taughtly agent to look up the order named in the summary. The agent added its verified result to the new work item with no one involved.
 
-> Taughtly's tools also work outside Rovo. Once a site admin turns on tool access, Atlassian's remote MCP server exposes them: in testing, Claude Code signed in through Atlassian's consent screen, found the published supplier-order skill and ran it live, returning a verified result for PO-3003.
+## What we learned
 
-> Taughtly also works in Jira Automation. A rule that fires when a work item is created asked the Taughtly agent to look up the order named in the summary, and the agent added its verified result to the new work item with no one in the loop.
+- **Choosing the agent matters.** The general Rovo agent doesn't use taught skills and looks for the order in Jira instead. People have to pick the Taughtly agent at the top of the chat, so the judge guide says so first.
+- **Split the work between Rovo and fixed steps.** Rovo asks for inputs and shows the approval card. The website is left to the tested steps, so a run either passes its checks and gives an answer, or says it failed. It never fills a gap with a guess.
+- **A description needs a real example.** When we described a skill without an example order number, Rovo left it out, and the action had to ask for one. A real value is what lets Taughtly find the right field on the page.
 
-## Limits
+## What's next for Taughtly
+
+Editing published skills with a new test, describing skills for pages that need JavaScript or a form submission, websites that need a sign-in, and a Chrome Web Store listing for the recorder.
+
+**Limits today:**
 
 - Skills only read. They can't submit an order, change a record or upload a file.
 - They work on public websites without a sign-in.
-- The cloud browser has a free allowance of 10 minutes a day, shared by everyone who tries the app. When it's used up, Taughtly says so and opens nothing. It starts again at 00:00 UTC.
+- The cloud browser has a free allowance of 10 minutes a day, shared by everyone who tries the app. It starts again at 00:00 UTC.
 - The recorder isn't in the Chrome Web Store yet, so you load it by hand.
 - A published skill can't be edited, only deleted and made again.
 - Only the practice site has been tested from start to finish. A site that changes its layout needs a new recording.
-
-## What's next
-
-Editing published skills with a new test, websites that need a sign-in, and a Chrome Web Store listing for the recorder.
+- Rovo needs a Jira site with Rovo turned on.
+- Proof pictures are kept for 7 days. After that the link stops working.
 
 ---
 
