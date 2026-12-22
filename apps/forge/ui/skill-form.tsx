@@ -16,6 +16,7 @@ import {
   type DraftErrors,
   emptyLocator,
   type FieldType,
+  fromContract,
   type LocatorDraft,
   type LocatorKind,
   newInput,
@@ -27,6 +28,7 @@ import {
   sampleDraft,
   toContract,
   toFieldName,
+  withKept,
 } from './skill-draft.js';
 
 const typeLabels: Record<FieldType, string> = {
@@ -184,29 +186,36 @@ const listStyles = 'mb-3 divide-y divide-line rounded-xl border border-line';
 
 export function SkillForm({
   recorded,
+  editing,
   onSaved,
   onCancel,
 }: {
   /** A draft made from a recording, with the points the person must still check. */
   recorded?: RecordedDraft | undefined;
+  /** A saved skill to change. A published one gets a new version; its current one keeps running. */
+  editing?: RegisteredSkill | undefined;
   /** `examples` holds recorded values by input name. They are not part of the saved skill. */
   onSaved: (skill: RegisteredSkill, examples: Record<string, string>) => void;
   onCancel: () => void;
 }) {
+  // An edit starts from the pending next version if there is one, otherwise from the current one.
+  const [opened] = useState(
+    () => editing && fromContract(editing.nextVersion?.contract ?? editing.contract),
+  );
+  const prefilled = recorded?.draft ?? opened?.draft;
   const nextKey = useRef(
-    recorded
+    prefilled
       ? 1 +
           Math.max(
-            ...[recorded.draft.inputs, recorded.draft.steps, recorded.draft.results]
-              .flat()
-              .map(({ key }) => key),
+            0,
+            ...[prefilled.inputs, prefilled.steps, prefilled.results].flat().map(({ key }) => key),
           )
       : 1,
   );
   const formRef = useRef<HTMLFormElement>(null);
   const [draft, setDraft] = useState<SkillDraft>(
     () =>
-      recorded?.draft ?? {
+      prefilled ?? {
         title: '',
         intent: '',
         site: '',
@@ -291,7 +300,11 @@ export function SkillForm({
         const sample = recorded?.samples[key];
         return sample ? [[toFieldName(title), sample]] : [];
       });
-      onSaved(await registry.create(built.contract), Object.fromEntries(examples));
+      const saved =
+        editing && opened
+          ? await registry.edit(editing, withKept(built.contract, opened.kept))
+          : await registry.create(built.contract);
+      onSaved(saved, Object.fromEntries(examples));
     } catch (error) {
       setErrors({ form: messageOf(error) });
       setSaving(false);
@@ -313,12 +326,18 @@ export function SkillForm({
 
   return (
     <form ref={formRef} onSubmit={save} noValidate className="mx-auto max-w-3xl">
-      <h1 className="text-2xl leading-7">Create skill</h1>
+      <h1 className="break-words text-2xl leading-7">
+        {editing ? `Edit “${editing.contract.title}”` : 'Create skill'}
+      </h1>
       <p className="mt-2 text-subtle">
-        This saves a draft that only you can see. Next, you test it, and then you can publish it.
+        {editing?.status === 'published'
+          ? `This saves a new version that only you can see. Rovo and other agents keep running ${editing.contract.version_id} until you test and publish the new one.`
+          : editing
+            ? 'This changes your draft. It needs a new test before you can publish it.'
+            : 'This saves a draft that only you can see. Next, you test it, and then you can publish it.'}{' '}
         Skills can only read public websites that need no sign-in.
       </p>
-      {!recorded && (
+      {!recorded && !editing && (
         <>
           <Button
             className="mt-4"
@@ -658,7 +677,11 @@ export function SkillForm({
         )}
         <div className="flex gap-2">
           <Button type="submit" appearance="primary" disabled={saving}>
-            {saving ? 'Saving…' : 'Save and test'}
+            {saving
+              ? 'Saving…'
+              : editing?.status === 'published'
+                ? 'Save new version and test'
+                : 'Save and test'}
           </Button>
           <Button appearance="subtle" onClick={onCancel}>
             Cancel
