@@ -3,6 +3,7 @@ import {
   Calendar03Icon,
   Delete02Icon,
   Message01Icon,
+  PencilEdit02Icon,
   PlayIcon,
   TestTube01Icon,
 } from '@hugeicons/core-free-icons';
@@ -82,8 +83,19 @@ export function Table({
   );
 }
 
-function SkillStatus({ skill: { status, test } }: { skill: RegisteredSkill }) {
-  if (status === 'published') return <Lozenge appearance="success">Published</Lozenge>;
+function SkillStatus({
+  skill: { status, test, contract, nextVersion },
+}: {
+  skill: RegisteredSkill;
+}) {
+  if (status === 'published') {
+    return (
+      <span className="flex flex-col items-start gap-1">
+        <Lozenge appearance="success">Published {contract.version_id}</Lozenge>
+        {nextVersion && <Lozenge>{nextVersion.contract.version_id} in progress</Lozenge>}
+      </span>
+    );
+  }
   if (test.status === 'passed') return <Lozenge appearance="information">Test passed</Lozenge>;
   if (test.status === 'failed') return <Lozenge appearance="danger">Test failed</Lozenge>;
   return <Lozenge>Draft, untested</Lozenge>;
@@ -96,6 +108,7 @@ export function SkillTable({
   onTry,
   onRun,
   onSchedule,
+  onOpen,
   onDelete,
 }: {
   skills: RegisteredSkill[];
@@ -106,6 +119,8 @@ export function SkillTable({
   onRun: (skill: RegisteredSkill) => void;
   /** Sets a published skill to run on a schedule (ADR 0013). */
   onSchedule: (skill: RegisteredSkill) => void;
+  /** Shows the skill's versions, where its owner can edit it or roll it back. */
+  onOpen: (skill: RegisteredSkill) => void;
   onDelete: (skill: RegisteredSkill) => void;
 }) {
   return (
@@ -118,7 +133,13 @@ export function SkillTable({
         return (
           <tr key={skill_id}>
             <td className={`${cell} min-w-64`}>
-              <p className="break-words font-medium">{name}</p>
+              <button
+                type="button"
+                className="break-words text-left font-medium hover:underline"
+                onClick={() => onOpen(skill)}
+              >
+                {name}
+              </button>
               <p className="mt-0.5 max-w-prose break-words text-subtle">{intent}</p>
               <p className="mt-0.5 break-all text-subtlest text-xs">
                 {allowed_origins.map((origin) => new URL(origin).host).join(', ')}
@@ -155,6 +176,11 @@ export function SkillTable({
                     <Icon icon={Message01Icon} size={16} />
                     Ask Rovo
                   </Button>
+                )}
+                {skill.ownerAccountId === accountId && (
+                  <IconButton label={`Edit ${name}`} onClick={() => onOpen(skill)}>
+                    <Icon icon={PencilEdit02Icon} size={16} />
+                  </IconButton>
                 )}
                 {skill.ownerAccountId === accountId && (
                   <IconButton label={`Delete ${name}`} onClick={() => onDelete(skill)}>

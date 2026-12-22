@@ -17,6 +17,7 @@ One file per decision, named `NNNN-short-title.md`. Spikes V01 to V14 in [feasib
 | [0011](0011-proof-screenshots.md) | Proof screenshots in D1 behind signed, expiring links | Accepted |
 | [0012](0012-teach-by-describing.md) | Teach a skill by describing it in Rovo chat | Accepted |
 | [0013](0013-scheduled-checks.md) | Scheduled checks with a Forge scheduled trigger, acting as the person who set them up | Accepted |
+| [0014](0014-skill-versions.md) | Edit a published skill, publish a new version and roll back | Accepted |
 
 ## Template
 

@@ -13,6 +13,7 @@ import { RecordingProblems } from './recording-checks.js';
 import { RunPanel } from './run-panel.js';
 import { ScheduleForm, ScheduleTable } from './schedules.js';
 import { SkillForm } from './skill-form.js';
+import { SkillVersions } from './skill-versions.js';
 
 interface Library {
   accountId: string;
@@ -21,6 +22,11 @@ interface Library {
 
 export function App() {
   const [open, setOpen] = useState<RegisteredSkill>();
+  /** Set when the run panel tests a published skill's next version. */
+  const [testNext, setTestNext] = useState(false);
+  /** The skill whose versions are shown, if any. Run and test panels return there. */
+  const [detail, setDetail] = useState<RegisteredSkill>();
+  const [editing, setEditing] = useState<RegisteredSkill>();
   const [examples, setExamples] = useState<Record<string, string>>({});
   const [view, setView] = useState<'library' | 'create' | 'recorder'>('library');
   const [opened, setOpened] = useState<OpenedRecording>();
@@ -81,6 +87,29 @@ export function App() {
     setView('create');
   }
 
+  /** The latest stored record, since a test or a publish changes its revision. */
+  async function fresh(skill: RegisteredSkill): Promise<RegisteredSkill> {
+    const { skills } = await registry.list();
+    return skills.find(({ contract }) => contract.skill_id === skill.contract.skill_id) ?? skill;
+  }
+
+  if (editing) {
+    return (
+      <main className="p-6">
+        <SkillForm
+          editing={editing}
+          onCancel={() => setEditing(undefined)}
+          onSaved={(skill) => {
+            // A change only counts once it is tested, so go straight there.
+            setEditing(undefined);
+            setTestNext(skill.status === 'published');
+            setOpen(skill);
+          }}
+        />
+      </main>
+    );
+  }
+
   if (view === 'create') {
     // Someone who opened a recording goes back to their recordings.
     const leave = () => setView(opened ? 'recorder' : 'library');
@@ -130,26 +159,57 @@ export function App() {
   }
 
   if (open) {
-    const close = () => {
+    const close = async () => {
       setOpen(undefined);
+      setTestNext(false);
       setExamples({});
+      // Back to the versions page it came from, showing what the test or publish changed.
+      if (detail) setDetail(await fresh(detail).catch(() => detail));
       void load();
     };
     return (
       <main className="p-6">
         <RunPanel
+          key={`${open.contract.skill_id}-${testNext}`}
           skill={open}
+          testNext={testNext}
+          backLabel={detail ? open.contract.title : 'Skill library'}
           examples={examples}
-          onClose={close}
+          onClose={() => void close()}
           onPublish={async () => {
             // The test changed the record, so publish the revision that holds its result.
-            const { skills } = await registry.list();
-            const current = skills.find(
-              ({ contract }) => contract.skill_id === open.contract.skill_id,
+            const published = await registry.publish(await fresh(open));
+            setNotice(
+              testNext
+                ? `Published ${published.contract.version_id} of “${published.contract.title}”. Rovo runs it from now on.`
+                : `Published “${published.contract.title}”. Rovo can run it now.`,
             );
-            await registry.publish(current ?? open);
-            setNotice(`Published “${open.contract.title}”. Rovo can run it now.`);
-            close();
+            await close();
+          }}
+        />
+      </main>
+    );
+  }
+
+  if (detail && library) {
+    return (
+      <main className="p-6">
+        <SkillVersions
+          key={`${detail.contract.skill_id}-${detail.revision}`}
+          skill={detail}
+          accountId={library.accountId}
+          onBack={() => {
+            setDetail(undefined);
+            void load();
+          }}
+          onEdit={async (skill) => setEditing(await fresh(skill).catch(() => skill))}
+          onTestNext={async (skill) => {
+            setTestNext(true);
+            setOpen(await fresh(skill).catch(() => skill));
+          }}
+          onRun={(skill) => {
+            setTestNext(false);
+            setOpen(skill);
           }}
         />
       </main>
@@ -221,6 +281,10 @@ export function App() {
             onSchedule={(skill) => {
               setNotice('');
               setScheduling(skill);
+            }}
+            onOpen={(skill) => {
+              setNotice('');
+              setDetail(skill);
             }}
             onDelete={setToDelete}
           />

@@ -42,7 +42,11 @@ export function createResolver(dependencies: ResolverDependencies) {
     skills: await registry.list(actor),
   }));
   define('skills.create', (actor, payload) => registry.create(actor, payload));
+  define('skills.edit', (actor, payload) => registry.edit(actor, payload));
+  define('skills.discardEdit', (actor, payload) => registry.discardEdit(actor, payload));
   define('skills.publish', (actor, payload) => registry.publish(actor, payload));
+  define('skills.rollback', (actor, payload) => registry.rollback(actor, payload));
+  define('skills.versions', (actor, payload) => registry.versions(actor, payload));
   define('skills.delete', (actor, payload) => registry.remove(actor, payload));
   define('skills.test', (actor, payload) => runs.test(actor, payload));
   define('skills.run', (actor, payload) => runs.start(actor, payload));

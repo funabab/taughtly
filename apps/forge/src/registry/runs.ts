@@ -22,6 +22,7 @@ import {
   type FieldValues,
   type ObjectSchema,
   type RegisteredSkill,
+  type SkillTest,
   validateFields,
 } from '@taughtly/skill-schema';
 import { readableTime } from '../readable-time.js';
@@ -142,7 +143,7 @@ export function createRuns({
 }: Dependencies) {
   async function start(
     actor: RegistryActor,
-    { contract, contractHash }: RegisteredSkill,
+    { contract, contractHash }: Pick<RegisteredSkill, 'contract' | 'contractHash'>,
     inputs: FieldValues,
     purpose: SkillRun['purpose'],
     expected?: FieldValues,
@@ -191,21 +192,30 @@ export function createRuns({
     return response.run;
   }
 
-  /** Saves the verdict once, and only on the exact draft that was tested. */
+  /**
+   * Saves the verdict once, and only on the exact unpublished contract that was tested: a draft, or
+   * the next version of a published skill. A published version never changes (ADR 0014).
+   */
   async function saveTest(run: SkillRun, view: RunView, status: 'passed' | 'failed') {
     for (let attempt = 0; attempt < MAX_TEST_SAVES; attempt++) {
       const skill = await store.get(run.skillId);
-      if (skill?.status !== 'draft' || skill.contractHash !== run.contractHash) return;
+      if (!skill) return;
       const testedAt = view.updated_at;
+      const test = { status, contractHash: run.contractHash, runId: run.runId, testedAt };
       // Reading an old test again must not replace a newer one.
-      if (skill.test.status !== 'untested' && skill.test.testedAt >= testedAt) return;
+      const isNewer = (saved: SkillTest) =>
+        saved.status === 'untested' || saved.testedAt < testedAt;
+      const { nextVersion } = skill;
+      let updated: RegisteredSkill;
+      if (skill.status === 'draft' && skill.contractHash === run.contractHash) {
+        if (!isNewer(skill.test)) return;
+        updated = { ...skill, test };
+      } else if (nextVersion?.contractHash === run.contractHash) {
+        if (!isNewer(nextVersion.test)) return;
+        updated = { ...skill, nextVersion: { ...nextVersion, test } };
+      } else return;
       const saved = await store.replace(
-        {
-          ...skill,
-          test: { status, contractHash: run.contractHash, runId: run.runId, testedAt },
-          revision: skill.revision + 1,
-          updatedAt: now().toISOString(),
-        },
+        { ...updated, revision: skill.revision + 1, updatedAt: now().toISOString() },
         skill.revision,
       );
       if (saved) return;
@@ -283,17 +293,20 @@ export function createRuns({
       const { skillId, expectedRevision, inputs, expected } =
         startSkillTestInputSchema.parse(input);
       const skill = await registry.getOwned(actor, skillId, expectedRevision);
-      if (skill.status !== 'draft') {
+      // A published skill is tested through its next version. The current one already passed.
+      const candidate = skill.status === 'draft' ? skill : skill.nextVersion;
+      if (!candidate) {
         throw new RegistryFailure({
           code: 'RESOURCE_CONFLICT',
           message: 'This version is already tested and published.',
+          nextAction: 'Edit the skill to make a new version, then test that.',
         });
       }
-      const { input_schema, output_schema } = skill.contract;
+      const { input_schema, output_schema } = candidate.contract;
       const values = checkFields(input_schema, inputs, 'inputs');
       return start(
         actor,
-        skill,
+        candidate,
         values,
         'test',
         checkFields(output_schema, expected, 'expected results'),
