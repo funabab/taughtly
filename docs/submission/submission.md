@@ -119,7 +119,7 @@ You do the task once, in your own browser. Taughtly turns it into a skill that t
 2. **Create.** In Jira, the recording becomes a draft. What you typed becomes an input. The draft lists what it isn't sure about, and you confirm or change each point.
 3. **Test.** You enter a different example and the answer you expect. A cloud browser runs the steps. The skill can be published only if both answers match exactly.
 4. **Ask.** In Rovo, choose the Taughtly agent and ask. It finds the skill, asks for a missing input instead of guessing, and shows Rovo's approval card before it runs.
-5. **Use the answer.** The answer comes with the address it was read from. If you ask, the agent adds it to a work item as a comment in your name. On a Jira Service Management request it asks Jira for an internal note, and says who can see the result.
+5. **Use the answer.** Rovo's answer shows where it was read and when. If you ask, the agent adds it to a work item as a comment in your name. On a Jira Service Management request it asks Jira for an internal note, and says who can see the result.
 
 The video shows this with a practice supplier site and made-up orders: recorded with order PO-1001, tested with PO-2002, then asked in Rovo for PO-3003.
 
@@ -145,6 +145,14 @@ So Rovo handles the conversation, and fixed, tested steps handle the website.
 
 On 21 December 2026 the whole chain ran on a demo site with real Jira, real Rovo and real cloud browsers. That includes a comment on an ordinary work item and an internal note on a customer request.
 
+### Also shown on the development install
+
+These two ran on the demo site's development install. The evidence is on issues [#12](https://github.com/funabab/taughtly/issues/12) and [#15](https://github.com/funabab/taughtly/issues/15).
+
+> Taughtly's tools also work outside Rovo. Once a site admin turns on tool access, Atlassian's remote MCP server exposes them: in testing, Claude Code signed in through Atlassian's consent screen, found the published supplier-order skill and ran it live, returning a verified result for PO-3003.
+
+> Taughtly also works in Jira Automation. A rule that fires when a work item is created asked the Taughtly agent to look up the order named in the summary, and the agent added its verified result to the new work item with no one in the loop.
+
 ## Limits
 
 - Skills only read. They can't submit an order, change a record or upload a file.
@@ -168,7 +176,7 @@ Editing published skills with a new test, websites that need a sign-in, and a Ch
 
 > The Taughtly agent has no fixed list of tasks. Each time, it searches the skills that people on this Jira site have taught and published, so what it can do grows without a new version of the app.
 >
-> It asks for missing inputs and never guesses them. Running a skill and adding a comment both go through Rovo's approval card, where the person sees the exact order number or work item. It gives a result only when the run has finished and its checks passed, and names the web address it came from. If a run fails or today's browser time is used up, it says that and gives no answer.
+> It asks for missing inputs and never guesses them. Running a skill and adding a comment both go through Rovo's approval card, where the person sees the exact order number or work item. It gives a result only when the run has finished and its checks passed, and names the web address it was read from and when. If a run fails or today's browser time is used up, it says that and gives no answer.
 >
 > To try it: open Rovo chat, choose **Taughtly** at the top, and send "What skills can I use?"
 
