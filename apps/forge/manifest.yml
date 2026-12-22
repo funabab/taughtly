@@ -274,6 +274,29 @@ app:
               - actorAccountId
             range:
               - at
+      # Published versions of a skill. Each row is written once and never changed (ADR 0014).
+      - name: skill-version
+        attributes:
+          skillId:
+            type: string
+          versionId:
+            type: string
+          contract:
+            type: any
+          contractHash:
+            type: string
+          test:
+            type: any
+          publishedBy:
+            type: string
+          publishedAt:
+            type: string
+        indexes:
+          - name: by-skill
+            partition:
+              - skillId
+            range:
+              - publishedAt
       - name: skill-run
         attributes:
           runId:
