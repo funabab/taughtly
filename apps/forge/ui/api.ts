@@ -13,6 +13,7 @@ import type {
 } from '@taughtly/contracts';
 import type { CompileResult } from '@taughtly/skill-compiler';
 import type { ExpectedValues, FieldValues, RegisteredSkill } from '@taughtly/skill-schema';
+import type { ChangeNeeded, ChangeView } from '../src/registry/runs.js';
 
 export class RegistryRequestError extends Error {
   constructor(readonly detail: RegistryError) {
@@ -47,9 +48,12 @@ export const registry = {
   versions: (skill: RegisteredSkill) =>
     call<SkillVersionsData>('skills.versions', { skillId: skill.contract.skill_id }),
   test: (skill: RegisteredSkill, inputs: FieldValues, expected: ExpectedValues) =>
-    call<SkillRunReport>('skills.test', { ...revisionOf(skill), inputs, expected }),
+    call<SkillRunReport | ChangeNeeded>('skills.test', { ...revisionOf(skill), inputs, expected }),
   run: (skill: RegisteredSkill, inputs: FieldValues) =>
-    call<SkillRunReport>('skills.run', { skillId: skill.contract.skill_id, inputs }),
+    call<SkillRunReport | ChangeNeeded>('skills.run', { skillId: skill.contract.skill_id, inputs }),
+  changes: () => call<ChangeView[]>('changes.list'),
+  runApproved: (changeId: string, approvalId: string) =>
+    call<SkillRunReport>('changes.run', { changeId, approvalId }),
   checkRun: (runId: string) => call<SkillRunReport>('runs.check', { runId }),
   addResult: (runId: string, issueKey: string) =>
     call<AddedResult>('runs.addResult', { runId, issueKey }),

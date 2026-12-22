@@ -91,6 +91,10 @@ function fakePage(after: { visible: string[]; list?: PageList | null }) {
     },
     hasPasswordField: async () => false,
     blockedRequests: () => [],
+    value: async () => '',
+    formTarget: async () => null,
+    allowSubmit: () => {},
+    waitForSubmit: async () => ({ sent: false, status: 0 }),
   };
   return { page, asked };
 }

@@ -1,5 +1,6 @@
 import type {
   AgentCall,
+  ChangeRequest,
   NewSkillContract,
   RegistryStore,
   RunErrorCode,
@@ -16,6 +17,7 @@ export function createMemoryStore() {
   const records = new Map<string, RegisteredSkill>();
   const calls: AgentCall[] = [];
   const runs = new Map<string, SkillRun>();
+  const changes = new Map<string, ChangeRequest>();
   const versions = new Map<string, SkillVersion>();
   const versionKey = (skillId: string, versionId: string) => `${skillId}:${versionId}`;
   const store: RegistryStore = {
@@ -47,8 +49,17 @@ export function createMemoryStore() {
       runs.set(run.runId, run);
       return true;
     },
+    getChange: async (id) => changes.get(id),
+    insertChange: async (change) => void changes.set(change.changeId, change),
+    replaceChange: async (change, revision) => {
+      if (changes.get(change.changeId)?.revision !== revision) return false;
+      changes.set(change.changeId, change);
+      return true;
+    },
+    listChangesOf: async (id) =>
+      [...changes.values()].filter((change) => change.actorAccountId === id).reverse(),
   };
-  return { store, records, calls, runs, versions };
+  return { store, records, calls, runs, changes, versions };
 }
 
 export const orderStatusContract = {
@@ -123,6 +134,7 @@ export function createFakeRunner(...answers: Partial<RunView>[]) {
     result: null,
     error: null,
     proof: null,
+    proof_before: null,
     created_at: at,
     updated_at: at,
     ...part,

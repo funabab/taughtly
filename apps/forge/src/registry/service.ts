@@ -498,7 +498,13 @@ export async function toResult<T>(
     if (error instanceof Error && error.name === 'NEEDS_AUTHENTICATION_ERR') throw error;
     if (error instanceof RegistryFailure) return { ok: false, requestId, error: error.detail };
     console.error(
-      JSON.stringify({ event: 'registry.unexpected_error', requestId, error: String(error) }),
+      JSON.stringify({
+        event: 'registry.unexpected_error',
+        requestId,
+        error: String(error),
+        // Storage errors carry a code, such as INVALID_ENTITY_VALUE. Never the stored values.
+        code: (error as { code?: unknown } | null)?.code,
+      }),
     );
     return {
       ok: false,

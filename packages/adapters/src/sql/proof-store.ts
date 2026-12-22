@@ -13,11 +13,16 @@ export const MAX_PROOF_BYTES = 1_500_000;
  * One picture per run of the page its result was read from (ADR 0011). The run coordinator deletes
  * it together with the run.
  */
+/** `after`: the page the result was read from. `before`: the page just before a change was sent. */
+export type ProofKind = 'after' | 'before';
+
 export class SqlProofStore {
   readonly #db: SqlDatabase;
+  readonly #table: string;
 
-  constructor(db: SqlDatabase) {
+  constructor(db: SqlDatabase, kind: ProofKind = 'after') {
     this.#db = db;
+    this.#table = kind === 'before' ? 'run_proofs_before' : 'run_proofs';
   }
 
   /** A later attempt of the same run replaces the picture. Returns false when it is too large. */
@@ -25,7 +30,7 @@ export class SqlProofStore {
     if (proof.image.byteLength === 0 || proof.image.byteLength > MAX_PROOF_BYTES) return false;
     await this.#db.batch([
       {
-        sql: `INSERT INTO run_proofs (tenant_id, run_id, content_type, image, created_at)
+        sql: `INSERT INTO ${this.#table} (tenant_id, run_id, content_type, image, created_at)
           VALUES (?1, ?2, ?3, ?4, ${NOW})
           ON CONFLICT (tenant_id, run_id) DO UPDATE SET
             content_type = excluded.content_type, image = excluded.image, created_at = excluded.created_at`,
@@ -38,7 +43,7 @@ export class SqlProofStore {
   async has(ref: RunRef): Promise<boolean> {
     const [rows] = await this.#db.batch([
       {
-        sql: 'SELECT 1 AS found FROM run_proofs WHERE tenant_id = ?1 AND run_id = ?2',
+        sql: `SELECT 1 AS found FROM ${this.#table} WHERE tenant_id = ?1 AND run_id = ?2`,
         params: [ref.tenantId, ref.runId],
       },
     ]);
@@ -48,7 +53,7 @@ export class SqlProofStore {
   async get(ref: RunRef): Promise<Proof | null> {
     const [rows] = await this.#db.batch([
       {
-        sql: 'SELECT content_type, image FROM run_proofs WHERE tenant_id = ?1 AND run_id = ?2',
+        sql: `SELECT content_type, image FROM ${this.#table} WHERE tenant_id = ?1 AND run_id = ?2`,
         params: [ref.tenantId, ref.runId],
       },
     ]);

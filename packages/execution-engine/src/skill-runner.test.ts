@@ -64,6 +64,10 @@ function fakePage(after: Record<string, string[]>, options: Partial<SkillPagePor
     hasPasswordField: async () => false,
     readList: async () => null,
     blockedRequests: () => [],
+    value: async () => '',
+    formTarget: async () => null,
+    allowSubmit: () => {},
+    waitForSubmit: async () => ({ sent: false, status: null }),
     ...options,
   };
   return page;
@@ -183,4 +187,153 @@ test('other failures are plain too', async () => {
   expect(await failure(fakePage(good), renamed)).toBe(
     'The page showed no “Order” field. The page may have changed since this skill was made.',
   );
+});
+
+const writeSkill = skillContractSchema.parse({
+  ...skill,
+  skill_id: 'delivery-update',
+  title: 'Request a delivery update',
+  input_schema: {
+    type: 'object',
+    required: ['order_id', 'note'],
+    properties: { order_id: { type: 'string' }, note: { type: 'string' } },
+  },
+  output_schema: {
+    type: 'object',
+    required: ['reference'],
+    properties: { reference: { type: 'string' } },
+  },
+  effect: 'write',
+  submit_request: { method: 'POST', path: '/updates' },
+  nodes: [
+    { id: 's1', op: 'navigate', path: '/updates' },
+    { id: 's2', op: 'fill', locator: { label: 'Order number' }, value: { ref: 'input.order_id' } },
+    { id: 's3', op: 'fill', locator: { label: 'Message' }, value: { ref: 'input.note' } },
+    { id: 's4', op: 'click', locator: css('#go'), declared_effect: 'submit' },
+    { id: 's5', op: 'extract', mapping: { reference: css('#ref') } },
+  ],
+  assertions: [{ op: 'exists', value: { ref: 'output.reference' } }],
+});
+const values = { order_id: 'PO-3003', note: 'Please send a new date' };
+const target = {
+  method: 'post',
+  url: 'https://portal.test/updates',
+  enctype: 'application/x-www-form-urlencoded',
+  hasFile: false,
+  hasPayment: false,
+};
+
+function writePage(overrides: Partial<SkillPagePort> = {}) {
+  const filled: Record<string, string> = {};
+  let allowed: { method: string; url: string } | null = null;
+  let sent = false;
+  const page = fakePage(
+    { '#ref': ['UPD-1234'] },
+    {
+      fill: async (l, v) => {
+        if ('label' in l) filled[l.label] = String(v);
+      },
+      value: async (l) => ('label' in l ? (filled[l.label] ?? '') : ''),
+      formTarget: async () => target,
+      allowSubmit: (request) => {
+        allowed = request;
+      },
+      waitForSubmit: async () => ({ sent, status: sent ? 200 : null }),
+      ...overrides,
+    },
+  );
+  const { count, waitForAny, click } = page;
+  // Form fields are found by label, which the plain fake page does not know.
+  page.count = async (l) => ('label' in l ? 1 : count(l));
+  page.waitForAny = async (ls) => (ls.some((l) => 'label' in l) ? 0 : waitForAny(ls));
+  page.click = async (l) => {
+    // Only the gate decides whether the form goes out.
+    if (allowed?.url === target.url) sent = true;
+    await click(l);
+  };
+  return page;
+}
+
+test('a write skill submits only in submit mode, with proof taken just before', async () => {
+  const order: string[] = [];
+  const page = writePage();
+  const result = await runSkill(writeSkill, values, page, {
+    submit: 'submit',
+    now: () => 0,
+    beforeSubmit: async () => {
+      order.push(`before, sent=${(await page.waitForSubmit()).sent}`);
+    },
+  });
+  expect(order).toEqual(['before, sent=false']);
+  expect(result).toMatchObject({
+    outcome: 'completed',
+    output: { reference: 'UPD-1234' },
+    change: { submitted: true, request: 'POST /updates', status: 200 },
+  });
+});
+
+test('a dry run checks the form and stops before sending', async () => {
+  const page = writePage();
+  const result = await runSkill(writeSkill, values, page, { submit: 'dry_run' });
+  expect(result).toMatchObject({ outcome: 'dry_run', output: null });
+  expect(result.change).toEqual({ submitted: false, request: 'POST /updates', status: null });
+  expect((await page.waitForSubmit()).sent).toBe(false);
+});
+
+test('without an approved submit mode a write skill sends nothing', async () => {
+  const page = writePage();
+  await expect(runSkill(writeSkill, values, page)).rejects.toMatchObject({
+    code: 'APPROVAL_REQUIRED',
+  });
+  expect((await page.waitForSubmit()).sent).toBe(false);
+});
+
+test.each<[string, Partial<SkillPagePort>, string]>([
+  ['another page', { currentUrl: () => 'https://portal.test/other' }, 'EFFECT_MISMATCH'],
+  ['a changed value', { value: async () => 'PO-9999' }, 'EFFECT_MISMATCH'],
+  [
+    'another request',
+    { formTarget: async () => ({ ...target, url: 'https://portal.test/x' }) },
+    'EFFECT_MISMATCH',
+  ],
+  ['a GET form', { formTarget: async () => ({ ...target, method: 'get' }) }, 'EFFECT_MISMATCH'],
+  ['no form', { formTarget: async () => null }, 'EFFECT_MISMATCH'],
+  [
+    'a file field',
+    { formTarget: async () => ({ ...target, hasFile: true }) },
+    'UNSUPPORTED_OPERATION',
+  ],
+  [
+    'a payment field',
+    { formTarget: async () => ({ ...target, hasPayment: true }) },
+    'UNSUPPORTED_OPERATION',
+  ],
+  ['a sign-in', { hasPasswordField: async () => true }, 'AUTH_REQUIRED'],
+])('%s stops the run before anything is sent', async (_name, override, code) => {
+  const page = writePage({
+    ...override,
+    currentUrl: override.currentUrl ?? (() => 'https://portal.test/updates'),
+  });
+  await expect(runSkill(writeSkill, values, page, { submit: 'submit' })).rejects.toMatchObject({
+    code,
+  });
+  expect((await page.waitForSubmit()).sent).toBe(false);
+});
+
+test('a problem after the submit is an unknown outcome, never a plain failure', async () => {
+  const page = writePage();
+  const { count, waitForAny } = page;
+  page.count = async (l) => ('css' in l && l.css === '#ref' ? 0 : count(l));
+  page.waitForAny = async (ls) =>
+    ls.some((l) => 'css' in l && l.css === '#ref') ? -1 : waitForAny(ls);
+  await expect(runSkill(writeSkill, values, page, { submit: 'submit' })).rejects.toMatchObject({
+    code: 'UNKNOWN_OUTCOME',
+  });
+});
+
+test('a button that does not send the approved request is blocked', async () => {
+  const page = writePage({ waitForSubmit: async () => ({ sent: false, status: null }) });
+  await expect(runSkill(writeSkill, values, page, { submit: 'submit' })).rejects.toMatchObject({
+    code: 'EFFECT_BLOCKED',
+  });
 });

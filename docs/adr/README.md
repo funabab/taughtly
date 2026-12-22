@@ -19,6 +19,7 @@ One file per decision, named `NNNN-short-title.md`. Spikes V01 to V14 in [feasib
 | [0013](0013-scheduled-checks.md) | Scheduled checks with a Forge scheduled trigger, acting as the person who set them up | Accepted |
 | [0014](0014-skill-versions.md) | Edit a published skill, publish a new version and roll back | Accepted |
 | [0015](0015-list-results.md) | Lists and tables as skill results, capped at 50 rows | Accepted |
+| [0016](0016-approved-actions.md) | Actions with approval: one approved change per run, practice site only | Accepted |
 | [0018](0018-demo-clips.md) | Demo clips of new features, and serving them with byte ranges | Accepted |
 
 ## Template

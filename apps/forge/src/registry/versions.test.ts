@@ -1,4 +1,4 @@
-import type { WorkItemPort } from '@taughtly/contracts';
+import type { SkillRunReport, WorkItemPort } from '@taughtly/contracts';
 import { contractHash, type RegisteredSkill } from '@taughtly/skill-schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -54,11 +54,11 @@ const ref = (skill: RegisteredSkill) => ({
 
 /** Tests whatever is unpublished (the draft or the next version) and lets the check save it. */
 async function passTest(env: ReturnType<typeof setup>, skill: RegisteredSkill) {
-  const { runId } = await env.runs.test(ada, {
+  const { runId } = (await env.runs.test(ada, {
     ...ref(skill),
     inputs: { order_id: 'A-1' },
     expected: { status: 'Delivered' },
-  });
+  })) as SkillRunReport;
   const report = await env.runs.check(ada, { runId });
   expect(report.test?.verdict).toBe('passed');
   return report;
@@ -145,7 +145,11 @@ describe('publishing version 2', () => {
       ['published', 'v1'],
       ['published', 'v2'],
     ]);
-    const report = await env.runs.runForAgent(grace, v1.contract.skill_id, '{"order_id":"A-1"}');
+    const report = (await env.runs.runForAgent(
+      grace,
+      v1.contract.skill_id,
+      '{"order_id":"A-1"}',
+    )) as SkillRunReport;
     expect(report.versionId).toBe('v2');
     expect(memory.runs.get(report.runId)).toMatchObject({
       versionId: 'v2',
@@ -171,11 +175,11 @@ describe('publishing version 2', () => {
   it('a test of v1 started before the edit never counts for v2', async () => {
     const env = setup();
     const draft = await env.registry.create(ada, { contract: orderStatusContract });
-    const { runId } = await env.runs.test(ada, {
+    const { runId } = (await env.runs.test(ada, {
       ...ref(draft),
       inputs: { order_id: 'A-1' },
       expected: { status: 'Delivered' },
-    });
+    })) as SkillRunReport;
     // The draft changes before the old test is read.
     await env.registry.edit(ada, { ...ref(draft), contract: renamed });
     await env.runs.check(ada, { runId });
@@ -252,7 +256,11 @@ describe('rolling back', () => {
       accountId: 'ada',
       at: back.updatedAt,
     });
-    const report = await env.runs.runForAgent(grace, v1.contract.skill_id, '{"order_id":"A-1"}');
+    const report = (await env.runs.runForAgent(
+      grace,
+      v1.contract.skill_id,
+      '{"order_id":"A-1"}',
+    )) as SkillRunReport;
     expect(report.versionId).toBe('v1');
   });
 

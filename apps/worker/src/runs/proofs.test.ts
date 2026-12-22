@@ -14,7 +14,7 @@ const ORIGIN = 'https://runs.example';
 function fakeD1() {
   const sqlite = new DatabaseSync(':memory:');
   const migrations = join(import.meta.dirname, '../../../../infrastructure/migrations/runs');
-  for (const file of ['0001_run_state.sql', '0002_run_proofs.sql']) {
+  for (const file of ['0001_run_state.sql', '0002_run_proofs.sql', '0003_change_approvals.sql']) {
     sqlite.exec(readFileSync(join(migrations, file), 'utf8'));
   }
   const d1 = {
@@ -43,8 +43,11 @@ test('a signed link opens its own run until it expires, and nothing else', async
   expect(link.url).toMatch(/^https:\/\/runs\.example\/v1\/proofs\/[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
   expect(link.expires_at).toBe(new Date(now + PROOF_LINK_MS).toISOString());
   const token = tokenOf(link.url);
-  expect(await readProofLink(KEY, token, now)).toEqual(ref);
-  expect(await readProofLink(KEY, token, now + PROOF_LINK_MS - 1)).toEqual(ref);
+  expect(await readProofLink(KEY, token, now)).toEqual({ ...ref, kind: 'after' });
+  expect(await readProofLink(KEY, token, now + PROOF_LINK_MS - 1)).toEqual({
+    ...ref,
+    kind: 'after',
+  });
   expect(await readProofLink(KEY, token, now + PROOF_LINK_MS)).toBeNull();
   expect(await readProofLink('another-key', token, now)).toBeNull();
 
@@ -98,4 +101,12 @@ test('serves the picture privately, and the same 404 for every refusal', async (
     expect(await refused?.text()).toBe('Not found');
   }
   expect(await get(`${ORIGIN}/v1/runs`)).toBeNull();
+});
+
+test('a link to the page before a change opens that picture only', async () => {
+  const now = Date.now();
+  const before = await signProofLink(KEY, ORIGIN, ref, now, 'before');
+  expect(await readProofLink(KEY, tokenOf(before.url), now)).toEqual({ ...ref, kind: 'before' });
+  const after = await signProofLink(KEY, ORIGIN, ref, now);
+  expect(before.url).not.toBe(after.url);
 });

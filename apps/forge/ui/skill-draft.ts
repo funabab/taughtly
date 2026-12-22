@@ -45,7 +45,10 @@ export interface StepDraft {
   /** What a fixed value is: `text`, or a checkbox or switch to turn on or off. */
   fixed: 'text' | 'on' | 'off';
   text: string;
-  effect: 'lookup' | 'navigation';
+  /** `submit` sends the skill's one change, after a person approves it for that run (ADR 0016). */
+  effect: 'lookup' | 'navigation' | 'submit';
+  /** For `submit`: the exact path the form sends to with POST, such as /updates. */
+  request: string;
 }
 export interface ResultDraft {
   key: number;
@@ -132,6 +135,7 @@ export const newStep = (key: number, action: StepDraft['action']): StepDraft => 
   fixed: 'text',
   text: '',
   effect: 'lookup',
+  request: '',
 });
 export const newResult = (key: number): ResultDraft => ({
   key,
@@ -246,6 +250,17 @@ export function toContract(
       errors[`step-${key}-value`] = 'Choose an input or enter the text to type.';
     }
   }
+  const submits = steps.filter(({ action, effect }) => action === 'click' && effect === 'submit');
+  if (submits.length > 1)
+    errors.steps = 'A skill can send only one change. Keep one sending click.';
+  for (const { key, request } of submits) {
+    if (!/^\/[^?#\s]*$/.test(request.trim())) {
+      errors[`step-${key}-request`] = 'Enter the path the form sends to, such as /updates.';
+    }
+  }
+  if (list && submits.length > 0) {
+    errors.results = 'A skill that sends a change reads single results, not a table or list.';
+  }
   if (list) {
     if (!toFieldName(list.title)) {
       errors['list-title'] = 'Enter a name that contains a letter from A to Z.';
@@ -280,13 +295,15 @@ export function toContract(
     const value = step.inputKey === undefined ? { literal } : inputRef(step.inputKey);
     return { id, op: 'fill', locator, value };
   });
+  const submit = submits[0];
   const shared = {
     schema_version: '1' as const,
     title: draft.title.trim(),
     intent: draft.intent.trim(),
     input_schema: describe(inputs),
     allowed_origins: origins,
-    effect: 'read_only' as const,
+    effect: submit ? ('write' as const) : ('read_only' as const),
+    ...(submit ? { submit_request: { method: 'POST' as const, path: submit.request.trim() } } : {}),
   };
   const id = `s${steps.length + 1}`;
   if (list) {
@@ -391,6 +408,45 @@ export function sampleDraft(): SkillDraft {
       result(7, 'Expected delivery', 'order-expected'),
     ],
     notFound: { by: 'test_id', text: 'no-order' },
+  };
+}
+
+/** A skill that changes data on our demo website: it asks the supplier for a delivery update. */
+export function changeSampleDraft(): SkillDraft {
+  return {
+    title: 'Request a delivery update',
+    intent: 'Ask the supplier for a delivery update on one order, with a short message.',
+    site: 'https://supplier-demo.devfunsho.me',
+    otherSites: [],
+    inputs: [
+      { ...newInput(1), title: 'Order number' },
+      { ...newInput(2), title: 'Message' },
+    ],
+    steps: [
+      { ...newStep(3, 'navigate'), path: '/updates' },
+      { ...newStep(4, 'fill'), locator: { by: 'label', text: 'Order number' }, inputKey: 1 },
+      { ...newStep(5, 'fill'), locator: { by: 'label', text: 'Message' }, inputKey: 2 },
+      {
+        ...newStep(6, 'click'),
+        locator: { by: 'button', text: 'Send request' },
+        effect: 'submit',
+        request: '/updates',
+      },
+    ],
+    results: [
+      {
+        ...newResult(7),
+        title: 'Reference number',
+        locator: { by: 'test_id', text: 'update-reference' },
+      },
+      {
+        ...newResult(8),
+        title: 'Order number',
+        locator: { by: 'test_id', text: 'update-order' },
+        mustMatch: 1,
+      },
+    ],
+    notFound: emptyLocator(),
   };
 }
 
@@ -548,8 +604,11 @@ export function fromContract(contract: NewSkillContract): { draft: SkillDraft; k
       continue;
     }
     step.locator = toLocatorDraft(node.locator);
-    if (node.op === 'click') step.effect = node.declared_effect;
-    else if ('ref' in node.value) step.inputKey = inputKeys.get(node.value.ref.split('.')[1] ?? '');
+    if (node.op === 'click') {
+      step.effect = node.declared_effect;
+      if (node.declared_effect === 'submit') step.request = contract.submit_request?.path ?? '';
+    } else if ('ref' in node.value)
+      step.inputKey = inputKeys.get(node.value.ref.split('.')[1] ?? '');
     else if (typeof node.value.literal === 'boolean')
       step.fixed = node.value.literal ? 'on' : 'off';
     else step.text = String(node.value.literal);

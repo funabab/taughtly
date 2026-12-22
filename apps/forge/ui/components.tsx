@@ -47,6 +47,8 @@ const lozengeStyles = {
   success: 'bg-success-soft text-success-ink',
   danger: 'bg-danger-soft text-danger-ink',
   information: 'bg-info-soft text-info-ink',
+  /** Solid, so a skill that changes data stands out from every status. */
+  change: 'bg-brand text-inverse',
 };
 
 export function Lozenge({

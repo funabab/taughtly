@@ -2,6 +2,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { beforeAll, expect, test } from 'vitest';
 import {
   DEVELOPMENT_ISSUER,
+  verifyApprover,
   verifyForgeCaller,
   verifyForgeInvocation,
 } from './invocation-token.js';
@@ -107,4 +108,26 @@ test('refuses a UI call without a person, from a development key, or with any ot
     expect(await verifyForgeCaller(await token(change), appId, forgeSet)).toBeNull();
   }
   expect(await verifyForgeCaller(await token({ claims: person }), '', forgeSet)).toBeNull();
+});
+
+test('only a token that names a person can approve a change', async () => {
+  const options = { appId, developmentJwks: otherJwks };
+  const person = await token({ claims: { principal: 'person-1' } });
+  expect(await verifyApprover(person, options, forgeSet)).toEqual({
+    tenantId: installation,
+    accountId: 'person-1',
+  });
+  // A Rovo action, schedule or Automation call carries no principal.
+  expect(await verifyApprover(await token(), options, forgeSet)).toBeNull();
+  const development = await token({
+    iss: DEVELOPMENT_ISSUER,
+    keys: other,
+    claims: { principal: 'tester' },
+  });
+  expect(await verifyApprover(development, options, forgeSet)).toEqual({
+    tenantId: `development:${installation}`,
+    accountId: 'tester',
+  });
+  // Without the development keys, a development token counts for nothing.
+  expect(await verifyApprover(development, { appId }, forgeSet)).toBeNull();
 });
