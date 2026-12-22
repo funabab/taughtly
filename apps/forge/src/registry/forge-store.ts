@@ -1,10 +1,11 @@
 import { Filter, FilterConditions, kvs, Sort } from '@forge/kvs';
-import type { AgentCall, RegistryStore, SkillRun } from '@taughtly/contracts';
+import type { AgentCall, ChangeRequest, RegistryStore, SkillRun } from '@taughtly/contracts';
 import { type RegisteredSkill, registeredSkillSchema } from '@taughtly/skill-schema';
 
 const SKILL = 'skill';
 const AGENT_CALL = 'agent-call';
 const SKILL_RUN = 'skill-run';
+const CHANGE_REQUEST = 'change-request';
 const KEEP_30_DAYS = { ttl: { unit: 'DAYS', value: 30 } } as const;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 5;
@@ -59,6 +60,7 @@ const atRevision = <T extends { revision: number }>(revision: number) =>
   new Filter<T>().and('revision', FilterConditions.equalTo(revision));
 
 const getRun = (runId: string) => kvs.entity<SkillRun>(SKILL_RUN).get(runId);
+const getChange = (changeId: string) => kvs.entity<ChangeRequest>(CHANGE_REQUEST).get(changeId);
 
 /** Forge does not document an error code for a failed condition, so check what is stored instead. */
 async function commitIfUnchanged(
@@ -149,4 +151,40 @@ export const forgeStore: RegistryStore = {
           )
           .execute(),
     ),
+
+  getChange,
+
+  async insertChange(change) {
+    await kvs.entity<ChangeRequest>(CHANGE_REQUEST).set(change.changeId, change, KEEP_30_DAYS);
+  },
+
+  replaceChange: (change, expectedRevision) =>
+    commitIfUnchanged(
+      () => getChange(change.changeId),
+      expectedRevision,
+      () =>
+        kvs
+          .transact()
+          .set(
+            change.changeId,
+            change,
+            {
+              entityName: CHANGE_REQUEST,
+              conditions: atRevision<ChangeRequest>(expectedRevision),
+            },
+            KEEP_30_DAYS,
+          )
+          .execute(),
+    ),
+
+  async listChangesOf(accountId) {
+    const { results } = await kvs
+      .entity<ChangeRequest>(CHANGE_REQUEST)
+      .query()
+      .index('by-actor', { partition: [accountId] })
+      .sort(Sort.DESC)
+      .limit(RECENT_CALLS)
+      .getMany();
+    return results.map(({ value }) => value);
+  },
 };

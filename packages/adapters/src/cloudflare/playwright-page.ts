@@ -14,7 +14,7 @@ const SUBMIT_WAIT_MS = 6_000;
 
 /**
  * Stops every request that could change data, except a write skill's one declared submit request,
- * and that only once, while the runtime has opened the gate just before the approved click (ADR 0013).
+ * and that only once, while the runtime has opened the gate just before the approved click (ADR 0015).
  *
  * This cannot see what a server does with a GET, so a site that changes data on GET is not covered.
  */

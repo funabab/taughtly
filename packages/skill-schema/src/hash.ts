@@ -18,7 +18,7 @@ export async function contractHash(value: unknown): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** The hash an approval binds (ADR 0013): contract version, inputs, planned change and approver. */
+/** The hash an approval binds (ADR 0015): contract version, inputs, planned change and approver. */
 export function approvalHash(subject: {
   contractHash: string;
   versionId: string;

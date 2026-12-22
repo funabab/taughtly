@@ -76,7 +76,7 @@ export async function verifyForgeCaller(
   };
 }
 
-/** A person who may approve a change, and the tenant their approval belongs to (ADR 0013). */
+/** A person who may approve a change, and the tenant their approval belongs to (ADR 0015). */
 export interface Approver {
   tenantId: string;
   accountId: string;

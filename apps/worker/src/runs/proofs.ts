@@ -38,7 +38,7 @@ export async function signProofLink(
   kind: ProofKind = 'after',
 ): Promise<ProofLink> {
   const expiresAt = now + PROOF_LINK_MS;
-  // Links from before ADR 0013 have three parts and always mean `after`.
+  // Links from before ADR 0015 have three parts and always mean `after`.
   const parts =
     kind === 'after'
       ? [ref.tenantId, ref.runId, expiresAt]

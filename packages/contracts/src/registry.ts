@@ -146,7 +146,7 @@ export interface SkillRunReport {
   message: string;
   /** A picture of the page as the run left it, behind a link that expires (ADR 0011). */
   proof: RunView['proof'];
-  /** For a submitted change: the page just before the submit (ADR 0013). */
+  /** For a submitted change: the page just before the submit (ADR 0015). */
   proofBefore?: RunView['proof_before'];
   /**
    * For agents, once finished with a result: the values and their source in one line, such as
@@ -216,7 +216,7 @@ export interface AgentCall {
 
 /**
  * A change a write skill would make, waiting for the person who asked to approve it in the Taughtly
- * page in Jira (ADR 0013). Only that person can see or approve it.
+ * page in Jira (ADR 0015). Only that person can see or approve it.
  */
 export interface ChangeRequest {
   changeId: string;

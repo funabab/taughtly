@@ -31,7 +31,7 @@ export default {
         return page('Orders', search('/orders', number) + result(number));
       case '/reports':
         return page('Reports', reports(url.searchParams));
-      // Changes something, in pretend: a skill that writes is taught and tested here (ADR 0013).
+      // Changes something, in pretend: a skill that writes is taught and tested here (ADR 0015).
       case '/updates':
         return request.method === 'POST' ? sendUpdate(request) : page(UPDATE_TITLE, updateForm());
       case '/test/post-search':

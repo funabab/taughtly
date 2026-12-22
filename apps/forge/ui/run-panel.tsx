@@ -3,15 +3,175 @@ import { ArrowLeft02Icon, Loading03Icon } from '@hugeicons/core-free-icons';
 import type { AddedResult, SkillRunReport } from '@taughtly/contracts';
 import { Icon } from '@taughtly/shared-ui';
 import type { ObjectSchema, RegisteredSkill } from '@taughtly/skill-schema';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import type { ChangeNeeded } from '../src/registry/runs.js';
 import { messageOf, registry } from './api.js';
+import { approveChange } from './approvals.js';
 import { Button, Field, Message } from './components.js';
 import { type FieldTexts, toFieldValues } from './field-values.js';
+import { ChangesData } from './library.js';
 
 const POLL_MS = 2_000;
 const MAX_READ_FAILURES = 3;
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const time = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
+
+const needsApproval = (answer: SkillRunReport | ChangeNeeded): answer is ChangeNeeded =>
+  'approvalRequired' in answer;
+
+/** Reads a run until it finishes, while `isOpen` says the page still shows it. */
+async function followRun(first: SkillRunReport, isOpen: () => boolean) {
+  let current = first;
+  let readFailures = 0;
+  while (!current.finished && isOpen()) {
+    await wait(POLL_MS);
+    if (!isOpen()) break;
+    try {
+      current = await registry.checkRun(current.runId);
+      readFailures = 0;
+    } catch (error) {
+      // The run continues without this page, so one failed read is not a failed run.
+      if (++readFailures >= MAX_READ_FAILURES) throw error;
+    }
+  }
+  return current;
+}
+
+/**
+ * The exact change a skill will make, and the only place it can be approved (ADR 0015). Approving
+ * asks the runtime for a 15-minute, one-use approval of exactly these values, then sends it.
+ */
+export function ChangeApproval({
+  change,
+  skill,
+  schema,
+  onDone,
+  onDismiss,
+}: {
+  change: Pick<ChangeNeeded, 'changeId' | 'skillName' | 'plan' | 'expiresAt' | 'purpose'> & {
+    inputs: Record<string, string | number | boolean>;
+  };
+  /** The version the change was planned on. */
+  skill: Pick<RegisteredSkill, 'contract' | 'contractHash'>;
+  schema: ObjectSchema;
+  onDone?: (report: SkillRunReport) => void;
+  onDismiss?: () => void;
+}) {
+  const [state, setState] = useState<'idle' | 'approving' | 'running' | 'done'>('idle');
+  const [failure, setFailure] = useState('');
+  const [report, setReport] = useState<SkillRunReport>();
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
+  const expired = Date.parse(change.expiresAt) <= Date.now();
+  const { plan } = change;
+
+  async function approve() {
+    setFailure('');
+    setState('approving');
+    try {
+      const approvalId = await approveChange(skill, change.inputs);
+      setState('running');
+      const finished = await followRun(
+        await registry.runApproved(change.changeId, approvalId),
+        () => open.current,
+      );
+      setReport(finished);
+      setState('done');
+      onDone?.(finished);
+    } catch (error) {
+      setFailure(error instanceof Error && !('detail' in error) ? error.message : messageOf(error));
+      setState('idle');
+    }
+  }
+
+  if (report) return <Outcome report={report} schema={schema} />;
+  return (
+    <section
+      aria-labelledby={`change-${change.changeId}`}
+      className="rounded-xl border border-line-strong bg-surface p-5"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 id={`change-${change.changeId}`} className="text-base leading-5">
+          Approve this change to “{change.skillName}”
+        </h2>
+        <ChangesData />
+      </div>
+      <p className="mt-1 text-subtle">
+        {change.purpose === 'test'
+          ? 'This test runs on our practice site, so it really sends the form.'
+          : 'Nothing has been sent yet. Check every value: this is exactly what will be sent.'}
+      </p>
+      <dl className="mt-4 divide-y divide-line rounded-lg border border-line">
+        <Row term="Site">{plan.site}</Row>
+        <Row term="Page">{plan.page}</Row>
+        {plan.fields.map(({ field, value }) => (
+          <Row key={field} term={field}>
+            “{String(value)}”
+          </Row>
+        ))}
+        <Row term="Button">“{plan.button}”</Row>
+        <Row term="Request">
+          {plan.request.method} {new URL(plan.request.url).pathname}
+        </Row>
+      </dl>
+      <p className="mt-3 text-subtlest text-xs">
+        Your approval covers this one run with these exact values, and it ends at{' '}
+        {time.format(new Date(change.expiresAt))}. If anything differs when it runs, nothing is
+        sent.
+      </p>
+      {failure && (
+        <div className="mt-4">
+          <Message title="Not sent">{failure}</Message>
+        </div>
+      )}
+      {expired ? (
+        <div className="mt-4">
+          <Message title="This request expired">
+            Nobody approved it within 15 minutes, so nothing was sent. Ask for it again.
+          </Message>
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button appearance="primary" disabled={state !== 'idle'} onClick={() => void approve()}>
+            {state !== 'idle' && (
+              <Icon icon={Loading03Icon} size={16} className="motion-safe:animate-spin" />
+            )}
+            {state === 'approving'
+              ? 'Approving…'
+              : state === 'running'
+                ? 'Sending…'
+                : 'Approve and send'}
+          </Button>
+          {onDismiss && (
+            <Button disabled={state !== 'idle'} onClick={onDismiss}>
+              Not now
+            </Button>
+          )}
+        </div>
+      )}
+      {state === 'running' && (
+        <p role="status" className="mt-3 text-subtle">
+          A cloud browser is filling in the form. This can take up to a minute.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Row({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-1 px-4 py-2.5 sm:grid-cols-[10rem_1fr]">
+      <dt className="text-subtle">{term}</dt>
+      <dd className="min-w-0 break-words font-medium">{children}</dd>
+    </div>
+  );
+}
 
 function SchemaFields({
   schema,
@@ -106,13 +266,30 @@ function Result({ report, schema }: { report: SkillRunReport; schema: ObjectSche
   );
 }
 
-/** The page as the cloud browser left it. Supporting proof only: the values above were checked. */
+/** Pictures of the page: before and after a sent change, or the page a result was read from. */
 function Proof({ report }: { report: SkillRunReport }) {
-  const [broken, setBroken] = useState(false);
-  if (!report.proof || broken) return null;
-  const { url, expires_at } = report.proof;
+  if (!report.proofBefore) return <Picture link={report.proof} />;
   return (
-    <figure className="mt-4">
+    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <Picture link={report.proofBefore} caption="Before the change was sent." />
+      <Picture link={report.proof} caption="After the change was sent." />
+    </div>
+  );
+}
+
+/** The page as the cloud browser saw it. Supporting proof only: the values above were checked. */
+function Picture({
+  link,
+  caption,
+}: {
+  link: SkillRunReport['proof'] | undefined;
+  caption?: string;
+}) {
+  const [broken, setBroken] = useState(false);
+  if (!link || broken) return null;
+  const { url, expires_at } = link;
+  return (
+    <figure className={caption ? '' : 'mt-4'}>
       <button
         type="button"
         className="block w-full overflow-hidden rounded-xl border border-line bg-neutral text-left focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -127,8 +304,8 @@ function Proof({ report }: { report: SkillRunReport }) {
         />
       </button>
       <figcaption className="mt-2 text-subtlest text-xs">
-        The page as the cloud browser saw it. Select it to open full size. The link works until{' '}
-        {dateTime.format(new Date(expires_at))}.
+        {caption ?? 'The page as the cloud browser saw it.'} Select it to open full size. The link
+        works until {dateTime.format(new Date(expires_at))}.
       </figcaption>
     </figure>
   );
@@ -204,6 +381,9 @@ export function RunPanel({
 }) {
   const isTest = skill.status === 'draft';
   const { title, intent, input_schema, output_schema } = skill.contract;
+  const changesData = skill.contract.effect === 'write';
+  // A change gets a new reference each time, so its test has no values to expect.
+  const expectsValues = isTest && !changesData;
   const formRef = useRef<HTMLFormElement>(null);
   const isOpen = useRef(true);
   const [inputs, setInputs] = useState<FieldTexts>({});
@@ -213,6 +393,9 @@ export function RunPanel({
     expected?: Record<string, string>;
   }>({});
   const [report, setReport] = useState<SkillRunReport>();
+  const [pending, setPending] = useState<
+    ChangeNeeded & { inputs: Record<string, string | number | boolean> }
+  >();
   const [failure, setFailure] = useState('');
   const [phase, setPhase] = useState<'idle' | 'running' | 'publishing'>('idle');
 
@@ -224,30 +407,18 @@ export function RunPanel({
   }, []);
 
   async function follow(first: SkillRunReport) {
-    let current = first;
-    let readFailures = 0;
-    while (!current.finished && isOpen.current) {
-      await wait(POLL_MS);
-      if (!isOpen.current) return;
-      try {
-        current = await registry.checkRun(current.runId);
-        readFailures = 0;
-      } catch (error) {
-        // The run continues without this page, so one failed read is not a failed run.
-        if (++readFailures >= MAX_READ_FAILURES) throw error;
-      }
-    }
-    setReport(current);
+    const current = await followRun(first, () => isOpen.current);
+    if (isOpen.current) setReport(current);
   }
 
   async function start(event: FormEvent) {
     event.preventDefault();
     const typedInputs = toFieldValues(input_schema, inputs);
-    const typedExpected = toFieldValues(output_schema, isTest ? expected : {});
-    if (!typedInputs.ok || (isTest && !typedExpected.ok)) {
+    const typedExpected = toFieldValues(output_schema, expectsValues ? expected : {});
+    if (!typedInputs.ok || (expectsValues && !typedExpected.ok)) {
       setErrors({
         inputs: typedInputs.ok ? {} : typedInputs.errors,
-        expected: !isTest || typedExpected.ok ? {} : typedExpected.errors,
+        expected: !expectsValues || typedExpected.ok ? {} : typedExpected.errors,
       });
       requestAnimationFrame(() =>
         formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
@@ -257,13 +428,18 @@ export function RunPanel({
     setErrors({});
     setFailure('');
     setReport(undefined);
+    setPending(undefined);
     setPhase('running');
     try {
-      await follow(
-        isTest && typedExpected.ok
-          ? await registry.test(skill, typedInputs.values, typedExpected.values)
-          : await registry.run(skill, typedInputs.values),
-      );
+      const answer = isTest
+        ? await registry.test(
+            skill,
+            typedInputs.values,
+            typedExpected.ok ? typedExpected.values : {},
+          )
+        : await registry.run(skill, typedInputs.values);
+      if (needsApproval(answer)) setPending({ ...answer, inputs: typedInputs.values });
+      else await follow(answer);
     } catch (error) {
       setFailure(messageOf(error));
     } finally {
@@ -297,6 +473,16 @@ export function RunPanel({
         {isTest ? 'Test' : 'Run'} “{title}”
       </h1>
       <p className="mt-2 break-words text-subtle">{intent}</p>
+      {changesData && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-subtle">
+          <ChangesData />
+          <span>
+            {isTest
+              ? 'The test fills in the form and checks it, then stops before sending, except on our practice site.'
+              : 'You see the exact change first, and nothing is sent until you approve it.'}
+          </span>
+        </div>
+      )}
 
       <form ref={formRef} onSubmit={start} noValidate className="mt-6">
         <fieldset disabled={busy} className="space-y-5">
@@ -310,7 +496,7 @@ export function RunPanel({
             examples={examples}
             onChange={(name, text) => setInputs((current) => ({ ...current, [name]: text }))}
           />
-          {isTest && (
+          {expectsValues && (
             <section className="pt-4">
               <h2 className="text-base leading-5">Expected results</h2>
               <p className="mt-1 mb-4 text-subtle">
@@ -339,7 +525,7 @@ export function RunPanel({
           {phase === 'running' && (
             <Icon icon={Loading03Icon} size={16} className="motion-safe:animate-spin" />
           )}
-          {isTest ? 'Run test' : 'Run skill'}
+          {isTest ? 'Run test' : changesData ? 'Review change' : 'Run skill'}
         </Button>
       </form>
 
@@ -351,6 +537,18 @@ export function RunPanel({
         )}
         {report?.finished && <Outcome report={report} schema={output_schema} />}
       </div>
+      {pending && (
+        <div className="mt-2">
+          <ChangeApproval
+            key={pending.changeId}
+            change={pending}
+            skill={skill}
+            schema={output_schema}
+            onDone={setReport}
+            onDismiss={() => setPending(undefined)}
+          />
+        </div>
+      )}
       {failure && (
         <div className="mt-4">
           <Message title={isTest && passed ? 'The skill wasn’t published' : 'No result'}>
@@ -379,7 +577,7 @@ const testTitles = {
   inconclusive: 'The test couldn’t finish',
 };
 
-function Outcome({ report, schema }: { report: SkillRunReport; schema: ObjectSchema }) {
+export function Outcome({ report, schema }: { report: SkillRunReport; schema: ObjectSchema }) {
   const { error, result, test } = report;
   const reason = [error?.message, error?.nextAction].filter(Boolean).join(' ');
   if (test) {
@@ -390,7 +588,11 @@ function Outcome({ report, schema }: { report: SkillRunReport; schema: ObjectSch
           title={testTitles[test.verdict]}
         >
           {test.verdict === 'passed'
-            ? 'The website showed exactly what you expected. You can publish this skill now.'
+            ? result?.outcome === 'dry_run'
+              ? 'The form, every field and the request it sends were all found and checked. The test stopped before sending. You can publish this skill now.'
+              : result?.change?.submitted
+                ? 'The form was sent on the practice site and the confirmation was checked. You can publish this skill now.'
+                : 'The website showed exactly what you expected. You can publish this skill now.'
             : reason ||
               test.problems
                 .map(({ field, message }) =>
@@ -415,11 +617,19 @@ function Outcome({ report, schema }: { report: SkillRunReport; schema: ObjectSch
     <>
       <Message
         appearance="success"
-        title={result.outcome === 'not_found' ? 'Nothing found' : 'Verified result'}
+        title={
+          result.change?.submitted
+            ? 'Change sent'
+            : result.outcome === 'not_found'
+              ? 'Nothing found'
+              : 'Verified result'
+        }
       >
-        {result.outcome === 'not_found'
-          ? 'The website itself reported that nothing matches.'
-          : 'Every check in this skill passed.'}
+        {result.change?.submitted
+          ? `The approved request (${result.change.request}) was sent once, and the confirmation was checked.`
+          : result.outcome === 'not_found'
+            ? 'The website itself reported that nothing matches.'
+            : 'Every check in this skill passed.'}
       </Message>
       <Result report={report} schema={schema} />
       <Proof report={report} />

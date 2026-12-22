@@ -9,11 +9,11 @@ import {
   type FieldValues,
   FORBIDDEN_WRITE,
   type ObjectSchema,
+  planChange,
   type SkillAssertion,
   type SkillContract,
   type SkillLocator,
   type SkillValue,
-  planChange,
   validateFields,
 } from '@taughtly/skill-schema';
 
@@ -29,7 +29,7 @@ export class SkillRunError extends Error {
 }
 
 /**
- * How a write skill's submit step is handled (ADR 0013). `read`: there must be none. `dry_run`: check
+ * How a write skill's submit step is handled (ADR 0015). `read`: there must be none. `dry_run`: check
  * everything up to the submit, then stop. `submit`: a person approved this exact change for this run.
  */
 export type SubmitMode = 'read' | 'dry_run' | 'submit';
@@ -225,7 +225,7 @@ export async function runSkill(
 
 /**
  * Proves, without sending anything, that pressing the button would make exactly the planned change.
- * Any difference stops the run (ADR 0013).
+ * Any difference stops the run (ADR 0015).
  */
 async function checkBeforeSubmit(
   skill: SkillContract,

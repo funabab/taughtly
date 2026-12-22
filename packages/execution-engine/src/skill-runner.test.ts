@@ -323,7 +323,8 @@ test('a problem after the submit is an unknown outcome, never a plain failure', 
   const page = writePage();
   const { count, waitForAny } = page;
   page.count = async (l) => ('css' in l && l.css === '#ref' ? 0 : count(l));
-  page.waitForAny = async (ls) => (ls.some((l) => 'css' in l && l.css === '#ref') ? -1 : waitForAny(ls));
+  page.waitForAny = async (ls) =>
+    ls.some((l) => 'css' in l && l.css === '#ref') ? -1 : waitForAny(ls);
   await expect(runSkill(writeSkill, values, page, { submit: 'submit' })).rejects.toMatchObject({
     code: 'UNKNOWN_OUTCOME',
   });

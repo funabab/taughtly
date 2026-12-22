@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import {
   type AddedResult,
   addResultInputSchema,
+  approveChangeInputSchema,
+  type ChangeRequest,
   type CommentVisibility,
+  changeIdInputSchema,
   type RegistryActor,
   type RegistryError,
   type RegistryStore,
@@ -19,8 +22,11 @@ import {
   type WorkItemPort,
 } from '@taughtly/contracts';
 import {
+  APPROVAL_TTL_MS,
+  type ChangePlan,
   type FieldValues,
   type ObjectSchema,
+  planChange,
   type RegisteredSkill,
   validateFields,
 } from '@taughtly/skill-schema';
@@ -57,6 +63,42 @@ interface Dependencies {
   wait?: (ms: number) => Promise<void>;
 }
 
+/** A write skill's run or test that waits for the person to approve the exact change in Jira. */
+export interface ChangeNeeded {
+  approvalRequired: true;
+  changeId: string;
+  skillName: string;
+  purpose: ChangeRequest['purpose'];
+  plan: ChangePlan;
+  expiresAt: string;
+  /** The exact change in words, for a person or an agent to show as it is. */
+  change: string;
+  message: string;
+}
+
+/** A change request as the person who asked sees it, with what the page needs to approve it. */
+export interface ChangeView extends ChangeRequest {
+  expired: boolean;
+  /** The version the change was planned on. The page sends it with the approval. */
+  skill: { contract: RegisteredSkill['contract']; contractHash: string } | null;
+}
+
+/** The exact change in plain words. Website text cannot start a new line in it. */
+export function describeChange(plan: ChangePlan): string {
+  const line = (value: unknown) =>
+    String(value)
+      .replace(/[\s\p{Cc}]+/gu, ' ')
+      .trim();
+  const fields = plan.fields.map(({ field, value }) => `${line(field)}: “${line(value)}”`);
+  const path = new URL(plan.request.url).pathname;
+  return [
+    `Site: ${plan.site}`,
+    `Page: ${plan.page}`,
+    `Fills in: ${fields.join('; ') || 'nothing'}`,
+    `Presses: “${line(plan.button)}”, which sends ${plan.request.method} ${path}`,
+  ].join('. ');
+}
+
 const runNotFound = () =>
   new RegistryFailure({
     code: 'RUN_NOT_FOUND',
@@ -91,6 +133,8 @@ export function judgeTest(view: RunView, expected: FieldValues): TestVerdict | n
     };
   }
   const { outcome, output } = view.result;
+  // A write skill's test stopped before its submit, after every check passed (ADR 0015).
+  if (outcome === 'dry_run') return { verdict: 'passed', problems: [] };
   if (outcome === 'not_found' || !output) {
     return {
       verdict: 'failed',
@@ -111,6 +155,7 @@ export function toAnswer(
   { outcome, output, evidence }: RunResult,
   titles: Record<string, string>,
   proof: RunView['proof'] = null,
+  proofBefore: RunView['proof_before'] = null,
 ) {
   const line = (value: string) => value.replace(/[\s\p{Cc}]+/gu, ' ').trim();
   const values = Object.entries(output ?? {}).map(
@@ -121,6 +166,10 @@ export function toAnswer(
       ? 'The website reported that nothing matches'
       : values.join('; ');
   const read = `${said} (read from ${line(evidence.source_url)} at ${readableTime(evidence.observed_at)})`;
+  if (proofBefore) {
+    const after = proof ? ` Proof after: ${line(proof.url)}` : '';
+    return `${read} Proof before: ${line(proofBefore.url)}${after}`;
+  }
   return proof ? `${read} Proof: ${line(proof.url)}` : read;
 }
 
@@ -146,6 +195,7 @@ export function createRuns({
     inputs: FieldValues,
     purpose: SkillRun['purpose'],
     expected?: FieldValues,
+    approvalId?: string,
   ): Promise<SkillRunReport> {
     const response = await runner.start({
       skill: contract,
@@ -153,6 +203,9 @@ export function createRuns({
       inputs,
       idempotency_key: randomUUID(),
       actor_account_id: actor.accountId,
+      purpose,
+      trigger: 'person',
+      ...(approvalId ? { approval_id: approvalId } : {}),
     });
     if (!response.ok) {
       const error = toRunError(response.error);
@@ -230,8 +283,67 @@ export function createRuns({
       addedTo: run.delivery?.status === 'posted' ? run.delivery.issueKey : null,
       message: describe(view, run.skillName),
       proof: view.proof ?? null,
+      proofBefore: view.proof_before ?? null,
     };
   }
+
+  /** Records what a write skill would change, for the person who asked to approve in Jira. */
+  async function requestChange(
+    actor: RegistryActor,
+    skill: RegisteredSkill,
+    inputs: FieldValues,
+    purpose: ChangeRequest['purpose'],
+    requestedVia: ChangeRequest['requestedVia'],
+  ): Promise<ChangeNeeded> {
+    const plan = planChange(skill.contract, inputs);
+    if (!plan) throw new Error('Only a write skill needs an approval.');
+    const created = now();
+    const change: ChangeRequest = {
+      changeId: randomUUID(),
+      skillId: skill.contract.skill_id,
+      versionId: skill.contract.version_id,
+      contractHash: skill.contractHash,
+      skillName: skill.contract.title,
+      actorAccountId: actor.accountId,
+      purpose,
+      requestedVia,
+      inputs,
+      plan,
+      createdAt: created.toISOString(),
+      expiresAt: new Date(created.getTime() + APPROVAL_TTL_MS).toISOString(),
+      status: 'pending',
+      revision: 1,
+    };
+    await store.insertChange(change);
+    const words = describeChange(plan);
+    return {
+      approvalRequired: true,
+      changeId: change.changeId,
+      skillName: change.skillName,
+      purpose,
+      plan,
+      expiresAt: change.expiresAt,
+      change: words,
+      message:
+        `“${change.skillName}” changes data, so nothing was sent yet. ` +
+        'The person must approve this exact change in the Taughtly app in Jira (Apps > Taughtly) within 15 minutes. ' +
+        'Rovo and other agents cannot approve it.',
+    };
+  }
+
+  async function getOwnChange(actor: RegistryActor, changeId: unknown): Promise<ChangeRequest> {
+    const parsed = changeIdInputSchema.safeParse({ changeId });
+    const change = parsed.success ? await store.getChange(parsed.data.changeId) : undefined;
+    if (change?.actorAccountId !== actor.accountId) {
+      throw new RegistryFailure({
+        code: 'RUN_NOT_FOUND',
+        message: 'No change request with that ID is available to you.',
+      });
+    }
+    return change;
+  }
+
+  const isExpired = (change: ChangeRequest) => Date.parse(change.expiresAt) <= now().getTime();
 
   async function check(actor: RegistryActor, runId: string): Promise<SkillRunReport> {
     const run = await getOwnRun(actor, runId);
@@ -268,14 +380,19 @@ export function createRuns({
       const skill = await store.get(current.skillId);
       const fields = Object.entries(skill?.contract.output_schema.properties ?? {});
       const titles = Object.fromEntries(fields.map(([name, { title }]) => [name, title ?? name]));
-      current = { ...current, answer: toAnswer(current.result, titles, current.proof) };
+      const said = toAnswer(current.result, titles, current.proof, current.proofBefore ?? null);
+      // A sent change says so first, so nobody mistakes it for a lookup.
+      current = {
+        ...current,
+        answer: current.result.change?.submitted ? `Change sent. ${said}` : said,
+      };
     }
     return forAgent(current);
   }
 
   return {
     /** Tests a draft against a value the author looked up themselves. */
-    async test(actor: RegistryActor, input: unknown): Promise<SkillRunReport> {
+    async test(actor: RegistryActor, input: unknown): Promise<SkillRunReport | ChangeNeeded> {
       const { skillId, expectedRevision, inputs, expected } =
         startSkillTestInputSchema.parse(input);
       const skill = await registry.getOwned(actor, skillId, expectedRevision);
@@ -287,6 +404,18 @@ export function createRuns({
       }
       const { input_schema, output_schema } = skill.contract;
       const values = checkFields(input_schema, inputs, 'inputs');
+      if (skill.contract.effect === 'write') {
+        // A changed record has a new reference each time, so there is nothing fixed to expect.
+        try {
+          return await start(actor, skill, values, 'test', {});
+        } catch (error) {
+          // Only a practice site really submits in a test, and that needs an approval too.
+          if (!(error instanceof RegistryFailure) || error.detail.code !== 'APPROVAL_REQUIRED') {
+            throw error;
+          }
+          return requestChange(actor, skill, values, 'test', 'app');
+        }
+      }
       return start(
         actor,
         skill,
@@ -297,11 +426,123 @@ export function createRuns({
     },
 
     /** Starts a published skill from the page, which then reads the run until it finishes. */
-    async start(actor: RegistryActor, input: unknown): Promise<SkillRunReport> {
+    async start(actor: RegistryActor, input: unknown): Promise<SkillRunReport | ChangeNeeded> {
       const { skillId, inputs } = startSkillRunInputSchema.parse(input);
       const skill = await registry.getVisible(actor, skillId);
       requirePublished(skill);
-      return start(actor, skill, checkFields(skill.contract.input_schema, inputs, 'inputs'), 'use');
+      const values = checkFields(skill.contract.input_schema, inputs, 'inputs');
+      if (skill.contract.effect === 'write') {
+        return requestChange(actor, skill, values, 'use', 'app');
+      }
+      return start(actor, skill, values, 'use');
+    },
+
+    /** The person's change requests from the last 30 days, newest first, with what approving needs. */
+    async listChanges(actor: RegistryActor): Promise<ChangeView[]> {
+      const changes = await store.listChangesOf(actor.accountId);
+      return Promise.all(
+        changes.map(async (change) => {
+          const skill = await store.get(change.skillId);
+          const same = skill?.contractHash === change.contractHash;
+          return {
+            ...change,
+            expired: change.status === 'pending' && isExpired(change),
+            skill:
+              skill && same ? { contract: skill.contract, contractHash: skill.contractHash } : null,
+          };
+        }),
+      );
+    },
+
+    /**
+     * Starts the approved change. Only the Taughtly page calls this, right after the person approved
+     * it there. The runtime checks the approval itself: same values, page, request and person, once.
+     */
+    async runApproved(actor: RegistryActor, input: unknown): Promise<SkillRunReport> {
+      const parsed = approveChangeInputSchema.safeParse(input);
+      if (!parsed.success) {
+        throw new RegistryFailure({ code: 'INPUT_INVALID', message: 'Approve a change first.' });
+      }
+      const change = await getOwnChange(actor, parsed.data.changeId);
+      if (change.status !== 'pending') {
+        throw new RegistryFailure({
+          code: 'APPROVAL_INVALID',
+          message: 'This change was already approved and run. Ask for it again to repeat it.',
+        });
+      }
+      if (isExpired(change)) {
+        throw new RegistryFailure({
+          code: 'APPROVAL_EXPIRED',
+          message: 'This change waited more than 15 minutes. Ask for it again.',
+        });
+      }
+      const skill = await store.get(change.skillId);
+      if (!skill || skill.contractHash !== change.contractHash) {
+        throw new RegistryFailure({
+          code: 'APPROVAL_INVALID',
+          message: 'The skill changed since this change was asked for. Ask for it again.',
+        });
+      }
+      if (change.purpose === 'use') requirePublished(skill);
+      // Claim it first, so the same request can never start two runs.
+      const claimed: ChangeRequest = {
+        ...change,
+        status: 'approved',
+        approvalId: parsed.data.approvalId,
+        approvedAt: now().toISOString(),
+        revision: change.revision + 1,
+      };
+      if (!(await store.replaceChange(claimed, change.revision))) {
+        throw new RegistryFailure({
+          code: 'RESOURCE_CONFLICT',
+          message: 'This change is already being run.',
+        });
+      }
+      // If the runtime refuses, nothing was sent, and this request stays used: ask again.
+      const report = await start(
+        actor,
+        skill,
+        change.inputs,
+        change.purpose,
+        change.purpose === 'test' ? {} : undefined,
+        parsed.data.approvalId,
+      );
+      const started = { ...claimed, runId: report.runId, revision: claimed.revision + 1 };
+      if (!(await store.replaceChange(started, claimed.revision))) {
+        console.error(JSON.stringify({ event: 'change.run_not_recorded', runId: report.runId }));
+      }
+      return report;
+    },
+
+    /** For agents: whether the person approved, and once the change ran, its verified answer. */
+    async checkChangeForAgent(actor: RegistryActor, changeId: unknown) {
+      const change = await getOwnChange(actor, changeId);
+      if (change.status === 'pending') {
+        const expired = isExpired(change);
+        return {
+          approvalRequired: true as const,
+          changeId: change.changeId,
+          skillName: change.skillName,
+          approved: false,
+          expired,
+          change: describeChange(change.plan),
+          message: expired
+            ? 'Nobody approved this change within 15 minutes, so nothing was sent. Ask again to repeat it.'
+            : 'Not approved yet, so nothing was sent. The person approves it in the Taughtly app in Jira (Apps > Taughtly).',
+        };
+      }
+      if (!change.runId) {
+        return {
+          approvalRequired: true as const,
+          changeId: change.changeId,
+          skillName: change.skillName,
+          approved: true,
+          expired: false,
+          change: describeChange(change.plan),
+          message: 'Approved, but the run did not start. Nothing was sent.',
+        };
+      }
+      return waitForAgent(actor, await check(actor, change.runId));
     },
 
     check: (actor: RegistryActor, input: unknown) =>
@@ -312,6 +553,10 @@ export function createRuns({
       const skill = await registry.getVisible(actor, skillId);
       requirePublished(skill);
       const inputs = checkFields(skill.contract.input_schema, parseInputs(inputsJson), 'inputs');
+      // An agent can ask for a change, never approve it (ADR 0015).
+      if (skill.contract.effect === 'write') {
+        return requestChange(actor, skill, inputs, 'use', 'agent');
+      }
       return waitForAgent(actor, await start(actor, skill, inputs, 'use'));
     },
 

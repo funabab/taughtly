@@ -13,6 +13,7 @@ import { describeCheck, type RecordedDraft } from './recorded-draft.js';
 import { RecordingChecks } from './recording-checks.js';
 import {
   canUseSection,
+  changeSampleDraft,
   type DraftErrors,
   emptyLocator,
   type FieldType,
@@ -65,6 +66,7 @@ const actionLabels: Record<StepDraft['action'], string> = {
 const effectLabels: Record<StepDraft['effect'], string> = {
   lookup: 'Searches or shows data',
   navigation: 'Opens another page',
+  submit: 'Sends a change (needs approval)',
 };
 
 const MAX_FIELDS = 20;
@@ -329,6 +331,16 @@ export function SkillForm({
             }}
           >
             Fill in a sample skill
+          </Button>
+          <Button
+            className="mt-4 ml-2"
+            onClick={() => {
+              setDraft(changeSampleDraft());
+              setErrors({});
+              nextKey.current = SAMPLE_KEYS;
+            }}
+          >
+            Fill in a sample that sends a change
           </Button>
           <p className="mt-1 text-subtlest text-xs">
             Uses Northwind Supply, a made-up supplier website. Replaces what you have entered.
@@ -700,7 +712,7 @@ function StepFields({
   inputOptions: ReactNode;
   onChange: (part: Partial<StepDraft>) => void;
 }) {
-  const { key, action, path, locator, inputKey, fixed, text, effect } = step;
+  const { key, action, path, locator, inputKey, fixed, text, effect, request } = step;
   if (action === 'navigate') {
     return (
       <Field
@@ -731,7 +743,7 @@ function StepFields({
         onChange={(value) => onChange({ locator: value })}
       />
       {action === 'click' ? (
-        <div className="sm:max-w-60">
+        <div className="grid gap-4 sm:grid-cols-[15rem_1fr]">
           <Field label="What the click does">
             {(control) => (
               <select
@@ -745,6 +757,24 @@ function StepFields({
               </select>
             )}
           </Field>
+          {effect === 'submit' && (
+            <Field
+              label="Path it sends to with POST"
+              required
+              hint="Only this request may be sent, once, after a person approves the exact change. No payments, deletes, sign-ins or uploads."
+              error={errors[`step-${key}-request`]}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  value={request}
+                  maxLength={300}
+                  placeholder="/updates"
+                  onChange={(event) => onChange({ request: event.target.value })}
+                />
+              )}
+            </Field>
+          )}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">

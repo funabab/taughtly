@@ -34,7 +34,10 @@ export interface StepDraft {
   /** What a fixed value is: `text`, or a checkbox or switch to turn on or off. */
   fixed: 'text' | 'on' | 'off';
   text: string;
-  effect: 'lookup' | 'navigation';
+  /** `submit` sends the skill's one change, after a person approves it for that run (ADR 0015). */
+  effect: 'lookup' | 'navigation' | 'submit';
+  /** For `submit`: the exact path the form sends to with POST, such as /updates. */
+  request: string;
 }
 export interface ResultDraft {
   key: number;
@@ -77,6 +80,7 @@ export const newStep = (key: number, action: StepDraft['action']): StepDraft => 
   fixed: 'text',
   text: '',
   effect: 'lookup',
+  request: '',
 });
 export const newResult = (key: number): ResultDraft => ({
   key,
@@ -179,6 +183,14 @@ export function toContract(
       errors[`step-${key}-value`] = 'Choose an input or enter the text to type.';
     }
   }
+  const submits = steps.filter(({ action, effect }) => action === 'click' && effect === 'submit');
+  if (submits.length > 1)
+    errors.steps = 'A skill can send only one change. Keep one sending click.';
+  for (const { key, request } of submits) {
+    if (!/^\/[^?#\s]*$/.test(request.trim())) {
+      errors[`step-${key}-request`] = 'Enter the path the form sends to, such as /updates.';
+    }
+  }
   if (results.length === 0) errors.results = 'Add at least one result to read from the page.';
   else if (!results.some(({ required }) => required)) {
     errors.results = 'Mark at least one result as required, so a run can be checked.';
@@ -222,6 +234,7 @@ export function toContract(
       ];
     },
   );
+  const submit = submits[0];
   return {
     ok: true,
     contract: {
@@ -231,7 +244,8 @@ export function toContract(
       input_schema: describe(inputs),
       output_schema: describe(results),
       allowed_origins: origins,
-      effect: 'read_only',
+      effect: submit ? 'write' : 'read_only',
+      ...(submit ? { submit_request: { method: 'POST', path: submit.request.trim() } } : {}),
       nodes,
       assertions,
     },
@@ -265,5 +279,44 @@ export function sampleDraft(): SkillDraft {
       result(7, 'Expected delivery', 'order-expected'),
     ],
     notFound: { by: 'test_id', text: 'no-order' },
+  };
+}
+
+/** A skill that changes data on our demo website: it asks the supplier for a delivery update. */
+export function changeSampleDraft(): SkillDraft {
+  return {
+    title: 'Request a delivery update',
+    intent: 'Ask the supplier for a delivery update on one order, with a short message.',
+    site: 'https://supplier-demo.devfunsho.me',
+    otherSites: [],
+    inputs: [
+      { ...newInput(1), title: 'Order number' },
+      { ...newInput(2), title: 'Message' },
+    ],
+    steps: [
+      { ...newStep(3, 'navigate'), path: '/updates' },
+      { ...newStep(4, 'fill'), locator: { by: 'label', text: 'Order number' }, inputKey: 1 },
+      { ...newStep(5, 'fill'), locator: { by: 'label', text: 'Message' }, inputKey: 2 },
+      {
+        ...newStep(6, 'click'),
+        locator: { by: 'button', text: 'Send request' },
+        effect: 'submit',
+        request: '/updates',
+      },
+    ],
+    results: [
+      {
+        ...newResult(7),
+        title: 'Reference number',
+        locator: { by: 'test_id', text: 'update-reference' },
+      },
+      {
+        ...newResult(8),
+        title: 'Order number',
+        locator: { by: 'test_id', text: 'update-order' },
+        mustMatch: 1,
+      },
+    ],
+    notFound: emptyLocator(),
   };
 }

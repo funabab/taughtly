@@ -23,8 +23,8 @@ import {
   type SkillContract,
   validateFields,
 } from '@taughtly/skill-schema';
-import { flushOutbox } from './jobs.js';
 import { FORGE_UI_ORIGIN } from '../capture/handler.js';
+import { flushOutbox } from './jobs.js';
 import { type ProofLink, proofLinkFor } from './proofs.js';
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -33,13 +33,13 @@ const RUN_DEADLINE_MS = 10 * 60_000;
 export interface RunPayload {
   skill: SkillContract;
   inputs: Record<string, string | number | boolean>;
-  /** Missing on runs from before ADR 0013, which were all `read`. */
+  /** Missing on runs from before ADR 0015, which were all `read`. */
   submit?: SubmitMode;
   /** For `submit`: the approval this run used. */
   approvalId?: string;
 }
 
-/** Origins of our own practice sites, where a write skill's test may really submit (ADR 0013). */
+/** Origins of our own practice sites, where a write skill's test may really submit (ADR 0015). */
 export function isPracticeSkill(env: Pick<Env, 'PRACTICE_ORIGINS'>, skill: SkillContract): boolean {
   const practice = (env.PRACTICE_ORIGINS ?? '').split(/[\s,]+/).filter(Boolean);
   return skill.allowed_origins.every((origin) => practice.includes(origin));
@@ -138,7 +138,7 @@ export async function startRun(
   const approvals = new SqlApprovalStore(new D1SqlDatabase(env.DB));
   let approval: { id: string; hash: string } | null = null;
   if (skill.effect === 'write') {
-    // Whatever else the request says, nothing unattended may change data (ADR 0013).
+    // Whatever else the request says, nothing unattended may change data (ADR 0015).
     if (trigger === 'schedule' || trigger === 'automation') {
       return refuse(
         403,
@@ -263,7 +263,7 @@ async function checkApproval(
 }
 
 /**
- * POST /v1/approvals, from the Taughtly page in Jira (ADR 0013). `approver` comes from a token that
+ * POST /v1/approvals, from the Taughtly page in Jira (ADR 0015). `approver` comes from a token that
  * names the signed-in person; nothing in the body can choose who approves or for which tenant.
  */
 export async function createApproval(

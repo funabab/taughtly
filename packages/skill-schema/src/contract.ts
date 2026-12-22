@@ -64,7 +64,7 @@ const nodeSchema = z.discriminatedUnion('op', [
     locator: locatorSchema,
     /**
      * What the author claims. The runtime does not rely on it to stay read-only. `submit` sends the
-     * skill's one declared change (ADR 0013): only a `write` skill has it, exactly once.
+     * skill's one declared change (ADR 0015): only a `write` skill has it, exactly once.
      */
     declared_effect: z.enum(['lookup', 'navigation', 'submit']),
   }),
@@ -111,7 +111,7 @@ export const skillContractSchema = z
     allowed_origins: z.array(originSchema).min(1).max(5),
     /**
      * `read_only`: pages may only read. `write`: the skill sends one declared change, and only after a
-     * person approved that exact change for that one run (ADR 0013).
+     * person approved that exact change for that one run (ADR 0015).
      */
     effect: z.enum(['read_only', 'write']),
     /**
@@ -224,7 +224,7 @@ export function validateFields(
 type ParsedContract = z.output<typeof skillContractSchema>;
 
 /**
- * Words that mark the hard limits of a write skill (ADR 0013): no payments, no deletes, no sign-in or
+ * Words that mark the hard limits of a write skill (ADR 0015): no payments, no deletes, no sign-in or
  * credentials, no file uploads. Checked on field names, the button and the submit path.
  */
 export const FORBIDDEN_WRITE =

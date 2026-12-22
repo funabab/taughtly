@@ -1,4 +1,4 @@
--- One row per approval a person gave in Jira for one exact change (ADR 0013). It is the audit record
+-- One row per approval a person gave in Jira for one exact change (ADR 0015). It is the audit record
 -- of who approved what and when, and it binds the approval to one run. Used rows are deleted with
 -- their run after 30 days; unused ones a day after they expire.
 CREATE TABLE change_approvals (

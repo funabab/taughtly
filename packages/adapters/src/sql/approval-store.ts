@@ -27,7 +27,7 @@ export interface StoredApproval {
 const UNUSED_KEPT_MS = 24 * 60 * 60_000;
 
 /**
- * Approvals of one exact change each (ADR 0013). Every time is the database clock. An approval is
+ * Approvals of one exact change each (ADR 0015). Every time is the database clock. An approval is
  * used once: `use` binds it to one run, atomically.
  */
 export class SqlApprovalStore {
