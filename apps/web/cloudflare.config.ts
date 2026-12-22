@@ -8,5 +8,8 @@ export default defineConfig({
     compatibilityFlags: ['nodejs_compat'],
     domains: ['taughtly.devfunsho.me'],
     observability: { enabled: true },
+    env: { ASSETS: { type: 'assets' } },
+    // The demo clips go through the Worker so it can answer byte-range requests (src/routes/clips.$file.ts).
+    assets: { runWorkerFirst: ['/clips/*'] },
   }),
 });
