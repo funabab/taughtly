@@ -20,15 +20,16 @@ body { width: 1200px; height: 800px; overflow: hidden; background: var(--tl-canv
 h1 { font: 500 44px/1.06 var(--font-display); letter-spacing: -0.035em }
 header { height: 128px; padding: 0 60px; display: flex; align-items: center; justify-content: space-between; gap: 40px }
 header p { color: var(--tl-ink-soft); text-align: right; max-width: 430px; text-wrap: balance }
-.window { margin: 0 60px; width: 1080px; height: 760px; overflow: hidden; border: 1px solid var(--tl-line); border-bottom: 0;
+.window { margin: 0 60px; width: 1080px; height: 760px; overflow: hidden;
   border-radius: var(--radius-card) var(--radius-card) 0 0; background: var(--tl-surface); display: flex; gap: 1px;
-  box-shadow: var(--tl-lift) }
+  box-shadow: inset 0 1px 0 var(--tl-edge), 0 0 0 1px var(--tl-rim), 0 1px 2px var(--tl-shade), 0 6px 12px -4px var(--tl-shade), 0 24px 40px -16px var(--tl-shade) }
 .window img { display: block; flex: none; align-self: flex-start }
 .close { width: 1440px; height: auto; margin-left: -180px }
-.pair { width: 976px; height: 650px; margin: 0 112px; border-bottom: 1px solid var(--tl-line); border-radius: var(--radius-card) }
+.close.right { margin-left: -360px }
+.close.low { margin-top: -138px }
+.pair { width: 976px; height: 650px; margin: 0 112px; border-radius: var(--radius-card) }
 .pair img { height: 650px }
 .pair-title { padding: 0 112px; height: 118px }
-.drawing { display: block; width: 1080px; margin: 14px 60px 0 }
 .cover { background: var(--tl-canvas); color: var(--tl-ink); position: relative }
 .cover svg { position: absolute; left: 64px; top: 64px; width: 74px; fill: currentColor }
 .cover h1 { position: absolute; left: 64px; top: 236px; width: 660px; font-size: 90px }
@@ -42,8 +43,9 @@ const heading = (title: string, note: string, more = '') =>
 /** The website and the recorder as they sit side by side in Chrome. */
 const both = (name: string) =>
   `<div class="window pair"><img src="${screen(`${name}-page`)}"><img src="${screen(`${name}-panel`)}"></div>`;
-const close = (name: string) =>
-  `<div class="window"><img class="close" src="${screen(name)}"></div>`;
+/** A still from the video's Jira recordings, with the owner's name and picture already covered. */
+const close = (name: string, side = '') =>
+  `<div class="window"><img class="close ${side}" src="${screen(name)}"></div>`;
 
 const pictures: Record<string, string> = {
   thumbnail: `<div class="cover dark" style="width:1200px;height:800px">
@@ -61,18 +63,14 @@ const pictures: Record<string, string> = {
   '3-check':
     heading(
       'Check the draft',
-      'The order number is now an input. The Taughtly page, shown outside Jira.',
-    ) + close('draft'),
+      'The order number is now an input. Filmed in Jira on 22 December 2026.',
+    ) + close('check-real'),
   '4-test':
-    heading(
-      'Test it with another order',
-      'You enter the answer you expect. The Taughtly page, shown outside Jira.',
-    ) + close('test'),
+    heading('Test it with another order', 'A real test run in Jira on 22 December 2026.') +
+    close('test-real', 'low'),
   '5-ask':
-    heading(
-      'Ask for it in Rovo',
-      'A drawing of a real run on 21 December 2026. Not a screenshot.',
-    ) + `<img class="drawing" src="${screen('ask')}">`,
+    heading('Ask for it in Rovo', 'A real run in Jira on 22 December 2026. Names are covered.') +
+    close('ask-real', 'right'),
 };
 
 const browser = await chromium.launch();

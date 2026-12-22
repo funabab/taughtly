@@ -20,8 +20,8 @@ Times are **UTC**, and each one is the latest finish. On a UTC+1 clock, add one 
 | 4 | 09:30 | Submission | Rebuild the cards, thumbnail and pictures with the new design. Merge #48 | Owner or Lead has seen them |
 | 5 | 10:00 | Owner | Turn on the sharing link for the production app in Atlassian's developer console and send it to Lead | **Done on 22 December.** The link is in this page and the [judge guide](judge-guide.md) |
 | 6 | 11:30 | Owner, Lead helps | Install from that link on a second Jira site. Do the whole judge guide, with both paths | Both skills gave "Delayed" for PO-3003, and the comment is on a work item |
-| 7 | 13:00 | Owner | Film shots 1 and 3 to 11 on the demo site, then record the words. See the [script](video.md) | Submission has all the files |
-| 8 | 14:30 | Submission | Cut, cover the name and picture, render. Take new stills for pictures 3 to 5 | The final file and `captions.srt` are ready |
+| 7 | 13:00 | Submission, then Owner | Submission films shots 1 and 3 to 11 in the owner's Chrome. **Done on 22 December**, all real runs. Owner records the nine talking-head parts of the [script](video.md) into `video/assets/talking-head/` | Submission has the nine files |
+| 8 | 14:30 | Submission | Choose the takes, time the captions to the words and render `video/renders/taughtly.mp4`. Pictures 3 to 5 are already real stills from the filming | The final file and `captions.srt` are ready |
 | 9 | 15:00 | Owner | Watch the whole video once, with sound | No name, email address, picture or other company's logo is visible |
 | 10 | 15:30 | Owner | Upload to YouTube as **Public**, with `captions.srt` | It plays in a private window, and the link is in the form |
 | 11 | 15:30 | Lead | Scan the repository and its whole history for secrets: `gitleaks git --log-opts=--all --redact .` | The only hit is the made-up key in `tests/e2e/extension/shop.ts` |

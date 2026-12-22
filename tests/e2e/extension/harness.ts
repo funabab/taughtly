@@ -122,9 +122,12 @@ async function connectPanel(cdp: CDPSession, id: string) {
     number,
     (message: { result?: unknown; error?: { message: string } }) => void
   >();
+  const listeners = new Map<string, ((params: unknown) => void)[]>();
   cdp.on('Target.receivedMessageFromTarget', (event) => {
     if (event.sessionId !== sessionId) return;
     const message = JSON.parse(event.message);
+    if (message.method)
+      for (const listener of listeners.get(message.method) ?? []) listener(message.params);
     waiting.get(message.id)?.(message);
     waiting.delete(message.id);
   });
@@ -162,10 +165,38 @@ async function connectPanel(cdp: CDPSession, id: string) {
     throw new Error(`${error.message}. The panel shows:\n${await text()}`);
   };
 
+  const field = (label: string) =>
+    `[...document.querySelectorAll('label')].find((l) => l.textContent.startsWith(${JSON.stringify(label)}))?.control`;
+  /** The middle of an element, in the panel's own pixels. */
+  const middle = (element: string) =>
+    evaluate<{ x: number; y: number }>(
+      `(() => { const r = ${element}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`,
+    );
+
   return {
     text,
     evaluate,
     send,
+    onEvent(method: string, listener: (params: unknown) => void) {
+      listeners.set(method, [...(listeners.get(method) ?? []), listener]);
+    },
+    async box(name: string) {
+      await until(
+        () => evaluate<boolean>(`Boolean(${button(name)})`),
+        `the “${name}” button`,
+      ).catch(explain);
+      return middle(button(name));
+    },
+    fieldBox: (label: string) => middle(field(label)),
+    /** Types like a person, one letter at a time. */
+    async type(label: string, value: string, seconds: number) {
+      await until(() => evaluate<boolean>(`Boolean(${field(label)})`), `the “${label}” field`);
+      await evaluate(`${field(label)}.focus(), ${field(label)}.select()`);
+      for (const letter of value) {
+        await send('Input.insertText', { text: letter });
+        await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+      }
+    },
     waitForText: (expected: string) =>
       until(async () => (await text()).includes(expected), `“${expected}”`).catch(explain),
     async click(name: string) {
