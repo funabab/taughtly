@@ -14,6 +14,7 @@ import {
 import {
   contractHash,
   type ObjectSchema,
+  type OutputSchema,
   type RegisteredSkill,
   skillContractSchema,
 } from '@taughtly/skill-schema';
@@ -46,13 +47,18 @@ const conflict = () =>
     nextAction: 'Reload the library and try again.',
   });
 
-const describeFields = ({ properties, required }: ObjectSchema): SkillFieldSummary[] =>
+const describeFields = ({
+  properties,
+  required,
+}: ObjectSchema | OutputSchema): SkillFieldSummary[] =>
   Object.entries(properties).map(([name, field]) => ({
     name,
     title: field.title ?? name,
-    type: field.type,
+    type: field.type === 'array' ? 'list' : field.type,
     required: required.includes(name),
     ...(field.description ? { description: field.description } : {}),
+    ...(field.type !== 'array' && field.enum ? { choices: field.enum } : {}),
+    ...(field.type === 'array' ? { columns: describeFields(field.items) } : {}),
   }));
 
 function summarize({ contract, status, test }: RegisteredSkill): RegistrySkillSummary {

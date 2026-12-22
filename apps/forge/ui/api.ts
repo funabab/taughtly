@@ -9,7 +9,7 @@ import type {
   SkillRunReport,
 } from '@taughtly/contracts';
 import type { CompileResult } from '@taughtly/skill-compiler';
-import type { FieldValues, RegisteredSkill } from '@taughtly/skill-schema';
+import type { ExpectedValues, FieldValues, RegisteredSkill } from '@taughtly/skill-schema';
 
 export class RegistryRequestError extends Error {
   constructor(readonly detail: RegistryError) {
@@ -34,7 +34,7 @@ export const registry = {
   create: (contract: NewSkillContract) => call<RegisteredSkill>('skills.create', { contract }),
   remove: (skill: RegisteredSkill) => call<void>('skills.delete', revisionOf(skill)),
   publish: (skill: RegisteredSkill) => call<RegisteredSkill>('skills.publish', revisionOf(skill)),
-  test: (skill: RegisteredSkill, inputs: FieldValues, expected: FieldValues) =>
+  test: (skill: RegisteredSkill, inputs: FieldValues, expected: ExpectedValues) =>
     call<SkillRunReport>('skills.test', { ...revisionOf(skill), inputs, expected }),
   run: (skill: RegisteredSkill, inputs: FieldValues) =>
     call<SkillRunReport>('skills.run', { skillId: skill.contract.skill_id, inputs }),

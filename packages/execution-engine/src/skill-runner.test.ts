@@ -62,6 +62,7 @@ function fakePage(after: Record<string, string[]>, options: Partial<SkillPagePor
     count: async (l) => get(l).length,
     text: async (l) => get(l)[0] ?? '',
     hasPasswordField: async () => false,
+    readList: async () => null,
     blockedRequests: () => [],
     ...options,
   };

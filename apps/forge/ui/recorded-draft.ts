@@ -64,6 +64,7 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
       title: field.title ?? name,
       type: field.type,
       required: contract.input_schema.required.includes(name),
+      choices: field.enum?.join(', ') ?? '',
     };
   });
 
@@ -75,10 +76,13 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
   const early: ResultDraft[] = [];
   const lastStep = contract.nodes.findLastIndex(({ op }) => op !== 'extract');
   contract.nodes.forEach((node, index) => {
+    // Recordings mark single values only (ADR 0015).
+    if (node.op === 'extract_list') return;
     if (node.op === 'extract') {
       for (const [name, locator] of Object.entries(node.mapping)) {
         if (results.has(name)) continue;
-        const field = contract.output_schema.properties[name];
+        const property = contract.output_schema.properties[name];
+        const field = property?.type === 'array' ? undefined : property;
         const equal = contract.assertions.find(
           (check) =>
             check.op === 'equal' && 'ref' in check.left && check.left.ref === `output.${name}`,

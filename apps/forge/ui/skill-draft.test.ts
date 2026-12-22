@@ -2,10 +2,12 @@ import { skillContractSchema } from '@taughtly/skill-schema';
 import { expect, it } from 'vitest';
 import {
   newInput,
+  newList,
   newResult,
   newStep,
   type SkillDraft,
   sampleDraft,
+  sampleListDraft,
   toContract,
   toOrigin,
 } from './skill-draft.js';
@@ -90,4 +92,72 @@ it('offers a sample that can be saved as it is', () => {
   if (!built.ok) throw new Error(JSON.stringify(built.errors));
   const ids = { skill_id: 'a', version_id: 'v1' };
   expect(skillContractSchema.safeParse({ ...built.contract, ...ids }).success).toBe(true);
+});
+
+it('builds the sample list skill as a typed list with a row check', () => {
+  const built = toContract(sampleListDraft());
+  if (!built.ok) throw new Error(JSON.stringify(built.errors));
+  const parsed = skillContractSchema.parse({ ...built.contract, skill_id: 'a', version_id: 'v1' });
+  expect(parsed.input_schema.properties.delivery_status).toEqual({
+    type: 'string',
+    title: 'Delivery status',
+    enum: ['Delivered', 'In transit', 'Delayed'],
+  });
+  expect(parsed.output_schema).toEqual({
+    type: 'object',
+    additionalProperties: false,
+    required: ['orders'],
+    properties: {
+      orders: {
+        type: 'array',
+        title: 'Orders',
+        maxItems: 50,
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['order_number', 'delivery_status', 'expected_delivery', 'items'],
+          properties: {
+            order_number: { type: 'string', title: 'Order number' },
+            delivery_status: { type: 'string', title: 'Delivery status' },
+            expected_delivery: { type: 'string', title: 'Expected delivery' },
+            items: { type: 'integer', title: 'Items' },
+          },
+        },
+      },
+    },
+  });
+  expect(parsed.nodes.at(-1)).toEqual({
+    id: 's4',
+    op: 'extract_list',
+    field: 'orders',
+    locator: { test_id: 'order-table' },
+    columns: {
+      order_number: { header: 'Order number' },
+      delivery_status: { header: 'Delivery status' },
+      expected_delivery: { header: 'Expected delivery' },
+      items: { header: 'Items' },
+    },
+    empty: { test_id: 'no-orders' },
+  });
+  expect(parsed.assertions).toEqual([
+    { op: 'exists', value: { ref: 'output.orders' } },
+    {
+      op: 'every_row',
+      list: { ref: 'output.orders' },
+      column: 'delivery_status',
+      equals: { ref: 'input.delivery_status' },
+    },
+  ]);
+});
+
+it('asks for a list name, its place and at least one column', () => {
+  const built = toContract({ ...sampleListDraft(), list: newList() });
+  expect(built).toEqual({
+    ok: false,
+    errors: {
+      'list-title': 'Enter a name that contains a letter from A to Z.',
+      'list-locator': 'Say where the table or list is.',
+      results: 'Add at least one column to read.',
+    },
+  });
 });

@@ -1,4 +1,4 @@
-import type { FieldValues, RegisteredSkill, SkillContract } from '@taughtly/skill-schema';
+import type { ExpectedValues, RegisteredSkill, SkillContract } from '@taughtly/skill-schema';
 import { z } from 'zod';
 import type { RunErrorCode, RunResponse, RunResult, RunView, StartRunRequest } from './run-api.js';
 
@@ -45,9 +45,14 @@ export type SkillRevisionInput = z.infer<typeof skillRevisionInputSchema>;
 export interface SkillFieldSummary {
   name: string;
   title: string;
+  /** `list` for a list result, whose columns are below. */
   type: string;
   required: boolean;
   description?: string;
+  /** The only values the field takes, when the skill names them. */
+  choices?: string[];
+  /** The columns of each row of a list result. */
+  columns?: SkillFieldSummary[];
 }
 
 export interface RegistrySkillSummary {
@@ -104,7 +109,7 @@ export interface SkillRun {
   actorAccountId: string;
   purpose: 'test' | 'use';
   /** Set for a test only. */
-  expected?: FieldValues;
+  expected?: ExpectedValues;
   startedAt: string;
   /** `claimed` without `posted` means Jira never confirmed, so the comment may or may not exist. */
   delivery?: {
@@ -160,6 +165,8 @@ export interface ResultComment {
   result: RunResult;
   /** Labels for the output fields. */
   titles: Record<string, string>;
+  /** Labels for the columns of each list result, by list and then column. */
+  columns?: Record<string, Record<string, string>>;
   /** Signed link to the picture of the page, if the run has one. */
   proof?: RunView['proof'];
 }

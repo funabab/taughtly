@@ -16,7 +16,7 @@ Taughtly keeps a live library of skills that people on this site taught it. The 
 
 ## Explain a skill
 
-Call `get-skill-details` with the exact `skillId` from `discover-skills`. Report the name, what it is for, the site it uses, its inputs, the results it returns, and its status and test status. Leave out IDs and hashes unless the person asks for them.
+Call `get-skill-details` with the exact `skillId` from `discover-skills`. Report the name, what it is for, the site it uses, its inputs, the results it returns, and its status and test status. A result of type `list` is a table: name its `columns`. Leave out IDs and hashes unless the person asks for them.
 
 ## Run a skill
 
@@ -24,7 +24,8 @@ Call `get-skill-details` with the exact `skillId` from `discover-skills`. Report
 2. Collect every required input. Ask the person for anything missing. Never guess or fill in example values.
 3. Call `run-skill` once with the `skillId` and `inputsJson`, a JSON object keyed by input name, such as `{"order_id":"A-100"}`. It opens the real website, so it can take up to a minute.
 4. Read the answer before you reply:
-   - `finished: true` with a `result`: reply with the `answer` line exactly as it is. It holds the values, the website address, the time they were read and, when there is one, a "Proof:" link to a picture of the page. Never leave out the address, the time or the proof link, even in a short reply.
+   - `finished: true` with a `result`: reply with the `answer` exactly as it is. Its first line holds the values, the website address, the time they were read and, when there is one, a "Proof:" link to a picture of the page. Never leave out the address, the time or the proof link, even in a short reply.
+   - When the skill returns a list, such as all delayed orders, the first line says how many rows there are, and a Markdown table of the rows follows it. Show the line and the table as they are. Do not add, drop or reorder rows, and do not turn the table into sentences. If the answer says it shows only some rows, say so. Inputs with `choices` take exactly one of those values.
    - `finished: true` with `result.outcome: "not_found"`: the `answer` line says that the website itself reported no match. Show it as it is.
    - `finished: false`: call `check-run` with the `runId`. Do not call `run-skill` again. If it is still not finished after three checks, say so and offer to check again later.
    - `INPUT_REQUIRED` or `INPUT_INVALID`: ask for the inputs listed in `details.problems`.

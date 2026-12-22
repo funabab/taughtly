@@ -1,9 +1,10 @@
 /**
  * End-to-end check of the run API against a running Worker.
  *
- *   node scripts/verify-runs.ts --url <worker> --portal <https origin> --suite denied|core|pages|controls|writes|allowance|production|proof
+ *   node scripts/verify-runs.ts --url <worker> --portal <https origin> --suite denied|core|pages|controls|writes|allowance|production|proof|lists
  *
- * Browsers opened: denied 0, core 2, pages 5, controls 4, writes 3, allowance 0, production 0, proof 2.
+ * Browsers opened: denied 0, core 2, pages 5, controls 4, writes 3, allowance 0, production 0, proof 2,
+ * lists 4.
  * `proof` saves the pictures it gets to --out, when given. The Worker decides which kind:
  * local Chrome under `wrangler dev`, real Browser Run when deployed.
  */
@@ -317,7 +318,85 @@ async function proof() {
   }
 }
 
+/** List results read from the order list page (ADR 0015). */
+async function lists() {
+  const listSkill: Json = {
+    ...JSON.parse(
+      await readFile(
+        join(import.meta.dirname, '../../../examples/skills/supplier-orders-by-status.json'),
+        'utf8',
+      ),
+    ),
+    allowed_origins: [args.portal],
+  };
+  // The cap test page has no filter, so it opens the page and reads the table.
+  const many: Json = {
+    ...listSkill,
+    version_id: 'v1-many',
+    nodes: [{ id: 's1', op: 'navigate', path: '/test/many-orders' }, listSkill.nodes.at(-1)],
+    assertions: [{ op: 'exists', value: { ref: 'output.orders' } }],
+  };
+  const row = (number: string, status: string, expected: string, items: number) => ({
+    order_number: number,
+    delivery_status: status,
+    expected_delivery: expected,
+    items,
+  });
+  const cases: [string, Json, string, string, (run: Json) => boolean][] = [
+    [
+      'delayed orders, exact rows',
+      listSkill,
+      'Delayed',
+      'completed',
+      (run) =>
+        JSON.stringify(run.result.output.orders) ===
+          JSON.stringify([
+            row('PO-3003', 'Delayed', '2027-01-08', 7),
+            row('PO-4117', 'Delayed', '2027-01-12', 4),
+            row('PO-4131', 'Delayed', '2027-01-15', 15),
+            row('PO-4166', 'Delayed', '2027-01-20', 11),
+          ]) && run.result.evidence.rows_on_page.orders === 4,
+    ],
+    [
+      'orders in transit',
+      listSkill,
+      'In transit',
+      'completed',
+      (run) => run.result.output.orders.length === 3,
+    ],
+    [
+      '73 rows on the page, 50 kept',
+      many,
+      'Delayed',
+      'completed',
+      (run) =>
+        run.result.output.orders.length === 50 && run.result.evidence.rows_on_page.orders === 73,
+    ],
+    ['a status the list does not offer', listSkill, 'Lost', 'UNSUPPORTED_OPERATION', () => true],
+  ];
+  await Promise.all(
+    cases.map(async ([name, version, status, expected, matches], i) => {
+      const owner = `verify-lists-${i}`;
+      const started = await call('/v1/runs', {
+        tenant: owner,
+        body: {
+          skill: version,
+          contract_hash: await contractHash(version),
+          inputs: { delivery_status: status },
+          idempotency_key: crypto.randomUUID(),
+          actor_account_id: 'development-user',
+        },
+      });
+      if (!started.body.ok) return check(name, false, JSON.stringify(started.body.error));
+      const run = await finish(started.body.run.run_id, owner);
+      const actual = run.result?.outcome ?? run.error?.code;
+      check(name, actual === expected && matches(run), `${run.status} ${actual}`);
+    }),
+  );
+}
+
 const suites: Record<string, () => Promise<void>> = {
+  lists,
   proof,
   production,
   core,
