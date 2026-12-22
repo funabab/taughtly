@@ -3,6 +3,8 @@ import type {
   AddedResult,
   AgentCall,
   CaptureRecording,
+  CheckSchedule,
+  CreateScheduleInput,
   NewSkillContract,
   RegistryError,
   RegistryResult,
@@ -44,6 +46,20 @@ export const registry = {
   compile: (recording: CaptureRecording) =>
     call<CompileResult>('recordings.compile', { recording }),
   agentCalls: () => call<AgentCall[]>('agentCalls.list'),
+};
+
+const scheduleRevision = ({ scheduleId, revision }: CheckSchedule) => ({
+  scheduleId,
+  expectedRevision: revision,
+});
+
+/** Scheduled checks (ADR 0013). The server keeps each person's own. */
+export const schedules = {
+  list: () => call<CheckSchedule[]>('schedules.list'),
+  create: (input: CreateScheduleInput) => call<CheckSchedule>('schedules.create', { ...input }),
+  setEnabled: (schedule: CheckSchedule, enabled: boolean) =>
+    call<CheckSchedule>('schedules.setEnabled', { ...scheduleRevision(schedule), enabled }),
+  remove: (schedule: CheckSchedule) => call<void>('schedules.delete', scheduleRevision(schedule)),
 };
 
 export function messageOf(error: unknown): string {
