@@ -106,7 +106,8 @@ export function ChangeApproval({
     }
   }
 
-  if (report) return <Outcome report={report} schema={schema} />;
+  // With `onDone`, the page that asked shows the outcome, so it appears once.
+  if (report) return onDone ? null : <Outcome report={report} schema={schema} />;
   return (
     <section
       aria-labelledby={`change-${change.changeId}`}
@@ -736,7 +737,10 @@ export function RunPanel({
             change={awaiting}
             skill={candidate}
             schema={output_schema}
-            onDone={setReport}
+            onDone={(finished) => {
+              setReport(finished);
+              setAwaiting(undefined);
+            }}
             onDismiss={() => setAwaiting(undefined)}
           />
         </div>
