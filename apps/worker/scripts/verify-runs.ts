@@ -1,10 +1,10 @@
 /**
  * End-to-end check of the run API against a running Worker.
  *
- *   node scripts/verify-runs.ts --url <worker> --portal <https origin> --suite denied|core|pages|controls|writes|allowance|production|proof|lists|changes|refusals|expired
+ *   node scripts/verify-runs.ts --url <worker> --portal <https origin> --suite denied|core|pages|controls|writes|allowance|production|proof|lists|changes|refusals|expired|signin
  *
  * Browsers opened: denied 0, core 2, pages 5, controls 4, writes 3, allowance 0, production 0, proof 2,
- * lists 3, changes 2 (a dry run on --other, which must not be a practice site, and one approved
+ * signin 7 (also --leaks <file>), lists 3, changes 2 (a dry run on --other, which must not be a practice site, and one approved
  * submit), refusals 0. `expired --approval <id>` uses an approval made by an earlier `refusals` run.
  * `proof` saves the pictures it gets to --out, when given. The Worker decides which kind:
  * local Chrome under `wrangler dev`, real Browser Run when deployed.
@@ -21,6 +21,7 @@ const { values: args } = parseArgs({
     portal: { type: 'string' },
     suite: { type: 'string', default: 'core' },
     out: { type: 'string' },
+    leaks: { type: 'string' },
     other: { type: 'string' },
     approval: { type: 'string' },
   },
@@ -44,10 +45,13 @@ function check(name: string, passed: boolean, detail: unknown = '') {
   console.log(`${passed ? 'PASS' : 'FAIL'}  ${name}${detail === '' ? '' : `  ${detail}`}`);
 }
 
-async function call(path: string, init: { body?: unknown; tenant?: string; token?: string } = {}) {
+async function call(
+  path: string,
+  init: { body?: unknown; tenant?: string; token?: string; method?: string } = {},
+) {
   const token = init.token ?? (await developmentToken(init.tenant ?? tenant));
   const response = await fetch(`${args.url}${path}`, {
-    method: init.body === undefined ? 'GET' : 'POST',
+    method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
   });
@@ -321,6 +325,186 @@ async function proof() {
   }
 }
 
+/**
+ * Skills on a site behind a sign-in (ADR 0018), against the practice site's made-up demo login. Every
+ * answer, run record and error is searched for the password and username.
+ */
+async function signin() {
+  const config = await readFile(
+    join(import.meta.dirname, '../../../examples/supplier-portal/wrangler.jsonc'),
+    'utf8',
+  );
+  const demo = (name: string) => new RegExp(`"${name}": "([^"]+)"`).exec(config)?.[1] ?? '';
+  const [username, password] = [demo('DEMO_USERNAME'), demo('DEMO_PASSWORD')];
+  const seen: string[] = [];
+  const clean = (name: string, value: unknown) => {
+    const text = JSON.stringify(value);
+    seen.push(text);
+    check(`${name}: no password or username`, !text.includes(password) && !text.includes(username));
+  };
+  const store = async (owner: string, secret = password, origin = args.portal) => {
+    const saved = await call('/v1/logins', {
+      tenant: owner,
+      body: { origin, username, password: secret, actor_account_id: 'development-admin' },
+    });
+    clean(`store a login for ${owner}`, saved.body);
+    return saved.body.login?.login_ref as string;
+  };
+  const invoices = (loginRef: string, path = '/sign-in'): Json => ({
+    schema_version: '1',
+    skill_id: 'open-invoices',
+    version_id: `v1-${path.split('/').at(-2) ?? 'plain'}`,
+    title: 'First open invoice',
+    intent: 'Read the first open invoice from the signed-in account page',
+    input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false },
+    output_schema: {
+      type: 'object',
+      required: ['first_invoice', 'open_invoices'],
+      additionalProperties: false,
+      properties: { first_invoice: { type: 'string' }, open_invoices: { type: 'string' } },
+    },
+    allowed_origins: [args.portal],
+    effect: 'read_only',
+    nodes: [
+      { id: 's1', op: 'sign_in', login_ref: loginRef, path },
+      { id: 's2', op: 'navigate', path: '/account' },
+      {
+        id: 's3',
+        op: 'extract',
+        mapping: {
+          first_invoice: { test_id: 'first-open-invoice' },
+          open_invoices: { test_id: 'open-invoice-count' },
+        },
+      },
+    ],
+    assertions: [{ op: 'exists', value: { ref: 'output.first_invoice' } }],
+  });
+  const run = async (version: Json, owner: string) => {
+    const started = await call('/v1/runs', {
+      tenant: owner,
+      body: {
+        skill: version,
+        contract_hash: await contractHash(version),
+        inputs: {},
+        idempotency_key: crypto.randomUUID(),
+        actor_account_id: 'development-user',
+      },
+    });
+    if (!started.body.ok) return started.body;
+    const finished = await finish(started.body.run.run_id, owner);
+    clean(`run ${version.version_id} for ${owner}`, finished);
+    if (args.out && finished.proof?.url) {
+      const { writeFile } = await import('node:fs/promises');
+      const bytes = new Uint8Array(await (await fetch(finished.proof.url)).arrayBuffer());
+      await writeFile(join(args.out, `proof-${owner}.jpg`), bytes);
+    }
+    return finished;
+  };
+
+  const ref = await store('verify-signin');
+  check('the login gets an opaque reference', /^login_[a-z0-9]{26}$/.test(ref ?? ''), ref);
+  const listed = await call('/v1/logins', { tenant: 'verify-signin' });
+  clean('list logins', listed.body);
+  check('the login is listed for its site', listed.body.logins?.length === 1);
+  const other = await call('/v1/logins', { tenant: 'verify-signin-other' });
+  check('another site does not see it', other.body.logins?.length === 0);
+
+  const good = await run(invoices(ref), 'verify-signin');
+  check(
+    'signed in and read "Your open invoices"',
+    good.status === 'succeeded' && good.result?.output.first_invoice === 'INV-7001',
+    JSON.stringify(good.result?.output ?? good.error),
+  );
+  if (good.proof?.url) {
+    const bytes = new Uint8Array(await (await fetch(good.proof.url)).arrayBuffer());
+    check('the proof is a picture of the result page', bytes[0] === 0xff && bytes.length > 1000);
+    if (args.out) {
+      const { writeFile } = await import('node:fs/promises');
+      await writeFile(join(args.out, 'proof-signed-in.jpg'), bytes);
+    }
+  }
+
+  // Each case on its own site, so they run side by side.
+  const cases: [string, () => Promise<Json>, string][] = [
+    [
+      'a wrong password is refused',
+      async () =>
+        run(
+          invoices(await store('verify-signin-wrong', 'not-the-password')),
+          'verify-signin-wrong',
+        ),
+      'SIGN_IN_REFUSED',
+    ],
+    [
+      'a two-factor code needs a person',
+      async () =>
+        run(
+          invoices(await store('verify-signin-2fa'), '/test/two-factor/sign-in'),
+          'verify-signin-2fa',
+        ),
+      'NEEDS_PERSON',
+    ],
+    [
+      'a required "remember me" needs a person',
+      async () =>
+        run(
+          invoices(await store('verify-signin-remember'), '/test/remember-me/sign-in'),
+          'verify-signin-remember',
+        ),
+      'NEEDS_PERSON',
+    ],
+    [
+      'sign-in through Google needs a person',
+      async () =>
+        run(
+          invoices(await store('verify-signin-sso'), '/test/single-sign-on/sign-in'),
+          'verify-signin-sso',
+        ),
+      'NEEDS_PERSON',
+    ],
+  ];
+  await Promise.all(
+    cases.map(async ([name, start, code]) => {
+      const result = await start();
+      check(
+        name,
+        result.error?.code === code,
+        `${result.status} ${result.error?.code} ${result.error?.message}`,
+      );
+    }),
+  );
+
+  const removed = await call(`/v1/logins/${ref}`, { tenant: 'verify-signin', method: 'DELETE' });
+  check('an admin deletes the login', removed.status === 200, removed.status);
+  const after = await call('/v1/logins', { tenant: 'verify-signin' });
+  check('it is gone from the list', after.body.logins?.length === 0);
+  const gone = await run(invoices(ref), 'verify-signin');
+  check(
+    'a skill that used it fails clearly',
+    gone.error?.code === 'LOGIN_MISSING',
+    `${gone.error?.code}: ${gone.error?.message}`,
+  );
+  for (const owner of [
+    'verify-signin-wrong',
+    'verify-signin-2fa',
+    'verify-signin-remember',
+    'verify-signin-sso',
+  ]) {
+    const { body } = await call('/v1/logins', { tenant: owner });
+    for (const login of body.logins ?? []) {
+      await call(`/v1/logins/${login.login_ref}`, { tenant: owner, method: 'DELETE' });
+    }
+  }
+  if (args.leaks) {
+    const text = await readFile(args.leaks, 'latin1');
+    check(
+      `${args.leaks} has no password`,
+      !text.includes(password),
+      `${text.length} bytes searched`,
+    );
+  }
+}
+
 // Skills that change data (ADR 0016). The person who approves is named in the development token.
 const changeTemplate = JSON.parse(
   await readFile(
@@ -558,6 +742,7 @@ async function lists() {
 }
 
 const suites: Record<string, () => Promise<void>> = {
+  signin,
   changes,
   refusals,
   expired,

@@ -2,7 +2,9 @@ import type { BrowserContext, Locator, Page } from '@cloudflare/playwright';
 import {
   type FormTarget,
   type PageList,
+  type SignInOutcome,
   type SkillPagePort,
+  type StoredLogin,
   UnsupportedControlError,
 } from '@taughtly/contracts';
 import type { SkillContract, SkillLocator } from '@taughtly/skill-schema';
@@ -28,6 +30,8 @@ const SUBMIT_WAIT_MS = 6_000;
 export class RequestGate {
   /** Requests stopped because they could change data, as method and path. */
   readonly blocked: string[] = [];
+  /** The one sign-in POST a stored login may send (ADR 0018). */
+  readonly signIn = new SignInGate();
   #allowed: { method: string; url: string } | null = null;
   #sent: unknown = null;
   #status: number | null = null;
@@ -86,6 +90,13 @@ export class RequestGate {
         await route.continue();
         return;
       }
+      if (
+        skill.allowed_origins.includes(origin) &&
+        this.signIn.admit(method, origin, pathname, request)
+      ) {
+        await route.continue();
+        return;
+      }
       // Page analytics are stopped too, but they say nothing about the skill, so the run goes on.
       if (request.resourceType() !== 'ping')
         this.blocked.push(`${method} ${pathname}`.slice(0, 200));
@@ -110,13 +121,98 @@ export async function enforceReadOnly(
   return gate;
 }
 
+/**
+ * Lets one sign-in form send its own POST, once, while a stored login is being used (ADR 0018). Closed
+ * the rest of the time, so a signed-in skill stays read-only.
+ */
+export class SignInGate {
+  #open: { origin: string; path: string } | null = null;
+
+  openFor(origin: string, path: string): void {
+    this.#open = { origin, path };
+  }
+
+  close(): void {
+    this.#open = null;
+  }
+
+  admit(
+    method: string,
+    origin: string,
+    path: string,
+    request: { isNavigationRequest(): boolean },
+  ): boolean {
+    const open = this.#open;
+    if (!open || method !== 'POST' || !request.isNavigationRequest()) return false;
+    if (open.origin !== origin || open.path !== path) return false;
+    this.#open = null;
+    return true;
+  }
+}
+
+/** Fields that ask for a one-time code. */
+const CODE_FIELDS =
+  'input[autocomplete~=one-time-code], input[name*=otp i], input[name*=code i], input[id*=otp i], input[id*=code i]';
+const SIGN_IN_MARK = 'data-taughtly-sign-in';
+
 export class PlaywrightSkillPage implements SkillPagePort {
   readonly #page: Page;
   readonly #gate: RequestGate;
+  /** Login text to cover in proof pictures and remove from error text. Kept only for this run. */
+  readonly #secrets: string[] = [];
 
   constructor(page: Page, gate: RequestGate) {
     this.#page = page;
     this.#gate = gate;
+  }
+
+  /** Removes any stored login text from a message, for logs. */
+  scrub(text: string): string {
+    return this.#secrets.reduce((result, secret) => result.split(secret).join('[hidden]'), text);
+  }
+
+  async signIn(login: StoredLogin): Promise<SignInOutcome> {
+    for (const secret of [login.username, login.password]) {
+      if (secret.length >= 3) this.#secrets.push(secret);
+    }
+    const page = this.#page;
+    const form = await page.evaluate(findSignInForm, SIGN_IN_MARK);
+    if (form.kind !== 'form') return form;
+    if (form.rememberRequired) return { kind: 'needs_person', reason: 'remember_me' };
+    if (form.codeField) return { kind: 'needs_person', reason: 'two_factor' };
+
+    const field = (name: string) => page.locator(`[${SIGN_IN_MARK}="${name}"]`);
+    try {
+      if (form.hasUsername) await field('user').fill(login.username, { timeout: ACTION_MS });
+      await field('password').fill(login.password, { timeout: ACTION_MS });
+      // Open until the result is known: the form's POST may start after the click returns.
+      this.#gate.signIn.openFor(form.origin, form.path);
+      if (form.hasSubmit) await field('submit').click({ timeout: ACTION_MS });
+      else await field('password').press('Enter', { timeout: ACTION_MS });
+      return await this.#afterSignIn();
+    } finally {
+      this.#gate.signIn.close();
+    }
+  }
+
+  async #afterSignIn(): Promise<SignInOutcome> {
+    const page = this.#page;
+    const deadline = Date.now() + ACTION_MS;
+    for (;;) {
+      const state = await this.#settled(async () => {
+        if ((await page.locator(CODE_FIELDS).filter({ visible: true }).count()) > 0) return 2;
+        const passwords = page.locator('input[type=password]').filter({ visible: true });
+        return (await passwords.count()) > 0 ? 1 : 0;
+      }).catch(() => 1);
+      // `#settled` gives 0 while a page loads, so a missing form counts only on a loaded page.
+      const loaded = await page
+        .evaluate(() => (globalThis as { document?: { readyState: string } }).document?.readyState)
+        .catch(() => 'loading');
+      if (state === 2) return { kind: 'needs_person', reason: 'two_factor' };
+      if (state === 0 && loaded === 'complete') return { kind: 'signed_in' };
+      if (Date.now() >= deadline) return state === 0 ? { kind: 'signed_in' } : { kind: 'refused' };
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+    }
   }
 
   blockedRequests(): string[] {
@@ -237,6 +333,13 @@ export class PlaywrightSkillPage implements SkillPagePort {
         animations: 'disabled',
         caret: 'hide',
         timeout: PROOF_MS,
+        // A sign-in form and any password box are blacked out, and so is login text the page echoes.
+        mask: [
+          this.#page.locator('form:has(input[type=password])'),
+          this.#page.locator('input[type=password]'),
+          ...this.#secrets.map((secret) => this.#page.getByText(secret)),
+        ],
+        maskColor: '#000000',
       });
       return new Uint8Array(image);
     } catch {
@@ -302,6 +405,79 @@ interface PageElement {
   matches(selector: string): boolean;
   getAttribute(name: string): string | null;
   querySelector(selector: string): PageElement | null;
+}
+
+interface SignInForm {
+  kind: 'form';
+  origin: string;
+  path: string;
+  hasUsername: boolean;
+  hasSubmit: boolean;
+  rememberRequired: boolean;
+  codeField: boolean;
+}
+
+/**
+ * Finds the one visible form with exactly one password box, and marks its username field, password box
+ * and submit button so they can be filled. A page with only provider buttons is single sign-on.
+ */
+function findSignInForm(
+  mark: string,
+): SignInForm | { kind: 'no_form' } | { kind: 'needs_person'; reason: 'single_sign_on' } {
+  // biome-ignore lint/suspicious/noExplicitAny: runs in the page, which this package has no types for.
+  const doc = (globalThis as any).document;
+  // biome-ignore lint/suspicious/noExplicitAny: as above.
+  const visible = (element: any) => {
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 && element.type !== 'hidden';
+  };
+  // biome-ignore lint/suspicious/noExplicitAny: as above.
+  const all = (root: any, selector: string): any[] => Array.from(root.querySelectorAll(selector));
+  const passwords = all(doc, 'input[type=password]').filter(visible);
+  if (passwords.length === 0) {
+    const provider = /google|microsoft|apple|github|okta|facebook|single sign-on|\bsso\b/i;
+    const buttons = all(doc, 'button, a, [role=button]').filter(
+      (element) => visible(element) && provider.test(element.textContent ?? ''),
+    );
+    return buttons.length
+      ? { kind: 'needs_person', reason: 'single_sign_on' }
+      : { kind: 'no_form' };
+  }
+  if (passwords.length !== 1) return { kind: 'no_form' };
+  const password = passwords[0];
+  const form = password.form;
+  if (!form) return { kind: 'no_form' };
+  const fields = all(form, 'input').filter(visible);
+  const before = fields.slice(0, fields.indexOf(password));
+  const username = before
+    .filter((input) => ['text', 'email', ''].includes(input.getAttribute('type') ?? ''))
+    .at(-1);
+  const submit = all(
+    form,
+    'button:not([type=button]):not([type=reset]), input[type=submit]',
+  ).filter(visible)[0];
+  const remember = all(form, 'input[type=checkbox]').some((box) => {
+    const text = `${box.labels?.[0]?.textContent ?? ''} ${box.name ?? ''}`;
+    return /remember|keep me|stay signed/i.test(text) && box.required;
+  });
+  const code = fields.some(
+    (input) =>
+      /one-time-code/.test(input.getAttribute('autocomplete') ?? '') ||
+      /otp|code/i.test(`${input.name ?? ''} ${input.id ?? ''}`),
+  );
+  password.setAttribute(mark, 'password');
+  username?.setAttribute(mark, 'user');
+  submit?.setAttribute(mark, 'submit');
+  const action = new URL(form.getAttribute('action') || doc.location.href, doc.location.href);
+  return {
+    kind: 'form',
+    origin: action.origin,
+    path: action.pathname,
+    hasUsername: Boolean(username),
+    hasSubmit: Boolean(submit),
+    rememberRequired: remember,
+    codeField: code,
+  };
 }
 
 interface FormElement {

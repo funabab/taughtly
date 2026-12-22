@@ -35,9 +35,14 @@ export interface InputDraft {
 }
 export interface StepDraft {
   key: number;
-  action: 'navigate' | 'fill' | 'click';
-  /** For `navigate`: a path on the main website, or a full address on another one of the skill's. */
+  action: 'navigate' | 'fill' | 'click' | 'sign_in';
+  /**
+   * For `navigate`: a path on the main website, or a full address on another one of the skill's.
+   * For `sign_in`: the sign-in page.
+   */
   path: string;
+  /** For `sign_in`: the opaque reference of a login a site admin stored (ADR 0018). */
+  loginRef: string;
   /** Element for `fill` and `click`. */
   locator: LocatorDraft;
   /** Key of the input to use for `fill`, or undefined to use the fixed value. */
@@ -129,7 +134,8 @@ export const toChoices = (text: string) => [
 export const newStep = (key: number, action: StepDraft['action']): StepDraft => ({
   key,
   action,
-  path: action === 'navigate' ? '/' : '',
+  path: action === 'navigate' ? '/' : action === 'sign_in' ? '/sign-in' : '',
+  loginRef: '',
   locator: { ...emptyLocator(), by: action === 'click' ? 'button' : 'label' },
   inputKey: undefined,
   fixed: 'text',
@@ -234,8 +240,20 @@ export function toContract(
     }
   }
 
-  if (steps[0]?.action !== 'navigate') errors.steps = 'Start with a step that opens a page.';
-  for (const { key, action, path, locator, inputKey, fixed, text } of steps) {
+  if (steps[0]?.action !== 'navigate' && steps[0]?.action !== 'sign_in') {
+    errors.steps = 'Start with a step that opens a page.';
+  }
+  if (steps.filter(({ action }) => action === 'sign_in').length > 1) {
+    errors.steps = 'A skill can sign in only once.';
+  }
+  for (const { key, action, path, locator, inputKey, fixed, text, loginRef } of steps) {
+    if (action === 'sign_in') {
+      if (!/^\/(?!\/)/.test(path.trim())) {
+        errors[`step-${key}-path`] = 'Enter the sign-in page path, such as /sign-in.';
+      }
+      if (!loginRef) errors[`step-${key}-login`] = 'Choose a stored login.';
+      continue;
+    }
     if (action === 'navigate') {
       const page = path.trim();
       const onOtherSite =
@@ -253,6 +271,11 @@ export function toContract(
   const submits = steps.filter(({ action, effect }) => action === 'click' && effect === 'submit');
   if (submits.length > 1)
     errors.steps = 'A skill can send only one change. Keep one sending click.';
+  // A skill that sends a change never uses a stored login (ADR 0016, ADR 0018).
+  if (submits.length > 0 && steps.some(({ action }) => action === 'sign_in')) {
+    errors.steps =
+      'A skill that sends a change cannot sign in. Remove the sign-in step or the sending click.';
+  }
   for (const { key, request } of submits) {
     if (!/^\/[^?#\s]*$/.test(request.trim())) {
       errors[`step-${key}-request`] = 'Enter the path the form sends to, such as /updates.';
@@ -287,6 +310,9 @@ export function toContract(
   const nodes: SkillNode[] = steps.map((step, index) => {
     const id = `s${index + 1}`;
     if (step.action === 'navigate') return { id, op: 'navigate', path: step.path.trim() };
+    if (step.action === 'sign_in') {
+      return { id, op: 'sign_in', login_ref: step.loginRef, path: step.path.trim() };
+    }
     const locator = toLocator(step.locator);
     if (step.action === 'click') {
       return { id, op: 'click', locator, declared_effect: step.effect };
@@ -601,6 +627,11 @@ export function fromContract(contract: NewSkillContract): { draft: SkillDraft; k
     steps.push(step);
     if (node.op === 'navigate') {
       step.path = node.path;
+      continue;
+    }
+    if (node.op === 'sign_in') {
+      step.path = node.path;
+      step.loginRef = node.login_ref;
       continue;
     }
     step.locator = toLocatorDraft(node.locator);

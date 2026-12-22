@@ -6,6 +6,7 @@ import {
   type SkillContract,
   skillContractSchema,
   validateFields,
+  writeProblems,
 } from './index.js';
 
 const contract = {
@@ -160,6 +161,22 @@ test.each<[string, (c: typeof write) => unknown]>([
     }),
   ],
   [
+    'a sign-in step',
+    (c) => ({
+      ...c,
+      nodes: [
+        c.nodes[0],
+        {
+          id: 's0',
+          op: 'sign_in',
+          login_ref: 'login_abcdefghijklmnopqrstuvwxyz',
+          path: '/sign-in',
+        },
+        ...c.nodes.slice(1),
+      ],
+    }),
+  ],
+  [
     'a submit in a read-only skill',
     (c) => ({ ...c, effect: 'read_only', submit_request: undefined }),
   ],
@@ -193,4 +210,37 @@ test('the example write skill is valid', async () => {
     }
   );
   expect(skillContractSchema.safeParse(example).success).toBe(true);
+});
+
+test('a write skill that signs in is refused for that reason alone', () => {
+  const signIn = {
+    id: 's0',
+    op: 'sign_in',
+    login_ref: 'login_abcdefghijklmnopqrstuvwxyz',
+    path: '/sign-in',
+  } as const;
+  const parsed = skillContractSchema.parse(write);
+  const [first, ...rest] = parsed.nodes;
+  if (!first) throw new Error('The write example has steps');
+  expect(writeProblems({ ...parsed, nodes: [first, signIn, ...rest] })).toEqual([
+    'A skill that sends a change cannot sign in',
+  ]);
+});
+
+test.each([
+  ['before', 0],
+  ['after', 1],
+])('a write skill that signs in %s opening its page is refused', (_where, at) => {
+  const signIn = {
+    id: 's0',
+    op: 'sign_in',
+    login_ref: 'login_abcdefghijklmnopqrstuvwxyz',
+    path: '/sign-in',
+  } as const;
+  const parsed = skillContractSchema.parse(write);
+  const nodes = [...parsed.nodes.slice(0, at), signIn, ...parsed.nodes.slice(at)];
+  expect(writeProblems({ ...parsed, nodes })).toContain(
+    'A skill that sends a change cannot sign in',
+  );
+  expect(skillContractSchema.safeParse({ ...write, nodes }).success).toBe(false);
 });

@@ -1,4 +1,4 @@
-# 0018: Demo clips of new features, and serving them with byte ranges
+# 0019: Demo clips of new features, and serving them with byte ranges
 
 - Status: accepted
 - Date: 2026-12-22

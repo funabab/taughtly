@@ -88,6 +88,9 @@ export const valueSchema = z.union([
   z.strictObject({ literal: z.union([z.string().max(2000), z.number(), z.boolean()]) }),
 ]);
 
+/** Opaque reference to a stored login: `login_` and 26 lowercase letters or digits. */
+export const loginRefSchema = z.string().regex(/^login_[a-z0-9]{26}$/);
+
 const nodeSchema = z.discriminatedUnion('op', [
   /** Path on the first allowed origin, or an absolute URL on any allowed origin. */
   z.strictObject({ id, op: z.literal('navigate'), path: z.string().min(1).max(2000) }),
@@ -105,6 +108,18 @@ const nodeSchema = z.discriminatedUnion('op', [
      * skill's one declared change (ADR 0016): only a `write` skill has it, exactly once.
      */
     declared_effect: z.enum(['lookup', 'navigation', 'submit']),
+  }),
+  /**
+   * Signs in with a login a site admin stored for one allowed origin (ADR 0018). The contract names the
+   * login only by its opaque reference; the username and password never appear in a skill. `path` is
+   * the sign-in page on that origin. The runtime finds the form, fills it, and stops for a person on
+   * two-factor codes, "remember me" or single sign-on.
+   */
+  z.strictObject({
+    id,
+    op: z.literal('sign_in'),
+    login_ref: loginRefSchema,
+    path: z.string().min(1).max(2000),
   }),
   z.strictObject({
     id,
@@ -282,6 +297,8 @@ export const skillContractSchema = z
         if (!(name in schema.properties)) fail(`Required field ${name} has no definition`);
       }
     }
+    const signIns = contract.nodes.filter((n) => n.op === 'sign_in');
+    if (signIns.length > 1) fail('A skill can sign in only once');
     if (new Set(contract.nodes.map((n) => n.id)).size !== contract.nodes.length) {
       fail('Node IDs must be unique');
     }
@@ -440,6 +457,10 @@ export function writeProblems(contract: Omit<ParsedContract, 'skill_id' | 'versi
     if (FORBIDDEN_WRITE.test(`${name} ${field.title ?? ''}`)) {
       problems.push(`The input ${name} looks like a payment, credential or file`);
     }
+  }
+  // A skill that sends a change never uses a stored login (ADR 0018, safety rule 5).
+  if (contract.nodes.some((n) => n.op === 'sign_in')) {
+    problems.push('A skill that sends a change cannot sign in');
   }
   if ((contract.lookup_requests ?? []).length) {
     problems.push('A write skill cannot also declare lookup requests');

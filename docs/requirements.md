@@ -26,6 +26,27 @@ The original SF-01–SF-34 IDs are retained where relevant, with scope broadened
 | SF-36 / P1 | Optional local voice annotations | User explicitly opts in, local client transcription (benchmark Whisper-class model), editable text; audio never sent or retained by server; disabled on unsupported devices. |
 | SF-37 / P0/P1 | Collaborative teaching and takeover | Temporary authorized interaction, pause exclusive agent lease, user correction recorded safely (not secrets), verify handback and create draft changes; expire access. |
 
+#### SF-04 first slice: skills on sites behind a sign-in
+
+Approved by the owner on 22 December 2026, about 14:30 WAT, with the safety rules below. Design in [ADR 0018](adr/0018-signed-in-sites.md).
+
+A skill can read pages that need a login, such as the account area of a supplier portal. It signs in with a login a Jira site admin stored for one website.
+
+| Rule | What it means |
+|---|---|
+| Only a site admin stores the login | A username and password for one allowed origin. The Forge app checks, on its server, that the person holds Jira's "Administer Jira" permission before it stores or deletes one. The runtime encrypts it with a key only the Worker holds, and decrypts it only inside a run, to fill in the sign-in form in the cloud browser. |
+| The login never leaks | Not in recordings, the skill contract, Rovo, MCP, Jira notes, logs, run records, error messages or proof pictures. The contract names it only by an opaque reference. Proof pictures black out the sign-in form, every password box and any text of the login the page shows. Tests search outputs and logs for the test password. |
+| Read-only | A signed-in skill may send only the sign-in form's own POST, once, during sign-in. Everything else stays read-only unless the skill is also an approved action. |
+| First version limits | No two-factor codes, no "remember me" and no sign-in through Google or other providers. If the site asks for one of these, the run stops with "Needs a person". |
+| Practice site first | A made-up sign-in page on the practice site, with one test account, a ten-minute session cookie and an account page that shows "Your open invoices". The test password is a non-secret demo value in the practice site's configuration. `/orders` is unchanged. |
+| Deleting the login | Removes the only copy. Skills that use it then fail with `LOGIN_MISSING` and say why. |
+
+| Works | Does not work yet |
+|---|---|
+| One sign-in form with a username and one password box, on an allowed website | Two-factor codes, "remember me", single sign-on, sign-in spread over several pages |
+| Adding a "Sign in with stored login" step in the skill form, or from a recording that skipped a sign-in form | Choosing the login from Rovo when teaching by describing |
+| Read-only skills on signed-in pages | Changes on signed-in pages, until approved actions are merged |
+
 #### SF-35 first slice: teach a skill by describing it in Rovo chat
 
 Approved by the owner on 22 December 2026. Design in [ADR 0012](adr/0012-teach-by-describing.md).

@@ -93,8 +93,9 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
     steps.push(step);
     const source = sources[node.id];
     if (source) stepByEvent.set(source, step.key);
-    if (node.op === 'navigate') {
+    if (node.op === 'navigate' || node.op === 'sign_in') {
       step.path = node.path;
+      if (node.op === 'sign_in') step.loginRef = node.login_ref;
       return;
     }
     step.locator = toLocatorDraft(node.locator);
@@ -111,7 +112,20 @@ export function fromRecording(recording: CaptureRecording, compiled: Compiled): 
       step.fixed = node.value.literal ? 'on' : 'off';
     else step.text = String(node.value.literal);
   });
-  if (steps[0]?.action !== 'navigate') {
+  // The recorder skipped a sign-in form, so nothing typed there was kept. The skill signs in with a
+  // stored login at that point instead (ADR 0018); the form asks which one.
+  const signIn = recording.events.findIndex(
+    (event) => event.type === 'gap' && event.reason === 'sign-in',
+  );
+  if (signIn !== -1) {
+    const after = (key: number) => {
+      const source = [...stepByEvent].find(([, step]) => step === key)?.[0];
+      return recording.events.findIndex(({ id }) => id === source) > signIn;
+    };
+    const at = steps.findIndex(({ key }) => after(key));
+    steps.splice(at === -1 ? steps.length : at, 0, newStep(nextKey++, 'sign_in'));
+  }
+  if (steps[0]?.action !== 'navigate' && steps[0]?.action !== 'sign_in') {
     // Left empty on purpose: the form asks for the page instead of guessing one.
     steps.unshift({ ...newStep(nextKey++, 'navigate'), path: '' });
   }

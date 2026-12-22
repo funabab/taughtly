@@ -22,6 +22,8 @@ Security is a release gate, not a later milestone. Least privilege and independe
 | Usage and recovery | Per-tenant quotas, resource/time/loop caps, safe pause/cancel, metering and reconciliation, explicit no unexpected paid charges; provider outage returns known state. |
 | Supply chain and app stores | Apache 2.0 source and compliant dependencies/notices, lockfiles, dependency/security scan, secret scanning CI, signed release provenance where supported, reviewed extension permissions, no remote executable code in extension, no unlicensed materials. |
 
+Stored logins for signed-in sites ([ADR 0018](adr/0018-signed-in-sites.md)): AES-GCM in the runs database, bound to the site and website, under the Worker secret `LOGIN_KEY`, which is never stored with them. Only a Jira site admin stores or deletes one; deleting removes the only copy. Tests search run records, answers, errors and logs for the test password.
+
 ### 11.1 Confirmed retention and access defaults
 
 | Data | Default / controls |
