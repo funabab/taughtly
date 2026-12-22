@@ -1,5 +1,6 @@
 import api, { route } from '@forge/api';
 import type { ResultComment, WorkItemPort } from '@taughtly/contracts';
+import { readableTime } from './readable-time.js';
 
 const text = (value: string, marks?: object[]) => ({
   type: 'text',
@@ -7,13 +8,6 @@ const text = (value: string, marks?: object[]) => ({
   ...(marks ? { marks } : {}),
 });
 const paragraph = (...content: object[]) => ({ type: 'paragraph', content });
-
-/** Such as "2026-12-21 18:37 UTC". Must never throw: that would look like an unknown outcome. */
-function readableTime(value: string) {
-  const time = new Date(value);
-  if (Number.isNaN(time.getTime())) return value;
-  return `${time.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
-}
 
 const sourceLines = ({ runId, result: { evidence } }: ResultComment) => [
   `Source: ${evidence.source_url}`,

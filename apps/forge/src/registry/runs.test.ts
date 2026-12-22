@@ -135,6 +135,36 @@ describe('running', () => {
     });
   });
 
+  it('gives an agent a ready answer that names the source', async () => {
+    publishSkill();
+    const { runs } = setup(verified({ status: 'Delayed\n  late' }));
+    const done = await runs.runForAgent(ada, skillId(), '{"order_id":"A-1"}');
+    expect(done.answer).toBe(
+      'Status: Delayed late (read from https://supplier.example/orders at 2026-12-21 12:00 UTC)',
+    );
+    const again = await runs.checkForAgent(ada, done.runId);
+    expect(again.answer).toBe(done.answer);
+  });
+
+  it('says in the answer when the website found nothing, and gives none while running', async () => {
+    publishSkill();
+    const nothing = await setup(verified(null)).runs.runForAgent(
+      ada,
+      skillId(),
+      '{"order_id":"A"}',
+    );
+    expect(nothing.answer).toBe(
+      'The website reported that nothing matches (read from https://supplier.example/orders at 2026-12-21 12:00 UTC)',
+    );
+    const running = await setup({ status: 'running' }).runs.runForAgent(
+      ada,
+      skillId(),
+      '{"order_id":"A"}',
+    );
+    expect(running.finished).toBe(false);
+    expect(running.answer).toBeUndefined();
+  });
+
   it('shows a run only to the person who started it', async () => {
     publishSkill();
     const { runs } = setup(verified({ status: 'Delivered' }));

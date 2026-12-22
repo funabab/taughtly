@@ -7,6 +7,7 @@ import {
   type RegistryError,
   type RegistryStore,
   type RunErrorCode,
+  type RunResult,
   type RunView,
   runIdInputSchema,
   type SkillRun,
@@ -23,6 +24,7 @@ import {
   type RegisteredSkill,
   validateFields,
 } from '@taughtly/skill-schema';
+import { readableTime } from '../readable-time.js';
 import { parseInputs, type Registry, RegistryFailure } from './service.js';
 
 const POLL_MS = 2_000;
@@ -102,6 +104,19 @@ export function judgeTest(view: RunView, expected: FieldValues): TestVerdict | n
       message: `expected “${value}”, but found “${output[field] ?? 'nothing'}”`,
     }));
   return { verdict: problems.length ? 'failed' : 'passed', problems };
+}
+
+/** One line an agent can show as it is. Website text can't start a new line in it. */
+function toAnswer({ outcome, output, evidence }: RunResult, titles: Record<string, string>) {
+  const line = (value: string) => value.replace(/[\s\p{Cc}]+/gu, ' ').trim();
+  const values = Object.entries(output ?? {}).map(
+    ([name, value]) => `${line(titles[name] ?? name)}: ${line(String(value)) || '–'}`,
+  );
+  const said =
+    outcome === 'not_found' || values.length === 0
+      ? 'The website reported that nothing matches'
+      : values.join('; ');
+  return `${said} (read from ${line(evidence.source_url)} at ${readableTime(evidence.observed_at)})`;
 }
 
 function describe(view: RunView, skillName: string): string {
@@ -242,6 +257,12 @@ export function createRuns({
     for (let waited = 0; !current.finished && waited < AGENT_WAIT_MS; waited += POLL_MS) {
       await wait(POLL_MS);
       current = await check(actor, current.runId);
+    }
+    if (current.finished && current.result) {
+      const skill = await store.get(current.skillId);
+      const fields = Object.entries(skill?.contract.output_schema.properties ?? {});
+      const titles = Object.fromEntries(fields.map(([name, { title }]) => [name, title ?? name]));
+      current = { ...current, answer: toAnswer(current.result, titles) };
     }
     return forAgent(current);
   }
