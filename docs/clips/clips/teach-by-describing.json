@@ -1,6 +1,7 @@
 {
   "eyebrow": "New since the video",
   "title": ["Teach a skill", "by describing it."],
+  "poster": 32,
   "limits": "Tested on one simple practice page. Read-only. You give one real example value.",
   "captions": [
     [3.0, 7.6, "Describe the task in Rovo chat, with one real example."],
