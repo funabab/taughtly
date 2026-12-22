@@ -180,7 +180,16 @@ modules:
           type: string
           required: true
           description: The values to read from the result page, separated by commas, named as the page labels them, for example "Delivery status, Expected delivery".
+  scheduledTrigger:
+    # Looks for due scheduled checks. The checks themselves run at most hourly (ADR 0013).
+    - key: scheduled-checks
+      function: scheduled-checks-fn
+      interval: fiveMinute
   function:
+    - key: scheduled-checks-fn
+      handler: index.runScheduledChecks
+      # Waits for the runs it starts, so a result reaches the work item within minutes.
+      timeoutSeconds: 180
     - key: resolver
       handler: index.handler
     - key: discover-skills-fn
@@ -203,12 +212,19 @@ resources:
   - key: icons
     path: static/icons
 permissions:
+  # Scheduled checks act as the person who set them up, who is not in session. Only the scopes
+  # they use allow that offline impersonation (ADR 0013).
   scopes:
-    - storage:app
-    - read:jira-user
-    - write:jira-work
+    storage:app: {}
+    read:jira-user: {}
+    # Only to check that a person may edit and comment on a work item before a scheduled check (ADR 0013).
+    read:jira-work:
+      allowImpersonation: true
+    write:jira-work:
+      allowImpersonation: true
     # Only for internal comments on customer requests in service projects (ADR 0009).
-    - write:servicedesk-request
+    write:servicedesk-request:
+      allowImpersonation: true
   external:
     # Proof screenshots on the test screen, from the development and production run workers (ADR 0011).
     images:
@@ -295,6 +311,29 @@ app:
               - actorAccountId
             range:
               - at
+      - name: check-schedule
+        attributes:
+          ownerAccountId:
+            type: string
+          state:
+            type: string
+          updatedAt:
+            type: string
+          revision:
+            type: integer
+          record:
+            type: any
+        indexes:
+          - name: by-owner
+            partition:
+              - ownerAccountId
+            range:
+              - updatedAt
+          - name: by-state
+            partition:
+              - state
+            range:
+              - updatedAt
       # Published versions of a skill. Each row is written once and never changed (ADR 0014).
       - name: skill-version
         attributes:

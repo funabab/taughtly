@@ -249,6 +249,14 @@ export function createLiveAnswers({
         skillId: skill.contract.skill_id,
         inputs: config.inputs,
       });
+      // Only skills that read get this far, so a run always starts. Anything else stops here.
+      if (!('runId' in report)) {
+        throw new RegistryFailure({
+          code: 'ACCESS_DENIED',
+          message: 'This skill needs an approval first, so a page can’t run it.',
+          details: { runStarted: false },
+        });
+      }
       const startedAt = now().toISOString();
       await answers.put(place, {
         config,

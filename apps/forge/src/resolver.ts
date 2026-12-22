@@ -5,11 +5,11 @@ import { compileRecording } from '@taughtly/skill-compiler';
 import { actorFrom } from './actor.js';
 import { createLiveAnswers, type LiveAnswerStore, type MacroPlace } from './live-answers.js';
 import { createRuns } from './registry/runs.js';
+import { createSchedules } from './registry/schedules.js';
 import { createRegistry, RegistryFailure, toResult } from './registry/service.js';
 
-type ResolverDependencies = Omit<Parameters<typeof createRuns>[0], 'registry'> & {
-  liveAnswers: LiveAnswerStore;
-};
+type ResolverDependencies = Omit<Parameters<typeof createRuns>[0], 'registry'> &
+  Omit<Parameters<typeof createSchedules>[0], 'registry'> & { liveAnswers: LiveAnswerStore };
 
 /** The macro's page and instance, from the context Confluence passes. Absent outside a macro. */
 interface MacroContext {
@@ -37,6 +37,7 @@ export function createResolver(dependencies: ResolverDependencies) {
   const { store, liveAnswers: answers, ...runDependencies } = dependencies;
   const registry = createRegistry(store);
   const runs = createRuns({ ...runDependencies, store, registry });
+  const checks = createSchedules({ ...runDependencies, store, registry });
   const liveAnswers = createLiveAnswers({ registry, runs, answers });
   const resolver = new Resolver();
 
@@ -93,6 +94,11 @@ export function createResolver(dependencies: ResolverDependencies) {
     const { place, config } = macroOf(context);
     return liveAnswers.check(actor, place, config, payload);
   });
+  // Scheduled checks (ADR 0013). Each person sees and changes only their own.
+  define('schedules.list', (actor) => checks.list(actor));
+  define('schedules.create', (actor, payload) => checks.create(actor, payload));
+  define('schedules.setEnabled', (actor, payload) => checks.setEnabled(actor, payload));
+  define('schedules.delete', (actor, payload) => checks.remove(actor, payload));
   define('agentCalls.list', (actor) => store.listAgentCalls(actor.accountId));
 
   return resolver.getDefinitions();
