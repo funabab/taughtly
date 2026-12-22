@@ -2,34 +2,48 @@
 
 # Taughtly
 
-**Teach your AI agents by doing.**
+**Do a task once. Then just ask for it.**
 
-Taughtly is an open-source, Atlassian-first platform that turns the way people already work into skills AI agents can run. You show or describe a task once. Taughtly turns it into a typed, tested and versioned skill. Rovo and other authorized agents can then run it with new inputs and return results that have been checked.
+Taughtly records a task you do once in your browser and turns it into a tested skill. Rovo can then run that skill in a cloud browser with new inputs, and answer in Jira with the result, where it was read and when.
 
-> **Status: working prototype.** On 21 December 2026 the whole chain ran with real Jira, Rovo and cloud browsers: a recording became a tested, published skill, and its answer was added to a work item. Skills only read for now, and only our practice site has been tested from start to finish. Some of what follows is still planned. Progress is tracked against the [roadmap](docs/roadmap.md).
+- **Website and recorder download:** [taughtly.devfunsho.me](https://taughtly.devfunsho.me)
+- **Try it on your own Jira site:** [judge guide](docs/submission/judge-guide.md), about 10 minutes
+- Built for Codegeist 2026, as a Forge app with a Rovo agent
 
-## The problem
+## What works today
 
-Agents understand business information but often can't carry out the procedures a team depends on. Many tools have no practical integration, and small teams can't build one for every task. General browser agents have to rediscover the procedure each time and offer weak proof of what they did.
+Everything below ran on real Jira sites, real Rovo and real cloud browsers on 21 and 22 December 2026. The supplier site in the demo is a practice site with made-up orders.
 
-Taughtly lets the person who knows the task teach it, while the business keeps control of who can run it, where and with what approval.
+1. **Record.** The Chrome recorder captures a task on a website, such as looking up an order. It redacts what you type on your own computer, and sends only the steps.
+2. **Create.** In Jira, the recording becomes a draft skill. The example you typed, such as `PO-1001`, becomes a blank to fill in, and the value you marked becomes the expected result.
+3. **Test.** You run the draft with a different example. A cloud browser repeats the steps, and the skill can only be published when it finds exactly what you expected.
+4. **Publish.** The tested version is saved and can't be changed. You don't need to redeploy the app.
+5. **Ask.** In Rovo, the Taughtly agent finds the right skill, runs it and answers, for example "Delivery status: Delayed; Order number: PO-3003 (read from https://supplier-demo.devfunsho.me/orders at 2026-12-22 09:04 UTC)". It can add that answer to the work item as an internal note.
 
-## How it works
+Also shown on the development install:
 
-1. **Teach.** Record a workflow with the Chromium extension, paste a written procedure, or describe the goal in chat.
-2. **Compile.** Taughtly drafts a typed contract with inputs, outputs, steps, allowed sites and checks, and asks about anything unclear.
-3. **Test.** Run the draft with inputs that differ from the example. Autonomous skills must pass this step.
-4. **Publish.** Release an immutable version, private by default. New skills need no app redeployment.
-5. **Run.** An agent finds the skill and runs it in a temporary cloud browser. The browser used for teaching can be closed.
-6. **Verify.** Results are checked against explicit assertions, stored with evidence and optionally written back to Jira.
+- **Other AI tools.** Claude Code connected through Atlassian's MCP endpoint, found the published skill and ran it ([#12](https://github.com/funabab/taughtly/issues/12)). A site admin has to turn on the app's tools first.
+- **Jira Automation.** A rule ran the Taughtly agent when a work item was created, and the agent added the verified answer to it with nobody involved ([#15](https://github.com/funabab/taughtly/issues/15)).
+
+## Limits today
+
+- Skills only **read** public websites. They can't sign in, fill in forms that change things, or pay.
+- Only the practice site has been tested from start to finish.
+- Rovo needs a Jira site with Rovo turned on. Without it you can still record, test and publish.
+- The recorder isn't in the Chrome Web Store yet. You load it from the website's zip.
+- The cloud browser runs on Cloudflare's free plan, which allows about 10 browser minutes a day for everyone.
+
+## Where it is going
+
+The [product requirements](docs/prd.md) describe the full plan. These parts are **not built yet**: teaching from a written procedure or from chat, skills that sign in and make changes after a person approves the exact effect, the Jira agent connector (A2A), Confluence and Teamwork Graph, and exporting skills to an open format. Progress is tracked in the [roadmap](docs/roadmap.md).
 
 ## Principles
 
-- **Evidence over confidence.** A run succeeds only when its required checks pass. Partial and unknown outcomes are reported as such.
-- **People stay in control.** Consequential writes need approval of the exact effect. Critical operations are blocked in the first release.
-- **Deterministic first.** Models help with interpretation and small interface changes, always within the approved contract.
+- **Evidence over confidence.** A run succeeds only when its checks pass. Partial and unknown outcomes are reported as such.
+- **People stay in control.** Today skills only read. Writes will need approval of the exact effect.
+- **Deterministic first.** A skill repeats the recorded steps. It doesn't guess its way around a website.
 - **Private by design.** Secrets are kept out of recordings, prompts, logs and exports.
-- **Portable.** The core has no dependency on a single provider, and skills export to an open package format.
+- **Portable.** The core packages don't depend on one provider.
 
 ## Architecture
 
@@ -39,7 +53,7 @@ Taughtly lets the person who knows the task teach it, while the business keeps c
 | Companion and API | Advanced editing, pairing, shared typed API               | TanStack Start, oRPC, Cloudflare Workers      |
 | Recorder          | Captures approved browser events and redacts them locally | WXT, Chromium MV3                             |
 | Execution         | Runs skills in isolated browsers and records evidence     | Cloudflare Workers, Browser Run, Playwright   |
-| Agent access      | Tools for Rovo and external agents                        | `rovo:mcp`, MCP, A2A for the assignable agent |
+| Agent access      | Tools for Rovo and external agents                        | `rovo:agent`, `rovo:skill`, `rovo:mcp`        |
 
 See [architecture](docs/architecture.md) and [tech stack](docs/tech-stack.md) for details.
 
@@ -67,7 +81,7 @@ examples/               Sample portals and skill packages
 docs/                   Product, design and engineering documentation
 ```
 
-Most packages are empty entry points for now. They mark the agreed boundaries.
+`agent-orchestration` is still an empty entry point. It marks an agreed boundary for later work.
 
 ## Getting started
 
